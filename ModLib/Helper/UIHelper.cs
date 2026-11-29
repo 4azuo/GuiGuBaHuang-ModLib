@@ -65,13 +65,21 @@ namespace ModLib.Helper
             return g.ui.canvas.GetComponent<RectTransform>().sizeDelta.y;
         }
 
+        internal static float GetTextDialogGridWidth()
+        {
+            // The parchment is designed for a 16:9 layout; surplus canvas width is outside it.
+            return Mathf.Min(GetUIScreenWidth(), GetUIScreenHeight() * (16f / 9f));
+        }
+
+        internal static float GetUIDeltaX(float gridWidth) => gridWidth * UI_DELTA_X_RATE;
+
         /// <summary>
         /// Gets the horizontal UI delta offset.
         /// </summary>
         /// <returns>Delta X</returns>
         public static float GetUIDeltaX()
         {
-            return GetUIScreenWidth() * UI_DELTA_X_RATE;
+            return GetUIDeltaX(GetUIScreenWidth());
         }
 
         /// <summary>

@@ -71,8 +71,10 @@ namespace ModLib.Object
     /// </summary>
     public class UICoverTextInfoLong : UICover<UITextInfoLong>
     {
-        public override float MinWidth => -(UIHelper.GetUIScreenWidth() / 2) * 0.630f;
-        public override float MaxWidth => +(UIHelper.GetUIScreenWidth() / 2) * 0.660f;
+        protected override float ColumnStep => UIHelper.GetUIDeltaX(UIHelper.GetTextDialogGridWidth());
+
+        public override float MinWidth => -(UIHelper.GetTextDialogGridWidth() / 2) * 0.630f;
+        public override float MaxWidth => +(UIHelper.GetTextDialogGridWidth() / 2) * 0.660f;
         public override float MinHeight => +(UIHelper.GetUIScreenHeight() / 2) * 0.640f;
         public override float MaxHeight => -(UIHelper.GetUIScreenHeight() / 2) * 0.660f;
 

@@ -41,6 +41,7 @@ namespace ModLib.Object
         public virtual float MaxWidth => throw new NotImplementedException();
         public virtual float MinHeight => throw new NotImplementedException();
         public virtual float MaxHeight => throw new NotImplementedException();
+        protected virtual float ColumnStep => UIHelper.GetUIDeltaX();
         public int FirstCol => 0;
         public int LastCol => Columns.Count - 1;
         public int MidCol => Columns.Count / 2;
@@ -53,7 +54,8 @@ namespace ModLib.Object
         /// </summary>
         public void InitGrid()
         {
-            for (var i = MinWidth; i <= MaxWidth; i += UIHelper.GetUIDeltaX())
+            var columnStep = ColumnStep;
+            for (var i = MinWidth; i <= MaxWidth && columnStep > 0f; i += columnStep)
                 Columns.Add(i);
             for (var i = MinHeight; i >= MaxHeight; i -= UIHelper.GetUIDeltaY())
                 Rows.Add(i);
