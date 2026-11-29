@@ -117,14 +117,16 @@ namespace ModLib.Object
         /// Gets the display name of the UI type associated with this object.
         /// </summary>
         public override string UITypeName => UIType.TextInfoLong.uiName;
+        protected override float ColumnStep => UIHelper.GetUIDeltaX(UIHelper.GetTextDialogGridWidth());
+
         /// <summary>
         /// Gets the minimum width, in pixels, that the UI element can occupy.
         /// </summary>
-        public override float MinWidth => -(UIHelper.GetUIScreenWidth() / 2) * 0.630f;
+        public override float MinWidth => -(UIHelper.GetTextDialogGridWidth() / 2) * 0.630f;
         /// <summary>
         /// Gets the maximum allowable width for the UI element, in pixels.
         /// </summary>
-        public override float MaxWidth => +(UIHelper.GetUIScreenWidth() / 2) * 0.660f;
+        public override float MaxWidth => +(UIHelper.GetTextDialogGridWidth() / 2) * 0.660f;
         /// <summary>
         /// Gets the minimum height, in pixels, that the UI element can occupy.
         /// </summary>
@@ -174,14 +176,16 @@ namespace ModLib.Object
         /// Gets the display name of the UI type associated with this object.
         /// </summary>
         public override string UITypeName => UIType.TextInfo.uiName;
+        protected override float ColumnStep => UIHelper.GetUIDeltaX(UIHelper.GetTextDialogGridWidth());
+
         /// <summary>
         /// Gets the minimum width, in pixels, that the UI element can occupy.
         /// </summary>
-        public override float MinWidth => -(UIHelper.GetUIScreenWidth() / 2) * 0.270f;
+        public override float MinWidth => -(UIHelper.GetTextDialogGridWidth() / 2) * 0.270f;
         /// <summary>
         /// Gets the maximum allowable width for the UI element, in pixels.
         /// </summary>
-        public override float MaxWidth => +(UIHelper.GetUIScreenWidth() / 2) * 0.300f;
+        public override float MaxWidth => +(UIHelper.GetTextDialogGridWidth() / 2) * 0.300f;
         /// <summary>
         /// Gets the minimum height, in pixels, for the UI element.
         /// </summary>
