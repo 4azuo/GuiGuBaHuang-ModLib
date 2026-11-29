@@ -90,8 +90,17 @@ namespace ModLib.Object
             DebugHelper.WriteLine($"Dispose the UICustom of {UI.uiType.uiName}");
             UIHelper.UIs.Remove(this);
             Clear();
-            if (this?.UI?.uiType != null && g.ui.HasUI(this.UI.uiType))
-                g.ui.CloseUI(this.UI);
+            // the window may already be destroyed by the game (another window of the same type open): CloseUI threw a
+            // NullReferenceException inside the game when a new window replaced it (Taoist BugSplat #14, S&M configs)
+            try
+            {
+                if (this?.UI?.uiType != null && this.UI.gameObject != null && g.ui.HasUI(this.UI.uiType))
+                    g.ui.CloseUI(this.UI);
+            }
+            catch (UnhollowerBaseLib.Il2CppException ex)
+            {
+                DebugHelper.WriteLine($"Dispose the UICustom: the window was already closed ({ex.Message})");
+            }
         }
     }
 
