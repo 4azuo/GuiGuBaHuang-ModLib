@@ -678,6 +678,15 @@ namespace ModLib.AutoTest
                 _stepIndex = 0;
                 _pendingShot = _request.SnapSteps && _current.SnapSteps ? "before" : null;
                 CloseNonBaseUIs($"[{result.Id}] before");
+                // the dramas still queued by the scenario before (several results asked in a row, one read) belong to it:
+                // they opened later in the next scenarios (TB-17 back on the map: a cave drama of TG-55) and stood
+                // between them and their own dramas
+                var queued = DramaHelper.QueuedDramas;
+                if (queued > 0)
+                {
+                    Log($"[{result.Id}] before: {queued} queued drama(s) of the scenario before dropped");
+                    DramaHelper.ClearDramaQueue();
+                }
                 // on the title screen: the game's announcements (StartGameTip) closed too; it stays a base
                 // UI while a save loads (its "mods loaded" warning is confirmed by TryConfirmDialogs)
                 if (GameHelper.IsLoginScreen() && g.ui.HasUI(UIType.StartGameTip))

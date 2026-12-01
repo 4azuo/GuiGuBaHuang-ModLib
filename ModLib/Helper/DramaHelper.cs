@@ -446,6 +446,11 @@ namespace ModLib.Helper
 
         private static SceneBattle _heldScene;
         private static bool _heldLock0;
+        // BattleEndMgr.BattleEnd(win) asked while the battle is held (a mod ending its battle, the autotests): the game
+        // drops it under the lock and never asks again (the battle stood with every enemy dead); kept and asked again
+        // when the battle is released
+        private static bool? _endRequested;
+        private static bool _endPatched;
         private static UnitCtrlBase _heldPlayer;
         private static bool _heldNotDie;
 
@@ -472,6 +477,8 @@ namespace ModLib.Helper
                 var pending = HoldsBattleEnd && !end.isEnd && BattleDramaPending();
                 if (pending && _heldScene == null)
                 {
+                    PatchBattleEnd();
+                    _endRequested = null;
                     _heldScene = scene;
                     _heldLock0 = end.lockEndBattle;
                     end.lockEndBattle = true;
@@ -501,6 +508,15 @@ namespace ModLib.Helper
                 {
                     var end = _heldScene.battleEnd;
                     if (end != null) end.lockEndBattle = _heldLock0;
+                    // the end asked while held: asked again now (the prefix lets it through: _heldScene cleared first)
+                    var asked = _endRequested;
+                    _endRequested = null;
+                    if (end != null && asked.HasValue && !end.isEnd)
+                    {
+                        _heldScene = null;
+                        DebugHelper.WriteLine($"DramaHelper: the battle end asked while held ({(asked.Value ? "win" : "lose")}) goes on");
+                        end.BattleEnd(asked.Value);
+                    }
                     if (_heldNotDie && _heldPlayer != null && !_heldPlayer.isDie)
                     {
                         _heldPlayer.DelState(UnitStateType.NotDie);
@@ -517,6 +533,42 @@ namespace ModLib.Helper
             _heldScene = null;
             _heldPlayer = null;
             _heldNotDie = false;
+            _endRequested = null;
+        }
+
+        /// <summary>The prefix of BattleEndMgr.BattleEnd, patched once (ModLib patches nothing else: no PatchAll per mod).</summary>
+        private static void PatchBattleEnd()
+        {
+            if (_endPatched) return;
+            _endPatched = true;
+            try
+            {
+                var h = new HarmonyLib.Harmony("ModLib.DramaHelper.BattleEnd");
+                h.Patch(HarmonyLib.AccessTools.Method(typeof(BattleEndMgr), nameof(BattleEndMgr.BattleEnd)),
+                    prefix: new HarmonyLib.HarmonyMethod(typeof(DramaHelper), nameof(BattleEndPrefix)));
+            }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteLine($"DramaHelper.PatchBattleEnd: {ex.Message}");
+            }
+        }
+
+        /// <summary>A battle end asked while the battle is held for its dramas: kept for the release (see _endRequested).</summary>
+        private static bool BattleEndPrefix(BattleEndMgr __instance, bool __0)
+        {
+            try
+            {
+                var held = _heldScene?.battleEnd;
+                if (held == null || __instance == null || held.Pointer != __instance.Pointer || __instance.isEnd)
+                    return true;
+                _endRequested = __0;
+                DebugHelper.WriteLine($"DramaHelper: battle end ({(__0 ? "win" : "lose")}) kept until its dramas are read");
+                return false;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
         #endregion
