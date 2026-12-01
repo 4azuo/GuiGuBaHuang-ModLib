@@ -68,6 +68,30 @@ namespace ModLib.AutoTest
         /// <summary>Puts the data of CaptureModState back; returns the names of what changed.</summary>
         protected virtual List<string> RestoreModState(WorldUnitBase player, Dictionary<string, string> state) => new List<string>();
 
+        /// <summary>
+        /// Work of the mod still running that the next scenario must not start over (e.g. a time skip of the mod): the
+        /// reason, or null when idle. The loading windows of the game are checked by the runner itself.
+        /// </summary>
+        protected virtual string ModBusyReason() => null;
+
+        /// <summary>The longest wait for the game to be idle before a scenario (GameBusyReason).</summary>
+        public const int IDLE_WAIT_MAX_MS = 120000;
+        private DateTime _busySince = DateTime.MinValue;
+
+        /// <summary>Why the game is not idle for a scenario (a loading window, ModBusyReason), null when idle.</summary>
+        private string GameBusyReason()
+        {
+            try
+            {
+                if (GameHelper.IsLoadingScreen()) return "a loading window";
+                return ModBusyReason();
+            }
+            catch (Exception ex)
+            {
+                return $"busy check failed: {ex.Message}";
+            }
+        }
+
         public const string REQUEST_FILE = "request.json";
         public const string STOP_FILE = "stop.flag";
         public const string RESULT_FILE = "results.json";
@@ -617,6 +641,26 @@ namespace ModLib.AutoTest
             {
                 if (_queue.Count == 0)
                     return false;
+                // a scenario in the save starts once the game is idle: the loading window or a mod's work left by the
+                // scenario before (a time skip still running) would cover its windows
+                var upNext = _queue.Peek();
+                if (upNext.Scope == ScenarioScope.Game && upNext.Kind != ScenarioKind.Watch && GameHelper.IsInGame())
+                {
+                    var busy = GameBusyReason();
+                    if (busy != null)
+                    {
+                        if (_busySince == DateTime.MinValue) { _busySince = DateTime.Now; Log($"[{upNext.Id}] waiting for the game: {busy}"); }
+                        if ((DateTime.Now - _busySince).TotalMilliseconds < IDLE_WAIT_MAX_MS)
+                        {
+                            _nextAt = DateTime.Now.AddMilliseconds(500);
+                            return true;
+                        }
+                        Log($"[{upNext.Id}] the game still busy after {IDLE_WAIT_MAX_MS / 1000} s ({busy}): started anyway");
+                    }
+                    else if (_busySince != DateTime.MinValue)
+                        Log($"[{upNext.Id}] game idle after {(DateTime.Now - _busySince).TotalSeconds:0.0} s");
+                    _busySince = DateTime.MinValue;
+                }
                 _current = _queue.Dequeue();
                 var result = new ScenarioResult
                 {

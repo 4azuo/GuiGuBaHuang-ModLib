@@ -40,6 +40,21 @@ foreach ($b in $Batch) {
     if (-not (Test-Path -LiteralPath $runsFile)) { throw "No runs.txt in $b" }
     $runIds += @(Get-Content -LiteralPath $runsFile | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
 }
+# the scenarios asked for (requested.txt of every batch, "requested" of the base run): only these can be NOT RUN, the
+# others keep their last result. A batch without the file (older runs): every auto scenario counts (the old way)
+$requested = New-Object System.Collections.Generic.List[string]
+$allKnown = $true
+foreach ($b in $Batch) {
+    $rq = Join-Path $b 'requested.txt'
+    if (Test-Path -LiteralPath $rq) { $requested.AddRange([string[]]@(Get-Content -LiteralPath $rq | ForEach-Object { "$_".Trim() } | Where-Object { $_ })) }
+    else { $allKnown = $false }
+}
+if ($Base) {
+    $baseRes = Join-Path (Resolve-Path -LiteralPath $Base).Path 'results.json'
+    $baseReq = if (Test-Path -LiteralPath $baseRes) { (Get-Content -LiteralPath $baseRes -Raw -Encoding UTF8 | ConvertFrom-Json).requested } else { $null }
+    if ($baseReq) { $requested.AddRange([string[]]@($baseReq)) } else { $allKnown = $false }
+}
+$requested = if ($allKnown) { @($requested | Select-Object -Unique) } else { @() }
 # in the order of the runs (their start time): a later result of a scenario replaces an earlier one
 $runIds = @($runIds | Select-Object -Unique | Sort-Object { ($_ -split '-s')[0] })
 $out = Join-Path $repo "logs\autotest\$stamp"
@@ -112,6 +127,7 @@ $merged = [ordered]@{
         skip = @($scenarios | Where-Object { $_.Status -eq 'SKIP' }).Count
     }
     scenarios = $scenarios
+    requested = $requested
     log = @($logs)
     parts = $runIds
 }

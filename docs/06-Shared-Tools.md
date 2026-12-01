@@ -51,7 +51,7 @@ put back between scenarios; `AutoTestContext` / `Scenario` / `AutoTestRequest`; 
 
 - its runner, a subclass with a Cache attribute (`[Cache("AutoTestEvent", CacheType = CacheAttribute.CType.Global, WorkOn =
   CacheAttribute.WType.All)] public class AutoTestEvent : AutoTestRunner`) and its hooks: `ModVersion`, `OnRequestLoaded`,
-  `OnNewCharacterRequested`, `CaptureModState` / `RestoreModState` (its data put back between scenarios), `CanFightInTests`;
+  `OnNewCharacterRequested`, `CaptureModState` / `RestoreModState` (its data put back between scenarios), `ModBusyReason` (work of the mod still running, e.g. a time skip: a game scenario starts once the game is idle - no loading window, no such work - 120 s at most), `CanFightInTests`;
 - its scenarios: `IScenarioDefinition` classes of its assembly (`CreateScenarios` finds them with ModLib's), their ids in
   `<modProject>/tests/scenarios.json` (the TE-xx ids too when the mod checks that every scenario class has an entry);
 - `modId` in `scripts/settings.json` (the folder of the requests: `<game data>\mod\<modId>\autotest\`).

@@ -64,6 +64,20 @@ namespace ModLib.Mod
             }
         }
 
+        /// <summary>The queued dramas of DramaHelper (one at a time, after the open one closes).</summary>
+        public override void OnTimeUpdate500ms()
+        {
+            base.OnTimeUpdate500ms();
+            DramaHelper.PumpDramaQueue();
+        }
+
+        /// <summary>A drama closed: the quiet period of the drama queue (DramaHelper.QueueQuietMs).</summary>
+        public override void OnCloseUIEnd(EGameTypeData.CloseUIEnd e)
+        {
+            base.OnCloseUIEnd(e);
+            DramaHelper.NoteUIClosed(e?.uiType?.uiName);
+        }
+
         /// <summary>
         /// Queues an event method (by MethodInfo or name) or a custom action to run after delayMsec.
         /// </summary>

@@ -80,6 +80,9 @@ if ($Keep -gt 0) {
         $latest = if ($sub -eq 'logs\autotest') { Get-LatestRunOfEveryScenario $root } else { @{} }
         $old = @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -match '^\d{8}-\d{6}(-s\d+)?' -and -not (Test-Path -LiteralPath (Join-Path $_.FullName 'pinned.json')) } |
+            # a run of the last 6 hours stays: a run being merged (named after its start, older than its part runs) was
+            # removed by the viewer update of another session before it was reported and pinned
+            Where-Object { $_.CreationTime -lt (Get-Date).AddHours(-6) } |
             Sort-Object Name -Descending | Select-Object -Skip $Keep | Where-Object { -not $latest.ContainsKey($_.Name) })
         foreach ($d in $old) {
             try { Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction Stop; Write-Host "Removed old run $sub\$($d.Name)" -ForegroundColor DarkGray }

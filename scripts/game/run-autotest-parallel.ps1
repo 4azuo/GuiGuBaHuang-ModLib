@@ -90,7 +90,8 @@ $groups = New-Object System.Collections.Generic.List[object]
 $cur = @(); $sum = 0
 foreach ($s in $normal) {
     $cur += $s.id; $sum += Get-Duration $s.id
-    if ($sum -ge $GroupSeconds) { $groups.Add([pscustomobject]@{ ids = $cur; seconds = [int]$sum }); $cur = @(); $sum = 0 }
+    # a group ends with a "freshGameAfter" scenario: the game is closed after the group, none runs after it in that game
+    if ($sum -ge $GroupSeconds -or $s.freshGameAfter) { $groups.Add([pscustomobject]@{ ids = $cur; seconds = [int]$sum }); $cur = @(); $sum = 0 }
 }
 if ($cur.Count -gt 0) { $groups.Add([pscustomobject]@{ ids = $cur; seconds = [int]$sum }) }
 
@@ -102,6 +103,8 @@ $logFile = Join-Path $work 'parallel.log'
 $runsFile = Join-Path $work 'runs.txt'
 Write-Queue $queueFile $groups.ToArray()
 New-Item -ItemType File -Path $runsFile -Force | Out-Null
+# the scenarios asked for (merge-parallel-run.ps1: only these can be NOT RUN; the others keep their last result)
+[IO.File]::WriteAllText((Join-Path $work 'requested.txt'), (@($chosen | ForEach-Object { $_.id }) -join "`r`n"), (New-Object Text.UTF8Encoding($false)))
 
 Enter-ParallelLock $repo
 $backups = @{}

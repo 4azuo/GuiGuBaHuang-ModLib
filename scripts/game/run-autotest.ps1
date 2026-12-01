@@ -106,8 +106,12 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '_slots.ps1')
 # game slot, locked for the whole run (released when this process ends): several runs at the same time each get their
 # own game; a slot used by another run is never restarted
-if ($ListScenarios -or $ReportFrom) { if ($Slot -lt 1) { $Slot = 1 } }
-if ($KeepAlive -or $Attach) { $KeepGame = $true; $NoSaveBackup = $true }
+if ($ListScenarios -or $ReportFrom) {
+    # no game: no slot taken (waiting for a slot used by another run left a merged run unreported for minutes)
+    if ($Slot -lt 1) { $Slot = 1 }
+    $KeepGame = $true; $NoSaveBackup = $true
+}
+elseif ($KeepAlive -or $Attach) { $KeepGame = $true; $NoSaveBackup = $true }
 else {
     $autoSlot = $Slot -eq 0
     # a named save / manual load: the saves of the normal game (slot 1); a slot copy has its own game data folder
@@ -387,7 +391,12 @@ if ($ReportFrom) {
     $outDir = (Resolve-Path -LiteralPath $ReportFrom).Path
     $runId = Split-Path $outDir -Leaf
     $resultsFile = Join-Path $outDir 'results.json'
+    # the scenarios asked for (a merged parallel run: "requested"): only these can be NOT RUN; none = every scenario
     $request = @{ Scenarios = @() }
+    if (Test-Path -LiteralPath $resultsFile) {
+        $rq = (Get-Content -LiteralPath $resultsFile -Raw -Encoding UTF8 | ConvertFrom-Json).requested
+        if ($rq) { $request.Scenarios = @($rq | ForEach-Object { "$_" }) }
+    }
     $startTime = Get-Date
 }
 else {
