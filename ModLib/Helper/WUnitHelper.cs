@@ -122,8 +122,15 @@ namespace ModLib.Helper
         /// <typeparam name="T">Building type</typeparam>
         /// <param name="wunit">World unit</param>
         /// <returns>Building or null</returns>
+        /// <remarks>A town: looked up once a month for a grid (ParameterStore.TownAt), the monthly handlers ask it for every unit.</remarks>
         public static T GetMapBuild<T>(this WorldUnitBase wunit) where T : MapBuildBase
         {
+            if (typeof(T) == typeof(MapBuildTown))
+            {
+                var store = ModLib.Mod.ModMaster.ModObj?.ParameterStore;
+                if (store != null)
+                    return store.TownAt(wunit) as T;
+            }
             return g.world.build.GetBuild<T>(wunit.GetUnitPos());
         }
 

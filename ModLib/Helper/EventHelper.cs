@@ -145,14 +145,41 @@ namespace ModLib.Helper
         /// </summary>
         public static void RunMinorEventsForEachWUnit(WorldUnitBase[] units)
         {
+            foreach (var _ in ForEachWUnitSteps(units)) { }
+        }
+
+        /// <summary>
+        /// The handlers of a method name one by one: each step (MoveNext) runs the next handler, as RunMinorEvents does
+        /// in one go (ModMaster.SliceNextMonth: a month of the mods spread over frames). The handlers are the ones of the
+        /// first step.
+        /// </summary>
+        public static IEnumerable<bool> MinorEventSteps(string methodName, object e = null)
+        {
+            var isInGame = GameHelper.IsInGame();
+            var isInBattle = GameHelper.IsInBattlle();
+            var debugMode = ModMaster.ModObj.ModLibConfigs.DebugMode;
+            foreach (var h in GetHandlers(methodName).ToArray())
+            {
+                RunHandler(h, methodName, e, 0, isInGame, isInBattle, debugMode);
+                yield return true;
+            }
+        }
+
+        /// <summary>
+        /// RunMinorEventsForEachWUnit step by step: each step (MoveNext) runs every handler for the next unit (same order:
+        /// unit by unit, then handler by handler; ModMaster.SliceNextMonth spreads the units over frames).
+        /// </summary>
+        public static IEnumerable<bool> ForEachWUnitSteps(WorldUnitBase[] units)
+        {
             const string methodName = "OnMonthlyForEachWUnit";
             if (units == null)
-                return;
-            var hs = GetHandlers(methodName);
+                yield break;
+            // the handlers of the first step (the cache may change while the steps are spread over frames)
+            var hs = GetHandlers(methodName).ToArray();
             // the unit ids of each mod store (null: no store of its own, every unit)
             var sets = new Dictionary<ParameterStore, HashSet<string>>();
-            var filters = new HashSet<string>[hs.Count];
-            for (var i = 0; i < hs.Count; i++)
+            var filters = new HashSet<string>[hs.Length];
+            for (var i = 0; i < hs.Length; i++)
             {
                 var store = hs[i].Event.Parent?.ParameterStore;
                 if (store?.WUnits == null || store.WUnits == units)
@@ -167,12 +194,13 @@ namespace ModLib.Helper
             foreach (var wunit in units)
             {
                 var unitId = sets.Count > 0 ? wunit?.GetUnitId() : null;
-                for (var i = 0; i < hs.Count; i++)
+                for (var i = 0; i < hs.Length; i++)
                 {
                     if (filters[i] != null && (unitId == null || !filters[i].Contains(unitId)))
                         continue;
                     RunHandler(hs[i], methodName, wunit, 0, isInGame, isInBattle, debugMode);
                 }
+                yield return true;
             }
         }
 

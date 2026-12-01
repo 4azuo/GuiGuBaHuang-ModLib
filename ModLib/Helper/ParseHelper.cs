@@ -112,7 +112,10 @@ namespace ModLib.Helper
         public static O Parse<O>(this object value, O def = default)
         {
             var t = typeof(O);
-            var converter = TypeDescriptor.GetConverter(t);
+            // already an O (the exact type): the converters give it back as it is (called in the loops of every unit)
+            if (value != null && value.GetType() == t)
+                return (O)value;
+            var converter = Converters<O>.Value;
             try
             {
                 if (converter.CanConvertTo(t))
@@ -127,6 +130,12 @@ namespace ModLib.Helper
                 //DebugHelper.WriteLine(ex);
                 return def;
             }
+        }
+
+        /// <summary>The TypeConverter of O, looked up once (TypeDescriptor.GetConverter at every Parse before).</summary>
+        private static class Converters<O>
+        {
+            public static readonly TypeConverter Value = TypeDescriptor.GetConverter(typeof(O));
         }
 
         /// <summary>

@@ -18,9 +18,9 @@
 | Class | Purpose |
 |---|---|
 | `CachableObject` | Base of persisted objects: `ModId`, `CacheId`, `OrderIndex`, `CacheType`, `WorkOn`, `Parent` (ModChild), `OnLoadClass`, `OnCacheHandler`, `OnUnloadClass` |
-| `EnumObject` | "Smart enum": static properties hold instances with a `Value` and extra data; `GetAllEnums<T>()`, `GetEnumByVal/ByName/ByProp<T>()`. Static constructors are run at `OnInitEObj` |
+| `EnumObject` | "Smart enum": static properties hold instances with a `Value` and extra data; `GetAllEnums<T>()`, `GetEnumByVal/ByName/ByProp<T>()`. Static constructors are run at `OnInitEObj`. The instances of a type and their names are read by reflection once (2.3.10; `GetEnumByName` was ~1.5 ms a call, it is a dictionary now; `GetAllEnums` returns a copy) |
 | `Gamevar` | Per-save ModLib variables (load flags, `CurMonth`) |
-| `ParameterStore` | Monthly snapshot: `WUnits`, `Buildings`, `Towns`, `Schools` |
+| `ParameterStore` | Monthly snapshot: `WUnits`, `Buildings`, `Towns`, `Schools`; lookups made on first use (2.3.10): `Town(buildId)`, `TownsInArea(areaId)`, `TownAt(wunit)` (the town of the grid where the unit stands, a grid looked up once a month: `wunit.GetMapBuild<MapBuildTown>()` uses it) |
 | `ModConfigs` | ModLib `mod_configs.json` (`DebugMode`) |
 | `MultiValue` | Serializable `object[]` tuple (`Value0..2`, `Get(i)`) used in data tables |
 | `DelayInfo` | Queued delayed call |

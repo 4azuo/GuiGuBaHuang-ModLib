@@ -319,7 +319,8 @@ namespace ModLib.Mod
                 #region MonoEvents
                 ClassInjector.RegisterTypeInIl2Cpp<MonoUpdater>();
                 monoUpdater = g.root.AddComponent<MonoUpdater>();
-                monoUpdater.UpdateFunc = OnMonoUpdate;
+                // a month of the mods spread over frames (SliceNextMonth) goes on first, then OnMonoUpdate
+                monoUpdater.UpdateFunc = () => { StepMonthFrame(); OnMonoUpdate(); };
                 #endregion
 
                 //debug
@@ -613,6 +614,8 @@ namespace ModLib.Mod
         public void RefreshParameterStore()
         {
             ResetModChildParameterStore();
+            // the DynInt wrappers of the month before are let go (GetDynProperty makes them again when asked)
+            Enum.UnitDynPropertyEnum.ClearCache();
             ParameterStore = ParameterStore.CreateModMasterParameterStore();
         }
 

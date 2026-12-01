@@ -1,6 +1,9 @@
 ﻿using EGameTypeData;
 using UnityEngine;
 using ModLib.Helper;
+using System;
+using System.Collections.Generic;
+using System.Reflection;
 
 namespace ModLib.Mod
 {
@@ -89,6 +92,8 @@ namespace ModLib.Mod
 
             if (GameHelper.IsInGame())
             {
+                // a month spread over frames is saved whole, never half done
+                FinishMonth();
                 CallEvents<ETypeData>("OnSave", e);
             }
             BalanceStatsHelper.FlushAll();
@@ -197,6 +202,7 @@ namespace ModLib.Mod
         /// World-run end callback. When the month changed: refreshes the ParameterStore and raises
         /// OnRefreshParameterStoreOnMonthly, OnFirstMonth (once), OnMonthly, OnMonthlyForEachWUnit and OnYearly (when
         /// a year boundary was crossed), then OnWorldRunEnd. MonthsPassed / YearsPassed tell what the dispatch stands for.
+        /// With SliceNextMonth set, that month is spread over frames (MonthInProgress until it ends, WhenMonthDone).
         /// </summary>
         public virtual void _OnWorldRunEnd(ETypeData e)
         {
@@ -205,6 +211,8 @@ namespace ModLib.Mod
 
             if (GameHelper.IsInGame())
             {
+                // a month still spread over frames ends first (the months never overlap)
+                FinishMonth();
                 if (Gamevars.CurMonth != g.game.world.run.roundMonth)
                 {
                     var prev = Gamevars.CurMonth;
@@ -212,54 +220,200 @@ namespace ModLib.Mod
                     MonthsPassed = TimeScaleHelper.MonthsBetween(prev, cur);
                     YearsPassed = TimeScaleHelper.YearsBetween(prev, cur);
                     Gamevars.CurMonth = cur;
+                    var sliceMs = SliceNextMonth;
+                    SliceNextMonth = 0;
                     // DebugMode Fine: the time of each phase and of each handler, written after the month (WriteProfile)
-                    var profiling = ModLibConfigs.DebugMode >= Enum.DebugModeEnum.Fine;
-                    var t = profiling ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
-                    void Phase(string name)
-                    {
-                        if (!profiling) return;
-                        var now = System.Diagnostics.Stopwatch.GetTimestamp();
-                        EventHelper.AddProfile($"month:{name}", now - t);
-                        t = now;
-                    }
-
-                    RefreshParameterStore();
-                    Phase("RefreshParameterStore");
-                    CallEvents("OnRefreshParameterStoreOnMonthly");
-                    Phase("OnRefreshParameterStoreOnMonthly");
-
-                    //first month
-                    if (Gamevars.LoadFirstMonth)
-                    {
-                        CallEvents("OnFirstMonth");
-                        Gamevars.LoadFirstMonth = false;
-                        Phase("OnFirstMonth");
-                    }
-                    //monthly
-                    CallEvents("OnMonthly");
-                    Phase("OnMonthly");
-                    CallEvents("OnMonthlyForEachWUnit");
-                    Phase($"OnMonthlyForEachWUnit ({ParameterStore?.WUnits?.Length ?? 0} units)");
-                    //yearly (once even when several years passed: YearsPassed)
-                    if (YearsPassed > 0)
-                    {
-                        CallEvents("OnYearly");
-                        Phase("OnYearly");
-                    }
-                    MonthsPassed = 1;
-                    YearsPassed = 0;
-
-                    //end run (+ save)
-                    CallEvents<WorldRunEnd>("OnWorldRunEnd", e);
-                    Phase("OnWorldRunEnd + save");
-                    if (profiling)
-                        EventHelper.WriteProfile($"month {GameHelper.GetGameYear()}/{GameHelper.GetGameMonth()}");
+                    monthProfiling = ModLibConfigs.DebugMode >= Enum.DebugModeEnum.Fine;
+                    monthSliceTicks = (long)(System.Diagnostics.Stopwatch.Frequency * (sliceMs / 1000.0));
+                    monthUnits = 0;
+                    monthUnitsDone = 0;
+                    monthRun = MonthSteps(e, sliceMs > 0).GetEnumerator();
+                    // spread: the first slice now, the next ones every frame (StepMonthFrame); else all of it now
+                    StepMonth(sliceMs > 0 ? monthSliceTicks : long.MaxValue);
                     return;
                 }
 
                 //end run
                 CallEvents<WorldRunEnd>("OnWorldRunEnd", e);
             }
+        }
+
+        // ------------------------------------------------------------------ a month of the mods, step by step
+
+        /// <summary>
+        /// Milliseconds of work a frame for the next month of the mods (consumed by it), 0: the whole month at once (the
+        /// month runs of the game itself). A time skip sets it for its months of the mods (TimeSkipEvent of Taoist): the
+        /// window keeps drawing (loading spinner, progress) instead of freezing for the whole month. The order of the
+        /// calls is the same: OnMonthly / OnYearly handler by handler, OnMonthlyForEachWUnit unit by unit; between two
+        /// frames other things of the game may run (OnMonoUpdate, timers).
+        /// </summary>
+        public static int SliceNextMonth { get; set; }
+
+        /// <summary>A month of the mods is spread over frames and not over yet.</summary>
+        public static bool MonthInProgress => ModObj?.monthRun != null;
+
+        /// <summary>Share (0-1) of the units of the running month already done (1 when none runs).</summary>
+        public static float MonthProgress => ModObj?.monthRun == null ? 1f : ModObj.monthUnits <= 0 ? 0f : Math.Min(1f, ModObj.monthUnitsDone / (float)ModObj.monthUnits);
+
+        /// <summary>Runs act when the month of the mods spread over frames ends (at once when none runs).</summary>
+        public static void WhenMonthDone(Action act)
+        {
+            if (act == null) return;
+            if (ModObj?.monthRun == null) act();
+            else ModObj.monthDone.Add(act);
+        }
+
+        private IEnumerator<bool> monthRun;
+        private readonly List<Action> monthDone = new List<Action>();
+        private string monthPhase;
+        private bool monthProfiling;
+        private long monthSliceTicks;
+        private int monthUnits, monthUnitsDone;
+        private bool monthStepping;
+
+        /// <summary>Runs the steps of the month until maxTicks of work (Stopwatch ticks) are spent or the month ends.</summary>
+        private void StepMonth(long maxTicks)
+        {
+            var it = monthRun;
+            // called again from inside a step (the save of OnWorldRunEnd raises SaveData -> _OnSave -> FinishMonth): the
+            // month goes on where it is (a nested MoveNext of a running iterator returns false: the month would end early)
+            if (it == null || monthStepping)
+                return;
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            var stepStart = start;
+            var ended = false;
+            monthStepping = true;
+            try
+            {
+                while (true)
+                {
+                    if (!it.MoveNext()) { ended = true; break; }
+                    var now = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // the step belongs to the phase it ran in (set by the step itself when a phase starts)
+                    if (monthProfiling && monthPhase != null)
+                        EventHelper.AddProfile($"month:{monthPhase}", now - stepStart);
+                    stepStart = now;
+                    if (now - start >= maxTicks)
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                // a broken month must not hold the callers (WhenMonthDone) for ever
+                DebugHelper.WriteLine(new Exception("【Error】month of the mods", ex));
+                ended = true;
+            }
+            finally
+            {
+                monthStepping = false;
+            }
+            if (!ended)
+                return;
+            MonthsPassed = 1;
+            YearsPassed = 0;
+            monthRun = null;
+            var done = monthDone.ToArray();
+            monthDone.Clear();
+            foreach (var act in done)
+            {
+                try { act(); }
+                catch (Exception ex) { DebugHelper.WriteLine(new Exception("【Error】month of the mods: WhenMonthDone", ex)); }
+            }
+        }
+
+        /// <summary>The month spread over frames: its next slice (called every frame, before OnMonoUpdate).</summary>
+        private void StepMonthFrame()
+        {
+            if (monthRun != null)
+                StepMonth(monthSliceTicks);
+        }
+
+        /// <summary>Ends the month spread over frames at once (a new month, a save).</summary>
+        public void FinishMonth()
+        {
+            if (monthRun != null)
+                StepMonth(long.MaxValue);
+        }
+
+        /// <summary>The ModMaster method is the one of ModLib (a mod overriding it gets that call in one go).</summary>
+        private bool IsOwn(string methodName) =>
+            GetType().GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null)?.DeclaringType == typeof(ModMaster);
+
+        /// <summary>
+        /// The month of the mods as steps (one MoveNext a step). In one go: the calls of before (CallEvents). Spread
+        /// (sliced): the handlers of OnMonthly / OnYearly one by one and OnMonthlyForEachWUnit unit by unit, same order.
+        /// </summary>
+        private IEnumerable<bool> MonthSteps(ETypeData e, bool sliced)
+        {
+            monthPhase = "RefreshParameterStore";
+            RefreshParameterStore();
+            yield return true;
+            monthPhase = "OnRefreshParameterStoreOnMonthly";
+            CallEvents("OnRefreshParameterStoreOnMonthly");
+            yield return true;
+
+            //first month
+            if (Gamevars.LoadFirstMonth)
+            {
+                monthPhase = "OnFirstMonth";
+                CallEvents("OnFirstMonth");
+                Gamevars.LoadFirstMonth = false;
+                yield return true;
+            }
+            //monthly
+            monthPhase = "OnMonthly";
+            if (sliced && IsOwn("OnMonthly"))
+            {
+                foreach (var step in EventHelper.MinorEventSteps("OnMonthly"))
+                    yield return step;
+            }
+            else
+            {
+                CallEvents("OnMonthly");
+                yield return true;
+            }
+            var units = ParameterStore?.WUnits;
+            monthUnits = units?.Length ?? 0;
+            monthPhase = $"OnMonthlyForEachWUnit ({monthUnits} units)";
+            if (sliced && IsOwn("OnMonthlyForEachWUnit"))
+            {
+                foreach (var step in EventHelper.ForEachWUnitSteps(units))
+                {
+                    monthUnitsDone++;
+                    yield return step;
+                }
+            }
+            else
+            {
+                CallEvents("OnMonthlyForEachWUnit");
+                monthUnitsDone = monthUnits;
+                yield return true;
+            }
+            //yearly (once even when several years passed: YearsPassed)
+            if (YearsPassed > 0)
+            {
+                monthPhase = "OnYearly";
+                if (sliced && IsOwn("OnYearly"))
+                {
+                    foreach (var step in EventHelper.MinorEventSteps("OnYearly"))
+                        yield return step;
+                }
+                else
+                {
+                    CallEvents("OnYearly");
+                    yield return true;
+                }
+            }
+            MonthsPassed = 1;
+            YearsPassed = 0;
+
+            //end run (+ save)
+            monthPhase = "OnWorldRunEnd + save";
+            CallEvents<WorldRunEnd>("OnWorldRunEnd", e);
+            yield return true;
+            monthPhase = null;
+            if (monthProfiling)
+                EventHelper.WriteProfile($"month {GameHelper.GetGameYear()}/{GameHelper.GetGameMonth()}");
         }
         #endregion
 

@@ -134,6 +134,16 @@ namespace ModLib.Enum
             PropOffset = (int)IL2CPP.il2cpp_field_get_offset(PropAddr);
         }
 
+        // the managed wrappers of the DynInts already read, by native pointer: making a wrapper (new DynInt) costs ~45 µs, its
+        // value ~1 µs (TI-06), and the monthly handlers read the same values of every unit many times. The field is read
+        // every time (a DynInt replaced by the game has another pointer); a wrapper keeps its DynInt alive, so a pointer
+        // is never reused while in the cache. Emptied every month (ClearCache: ParameterStore made again) and when big.
+        private static readonly System.Collections.Generic.Dictionary<IntPtr, DynInt> wrappers = new System.Collections.Generic.Dictionary<IntPtr, DynInt>();
+        private const int MAX_WRAPPERS = 200000;
+
+        /// <summary>Forgets the wrappers of the DynInts read (a new month, a save loaded).</summary>
+        public static void ClearCache() => wrappers.Clear();
+
         /// <summary>
         /// Reads the DynInt of a unit.
         /// </summary>
@@ -141,7 +151,15 @@ namespace ModLib.Enum
         {
             var num = (long)IL2CPP.Il2CppObjectBaseToPtrNotNull(propData) + PropOffset;
             var intPtr = *(System.IntPtr*)num;
-            return (intPtr != (System.IntPtr)0) ? new DynInt(intPtr) : null;
+            if (intPtr == (System.IntPtr)0)
+                return null;
+            if (wrappers.TryGetValue(intPtr, out var rs))
+                return rs;
+            rs = new DynInt(intPtr);
+            if (wrappers.Count >= MAX_WRAPPERS)
+                wrappers.Clear();
+            wrappers[intPtr] = rs;
+            return rs;
         }
 
         /// <summary>
