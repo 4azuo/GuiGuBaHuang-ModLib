@@ -63,7 +63,7 @@ Reusable utility functions in `Helper/` folder.
 - **ParseHelper** - Safe parsing and conversions
 - **ValueHelper** - Value processing and validation
 - **EnumerableHelper** - Collection operations
-- **VectorHelper** - Vector math operations (`move.ToDirection8(minLength)`: "right", "up-left"... or "static"; `v.Rotate(deg)`, `v.AngleDeg()`)
+- **VectorHelper** - Vector math operations (`a.CalRange(b)` / `CalRange(ax, ay, bx, by)`: cells between two grid positions, max(|dx|, |dy|) - before 2.3.11 it was the shorter axis; `move.ToDirection8(minLength)`: "right", "up-left"... or "static"; `v.Rotate(deg)`, `v.AngleDeg()`)
 
 **I/O & Network:**
 - **FileHelper** - File I/O operations

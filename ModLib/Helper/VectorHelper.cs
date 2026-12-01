@@ -12,16 +12,16 @@ namespace ModLib.Helper
     public static class VectorHelper
     {
         /// <summary>
-        /// Calculates minimum range between two grid positions.
+        /// Cells between two grid positions: the longer of the two axes (Chebyshev distance, a diagonal step is one cell).
+        /// Before 2.3.11 it was the shorter axis (min of |dx|, |dy|): a point far away on the same row or column was 0.
         /// </summary>
         /// <param name="src">Source position</param>
         /// <param name="dest">Destination position</param>
-        /// <returns>Minimum range</returns>
-        public static int CalRange(this Vector2Int src, Vector2Int dest)
-        {
-            var newVec = src - dest;
-            return Math.Min(Math.Abs(newVec.x), Math.Abs(newVec.y));
-        }
+        /// <returns>max(|dx|, |dy|)</returns>
+        public static int CalRange(this Vector2Int src, Vector2Int dest) => CalRange(src.x, src.y, dest.x, dest.y);
+
+        /// <summary>CalRange of two grid positions given by their coordinates: max(|dx|, |dy|).</summary>
+        public static int CalRange(int ax, int ay, int bx, int by) => Math.Max(Math.Abs(ax - bx), Math.Abs(ay - by));
 
         /// <summary>Names of the 8 directions, counterclockwise from the right (screen: y up).</summary>
         public static readonly string[] DIRECTIONS8 = { "right", "up-right", "up", "up-left", "left", "down-left", "down", "down-right" };
