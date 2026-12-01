@@ -36,6 +36,8 @@ find it as the parent folder of ModLib (or `$env:MOD_REPO`).
 | `tests/` | `UnitTests.props` (framework, MSTest, game assemblies), `Shared/` (`TestSetup`, `Check`), `ModLib/` (tests of ModLib, `IncludeModLibTests=true`), `ModLibTests.csproj` (ModLib alone) | - |
 | `tools/SlotDataPath/` | MelonLoader plugin of the game slots (installed by `new-game-slot.ps1`) | - |
 
+The games started by an autotest run (`run-autotest-parallel.ps1`, `run-effect-gallery.ps1`, `run-autotest.ps1` without `-KeepGame`) end with the run, also when its script is killed: a Windows job object "kill on job close" held by the first script of the run (`Enable-GameKillJob` / `Add-GameToKillJob` in `scripts/game/_game.ps1`, name in `GGBH_KILL_JOB`). `run-game.ps1` alone leaves its game running.
+
 ## ModLib alone
 
 A clone of this repository alone has its own `scripts/settings.json` (`"projects": ["3385996759"]`), setup

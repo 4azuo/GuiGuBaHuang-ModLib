@@ -128,6 +128,9 @@ $env:GGBH_SLOT = if ($Slot -ge 2) { "$Slot" } else { $null }
 . (Join-Path $PSScriptRoot '_game.ps1')
 . (Join-Path $PSScriptRoot '_autotest.ps1')
 . (Join-Path $PSScriptRoot '_parallel.ps1')   # Set-GameWindow
+# the game is closed by Windows if this script is killed (job object, _game.ps1); a kept game (-KeepGame / -KeepAlive)
+# stays, unless a parent run (GGBH_KILL_JOB) started this script
+if (-not $KeepGame) { Enable-GameKillJob }
 
 $Mod = Get-ModInfo
 $ModCacheId = $Mod.Id

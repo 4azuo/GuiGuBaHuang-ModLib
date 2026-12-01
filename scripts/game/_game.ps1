@@ -136,6 +136,100 @@ function Get-GameProcess {
     } | Select-Object -First 1
 }
 
+# ------------------------------------------------------------------ games closed with their run (Windows job object)
+# The games of an autotest run are closed by Windows when the script that started the run ends, also when it is killed
+# (then no finally runs: a parallel run stopped for low memory left 4 games running all night). The first script of a
+# run (Enable-GameKillJob: run-autotest-parallel.ps1, run-effect-gallery.ps1, run-autotest.ps1 without -KeepGame) makes
+# a job object "kill on job close" whose handle stays open while it runs, and gives its name to its children
+# (GGBH_KILL_JOB); run-game.ps1 puts the game in it (Add-GameToKillJob). run-game.ps1 alone (no GGBH_KILL_JOB) does not.
+if (-not ('GgbhKillJob' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class GgbhKillJob
+{
+    [StructLayout(LayoutKind.Sequential)]
+    struct BasicLimit
+    {
+        public long PerProcessUserTimeLimit; public long PerJobUserTimeLimit; public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize; public UIntPtr MaximumWorkingSetSize; public uint ActiveProcessLimit;
+        public UIntPtr Affinity; public uint PriorityClass; public uint SchedulingClass;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct IoCounters { public ulong R, W, O, RB, WB, OB; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct ExtendedLimit
+    {
+        public BasicLimit Basic; public IoCounters Io; public UIntPtr ProcessMemoryLimit; public UIntPtr JobMemoryLimit;
+        public UIntPtr PeakProcessMemoryUsed; public UIntPtr PeakJobMemoryUsed;
+    }
+    const int ExtendedLimitInformation = 9;
+    const uint KillOnJobClose = 0x2000, AssignAndQuery = 0x0001 | 0x0004;
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenJobObject(uint access, bool inherit, string name);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimit info, uint length);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool result);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+
+    // never closed: Windows closes it when this process ends, then kills every process of the job
+    static IntPtr held = IntPtr.Zero;
+
+    public static void Create(string name)
+    {
+        if (held != IntPtr.Zero) return;
+        var job = CreateJobObject(IntPtr.Zero, name);
+        if (job == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        var info = new ExtendedLimit();
+        info.Basic.LimitFlags = KillOnJobClose;
+        if (!SetInformationJobObject(job, ExtendedLimitInformation, ref info, (uint)Marshal.SizeOf(typeof(ExtendedLimit))))
+        {
+            var err = Marshal.GetLastWin32Error();
+            CloseHandle(job);
+            throw new System.ComponentModel.Win32Exception(err);
+        }
+        held = job;
+    }
+
+    public static void Assign(string name, IntPtr process)
+    {
+        var job = OpenJobObject(AssignAndQuery, false, name);
+        if (job == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        try
+        {
+            bool already;
+            if (IsProcessInJob(process, job, out already) && already) return;   // started by a game of the job
+            if (!AssignProcessToJobObject(job, process)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        }
+        finally { CloseHandle(job); }
+    }
+}
+'@
+}
+
+# The games started from now on by this script and its children are killed when this script ends (no-op when a parent
+# script of the run already made the job).
+function Enable-GameKillJob {
+    if ($env:GGBH_KILL_JOB) { return }
+    $name = "Local\ggbh-games-$PID"
+    try {
+        [GgbhKillJob]::Create($name)
+        $env:GGBH_KILL_JOB = $name
+    }
+    catch { Write-Warn "Games will not be closed if this script is killed (job object: $($_.Exception.Message))" }
+}
+
+# Puts a game process in the job of the run (GGBH_KILL_JOB); nothing without one. A process the game starts itself (a
+# restart) is in the job too.
+function Add-GameToKillJob($Process) {
+    if (-not $env:GGBH_KILL_JOB -or -not $Process) { return }
+    try {
+        [GgbhKillJob]::Assign($env:GGBH_KILL_JOB, $Process.Handle)
+        Write-Info "Game (pid $($Process.Id)) closed with the run if the run is killed"
+    }
+    catch { Write-Warn "Game (pid $($Process.Id)) not in the job of the run: $($_.Exception.Message)" }
+}
+
 # Ask the game to close, kill it after $TimeoutSec.
 function Stop-Game {
     param([int]$TimeoutSec = 15)

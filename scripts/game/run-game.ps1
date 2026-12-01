@@ -307,6 +307,7 @@ try {
     $gameStart = Get-Date
     $summary.gameStartedAt = $gameStart.ToString('s')
     Write-Ok "Game running (pid $($proc.Id))"
+    Add-GameToKillJob $proc   # closed with the autotest run that started it (GGBH_KILL_JOB)
 
     while (-not $summary.stopReason) {
         Update-Watches
@@ -334,6 +335,7 @@ try {
                 $summary.gameRestarts++
                 $proc = $next
                 Write-Ok "Game restarted (pid $($proc.Id))"
+                Add-GameToKillJob $proc   # closed with the autotest run that started it (GGBH_KILL_JOB)
             }
             else { $summary.stopReason = 'game-exited' }
         }

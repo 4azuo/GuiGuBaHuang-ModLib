@@ -128,6 +128,8 @@ try {
     # the slots of this run, locked until it ends (children: GGBH_LOCK_PARENT)
     foreach ($s in $slotIds) { [void](Select-GameSlot -Requested $s -WaitMinutes 120 -What 'run-effect-gallery') }
     $env:GGBH_LOCK_PARENT = "$PID"
+    # the games of this run are killed by Windows if this script is killed (job object, _game.ps1)
+    Enable-GameKillJob
     foreach ($s in $slotIds) { & (Join-Path $PSScriptRoot 'new-game-slot.ps1') -Slot $s | Out-Null }
     $gameArgs = Set-GameWindow $repo $Window
     $backups = Backup-Saves $paths (Join-Path $work 'save-backup')
