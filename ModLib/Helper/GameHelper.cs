@@ -1,5 +1,6 @@
 ﻿using EGameTypeData;
 using ModLib.Attributes;
+using System;
 using System.Linq;
 using UnityEngine;
 
@@ -12,22 +13,79 @@ namespace ModLib.Helper
     [ActionCat("Game")]
     public static class GameHelper
     {
+        private static readonly object SavesGate = new object();
+        private static SaveRequestCoordinator _saves;
+
         /// <summary>
-        /// Saves the current game progress.
+        /// Result-aware save queue (lazy). Overlapping <see cref="SaveGame()"/> calls coalesce; completion
+        /// callbacks are attached to the request that owns them (in-flight vs follow-up).
         /// </summary>
-        public static void SaveGame()
+        public static SaveRequestCoordinator Saves
         {
-            // a second g.data.SaveData while one is writing fails (FileNotFoundException on the CacheDataTemp file)
-            // and hangs the game: wait for the running save, then save again
-            if (DataMgr.isSaveData)
+            get
             {
-                DebugHelper.WriteLine("SaveGame: a save is running, retry in 1 s");
-                ModLib.Mod.ModDelayEvent.Instance.DelayEvent(ModLib.Mod.ModDelayEvent.Instance, SaveGame, 1000);
-                return;
+                lock (SavesGate)
+                {
+                    if (_saves == null)
+                    {
+                        _saves = new SaveRequestCoordinator(
+                            isNativeSaving: () => DataMgr.isSaveData,
+                            startNativeSave: onDone =>
+                            {
+                                EventHelper.CallGameEvent<SaveData>(EGameType.SaveData);
+                                g.data.SaveData(ActionHelper.TracedIl2Action<bool>(b => onDone?.Invoke(b)));
+                            },
+                            scheduleIdlePulse: act =>
+                            {
+                                var delay = ModLib.Mod.ModDelayEvent.Instance;
+                                if (delay != null)
+                                    delay.DelayEvent(delay, act, 300);
+                                else
+                                    act?.Invoke();
+                            },
+                            log: msg => DebugHelper.WriteLine(msg));
+                    }
+                    return _saves;
+                }
             }
-            EventHelper.CallGameEvent<SaveData>(EGameType.SaveData);
-            g.data.SaveData(ActionHelper.TracedIl2Action<bool>((b) => { }));
         }
+
+        /// <summary>True while a coordinator save or native <see cref="DataMgr.isSaveData"/> is active, or a follow-up is queued.</summary>
+        public static bool IsSaveInProgress => Saves.IsBusy;
+
+        /// <summary>Epoch of coordinator-owned saves (increments when a save starts). Use with <see cref="ObserveSaveSince"/>.</summary>
+        public static int SaveEpoch => Saves.Epoch;
+
+        /// <summary>Result of the last completed coordinator save; null if none yet.</summary>
+        public static bool? LastSaveSucceeded => Saves.LastSucceeded;
+
+        /// <summary>
+        /// Saves the current game progress. Backward-compatible: ignores the native success flag.
+        /// Prefer <see cref="SaveGame(Action{bool})"/> when the caller must stop on failure.
+        /// </summary>
+        public static void SaveGame() => SaveGame(null);
+
+        /// <summary>
+        /// Saves the current game progress and invokes <paramref name="onComplete"/> with the native success flag
+        /// for this request (or for the coalesced follow-up if a save was already running).
+        /// A second <c>g.data.SaveData</c> while one is writing fails (FileNotFoundException on CacheDataTemp) and
+        /// hangs the game: overlapping calls wait and share one follow-up save.
+        /// </summary>
+        public static void SaveGame(Action<bool> onComplete) => Saves.RequestSave(onComplete);
+
+        /// <summary>
+        /// Invokes <paramref name="onResult"/> when saves are idle. If <paramref name="requireSave"/>, a coordinator
+        /// save started after <paramref name="epochBefore"/> must have succeeded; a failed save since then yields false.
+        /// </summary>
+        public static void ObserveSaveSince(int epochBefore, bool requireSave, Action<bool> onResult) =>
+            Saves.ObserveSaveSince(epochBefore, requireSave, onResult);
+
+        /// <summary>Runs <paramref name="act"/> when no save is in progress (does not require success).</summary>
+        public static void WhenSaveIdle(Action act) => Saves.WhenIdle(act);
+
+        /// <summary>Cancels a queued follow-up save (not an in-flight native write).</summary>
+        public static void CancelPendingSave(bool invokeCallbacksAsFailure = true) =>
+            Saves.CancelFollowUp(invokeCallbacksAsFailure);
 
         /// <summary>
         /// Gets the current game difficulty level.
