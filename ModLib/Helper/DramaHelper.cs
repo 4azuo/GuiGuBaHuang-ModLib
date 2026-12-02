@@ -660,6 +660,13 @@ namespace ModLib.Helper
                 g.ui.CloseUI(t);
                 n++;
             }
+            // a drama window of another type (a drama opened in a battle; none closed above: not the same window twice)
+            var other = n == 0 ? GetOpenDrama() : null;
+            if (other != null)
+            {
+                g.ui.CloseUI(other, true);
+                n++;
+            }
             var course = g.ui.GetUI<UIActionCourseInfo>(UIType.ActionCourseInfo);
             if (course != null && course.btnOK != null && course.btnOK.gameObject.activeInHierarchy && course.btnOK.interactable)
             {

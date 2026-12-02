@@ -58,4 +58,9 @@ put back between scenarios; `AutoTestContext` / `Scenario` / `AutoTestRequest`; 
   `<modProject>/tests/scenarios.json` (the TE-xx ids too when the mod checks that every scenario class has an entry);
 - `modId` in `scripts/settings.json` (the folder of the requests: `<game data>\mod\<modId>\autotest\`).
 
+Dramas: the runner closes a drama left open for `DramaTimeoutSec` (5 s). A drama the mod opens by itself (a battle second,
+a timer) pauses the game, so no step can answer it: a step calls `AutoTestRunner.AnswerDramas(label, ...)` before, the
+runner clicks that option a second after such a drama opened (the option's callback runs, as for a player) and lists it in
+`AnsweredDramas` (text, option); the answers are cleared when the next scenario starts (2.3.11).
+
 The reference: `3161035078/ModProject/ModCode/ModMain/Mod/AutoTestEvent.cs` and `AutoTest/` of GuiGuBaHuang-Taoist.

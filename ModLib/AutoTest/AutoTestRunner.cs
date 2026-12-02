@@ -213,6 +213,48 @@ namespace ModLib.AutoTest
         /// <summary>Seconds a drama may stay open before the runner closes it (story tests read every drama: longer).</summary>
         public static int DramaTimeoutSec { get; set; } = 5;
 
+        private static readonly List<string> _dramaAnswers = new List<string>();
+
+        /// <summary>
+        /// The options the runner chooses in a drama, as a player clicks them (the option's callback runs: the story goes
+        /// on), a second after the drama opened; a drama without one of them is closed after DramaTimeoutSec as before.
+        /// For the dramas a mod opens by itself (its timer, a battle second): no step runs while a drama pauses the game.
+        /// Cleared when the next scenario starts.
+        /// </summary>
+        public static void AnswerDramas(params string[] labels)
+        {
+            foreach (var l in labels ?? new string[0])
+                if (!string.IsNullOrEmpty(l) && !_dramaAnswers.Contains(l)) _dramaAnswers.Add(l);
+        }
+
+        /// <summary>No drama answered by the runner any more (only closed after DramaTimeoutSec).</summary>
+        public static void ClearDramaAnswers() => _dramaAnswers.Clear();
+
+        /// <summary>The dramas the runner answered (AnswerDramas): (text, option), the last 50.</summary>
+        public static List<Tuple<string, string>> AnsweredDramas { get; } = new List<Tuple<string, string>>();
+
+        /// <summary>The open drama has one of the options of AnswerDramas: chosen. False when none.</summary>
+        private static bool AnswerOpenDrama()
+        {
+            if (_dramaAnswers.Count == 0) return false;
+            try
+            {
+                var label = DramaHelper.GetDramaOptions().Select(x => x.Item2).FirstOrDefault(x => _dramaAnswers.Contains(x));
+                if (label == null) return false;
+                var text = DramaHelper.GetDramaText();
+                if (!DramaHelper.ChooseDramaOption(label)) return false;
+                AnsweredDramas.Add(Tuple.Create(text, label));
+                if (AnsweredDramas.Count > 50) AnsweredDramas.RemoveAt(0);
+                DebugHelper.WriteLine($"[AUTOTEST] drama answered: {label}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteLine($"[AUTOTEST] drama answer: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <summary>
         /// Every second (real time): closes a drama dialog left open for 5 s (NPC/stalker joining a battle, an opponent
         /// escaping...). A drama pauses the game timers, so OnTimeUpdate100ms (the step runner) would never run again;
@@ -227,9 +269,17 @@ namespace ModLib.AutoTest
             // no exception dialog during the run (it blocks the steps): UISettingScreenEvent.OnLoadGame sets it back
             // from its "hide exception logs" option, so it is enforced here; errors are still logged and reported
             DebugHelper.IsDebugMode = false;
-            var open = new[] { UIType.DramaDialogue, UIType.DramaFortuitous, UIType.DramaDialogueBigTexture, UIType.DramaBigTexture, UIType.ActionCourseInfo }.Any(t => g.ui.HasUI(t));
+            // the log written every second: the mod's timers (which write it) stop while a drama pauses the game, and a
+            // stalled game stopped by the run's watchdog would lose it
+            if (_request != null) { try { DebugHelper.Save(); } catch { } }
+            LogStalledTimers();
+            // any drama window (a drama opened in a battle is not one of these types)
+            var open = new[] { UIType.DramaDialogue, UIType.DramaFortuitous, UIType.DramaDialogueBigTexture, UIType.DramaBigTexture, UIType.ActionCourseInfo }.Any(t => g.ui.HasUI(t))
+                || DramaHelper.GetOpenDrama() != null;
             if (!open) { _dramaSince = null; return; }
             if (_dramaSince == null) { _dramaSince = DateTime.Now; return; }
+            // an option the scenario asked for: chosen a second after the drama opened
+            if (AnswerOpenDrama()) { _dramaSince = null; return; }
             if ((DateTime.Now - _dramaSince.Value).TotalSeconds >= DramaTimeoutSec && DramaHelper.DismissDramas() > 0)
             {
                 DebugHelper.WriteLine($"[AUTOTEST] drama dialog dismissed (open for {DramaTimeoutSec} s)");
@@ -237,10 +287,34 @@ namespace ModLib.AutoTest
             }
         }
 
+        private DateTime _lastTimerTick = DateTime.Now;
+        private DateTime _lastStallLog = DateTime.MinValue;
+
+        /// <summary>
+        /// The game's timers (OnTimeUpdate100ms: the steps) stopped for 10 s while a run goes on: the open UIs logged every
+        /// 10 s (what holds the game: a drama, a popup...).
+        /// </summary>
+        private void LogStalledTimers()
+        {
+            if (_request == null || _phase == PhaseEnum.Done || (DateTime.Now - _lastTimerTick).TotalSeconds < 10 || (DateTime.Now - _lastStallLog).TotalSeconds < 10)
+                return;
+            _lastStallLog = DateTime.Now;
+            try
+            {
+                var drama = DramaHelper.GetOpenDrama();
+                Log($"the game's timers stopped for {(DateTime.Now - _lastTimerTick).TotalSeconds:0} s: UIs {string.Join(", ", OpenUIs().Select(UIName))}; drama {(drama == null ? "none" : $"{UIName(drama)} '{DramaHelper.GetDramaText()}' [{string.Join(" | ", DramaHelper.GetDramaOptions().Select(x => x.Item2))}]")}");
+            }
+            catch (Exception ex)
+            {
+                Log($"the game's timers stopped: {ex.Message}");
+            }
+        }
+
         /// <summary>Drives the state machine (title -> load -> game -> watch -> done).</summary>
         public override void OnTimeUpdate100ms()
         {
             base.OnTimeUpdate100ms();
+            _lastTimerTick = DateTime.Now;
             // the battle's pause menu (Esc, focus lost) stops the battle: Resume at once, also between the steps
             if (_request != null && _phase != PhaseEnum.Done && GameHelper.IsInBattlle())
             {
@@ -689,6 +763,7 @@ namespace ModLib.AutoTest
                 // the dramas still queued by the scenario before (several results asked in a row, one read) belong to it:
                 // they opened later in the next scenarios (TB-17 back on the map: a cave drama of TG-55) and stood
                 // between them and their own dramas
+                ClearDramaAnswers();
                 var queued = DramaHelper.QueuedDramas;
                 if (queued > 0)
                 {
