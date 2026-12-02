@@ -1,22 +1,15 @@
 @everyone
-# Fouru's ModLib v2.3.10 is out!
-The shared library behind my mods. **Taoist 6.4.1 needs this version**: update it, keep it at the **top of the mod list**, then restart the game.
+# Fouru's ModLib v2.3.12 is out!
+The shared library behind my mods. Update it, keep it at the **top of the mod list**, then restart the game.
 
 ## For players
-- **Faster months:** the monthly tick of the mods is much lighter in big worlds, and time skips are spread over frames
-- **Dramas take turns:** one story drama at a time, and a battle waits (no sudden end) while you read its dramas
-- **Ultrawide:** text dialog grids stay within the parchment (fixed and tested by **arcaneink**, thank you!)
-- **Support window:** one Support button in the bottom-right corner of the title screen
-- **Fixed:** a crash when the game closed a mod window first
+- **Fixed: text boxes:** you can type in the text boxes of the mod windows again (the game moved the focus to the OK button, e.g. the destiny filters of Taoist)
 
-## For modders (since 2.3.00)
-- Drama queue + battle hold: your battle dramas are read before the battle can end
-- `UIPanelHelper`: drawing kit for information windows
-- `SupportHelper`: `SUPPORT_URL` / `SUPPORT_QR` / `SUPPORT_NAME` on your entry class, shown in the Support window
-- `LicenseHelper`: supporter-key mods, checked offline
-- `BalanceStatsHelper`: balance numbers of a play, saved per mod
-- `EffectStage`, help buttons, options saving only changed values, private mods (no Workshop upload)
-- Autotest: video clips of a scenario, runner waits for an idle game, games closed with their run
+## For modders (since 2.3.10)
+- `ProfileHelper`: time sections of code while it measures, nested sections, the game's work apart; ModLib times its dispatch of the game events and every handler of your mod (`<CacheId>.OnBattleUnitHit`...), off it costs one bool read
+- `BattleHelper.UnitsThisFrame()` / `UnitsChanged()`: the units of a battle read once a frame
+- `VectorHelper.CalRange` **fixed:** the distance of two grid cells is now `max(|dx|, |dy|)` (it was the shorter axis: a cell far away on the same row was 0), plus `CalRange(ax, ay, bx, by)`
+- Autotest: `AnswerDramas(labels)` answers a drama your mod opens by itself, the log is saved every second, the open UIs are logged when the game hangs
 
 ## Links
 - **Steam:** <https://steamcommunity.com/sharedfiles/filedetails/?id=3385996759>
