@@ -677,6 +677,14 @@ namespace ModLib.AutoTest
                 _ctx = new AutoTestContext(result) { ScreenshotFunc = label => Snap($"{result.Id}_{label}") };
                 _stepIndex = 0;
                 _pendingShot = _request.SnapSteps && _current.SnapSteps ? "before" : null;
+                // the windows waiting for their UI (UICustomQueue: the support window of the day, the consent of the
+                // title screen...) dropped first: one closed below opened the next at once, hidden under the screen the
+                // scenario opened (TT-10: the creation screen), and every UICustom1 of the scenario waited behind it
+                if (ModLib.Object.UICustomQueue.Count > 0)
+                {
+                    Log($"[{result.Id}] before: {ModLib.Object.UICustomQueue.Count} waiting window(s) dropped");
+                    ModLib.Object.UICustomQueue.Clear();
+                }
                 CloseNonBaseUIs($"[{result.Id}] before");
                 // the dramas still queued by the scenario before (several results asked in a row, one read) belong to it:
                 // they opened later in the next scenarios (TB-17 back on the map: a cave drama of TG-55) and stood

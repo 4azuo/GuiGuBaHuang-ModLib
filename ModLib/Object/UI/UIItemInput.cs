@@ -18,6 +18,17 @@ namespace ModLib.Object
         public UIItemInput(UICustomBase ui, float x, float y, string def, InputField copySource = null) : base(ui, (copySource ?? UISampleHelper.InputSample).Copy(ui.UIBase).Pos(x, y).Size(180f, 26f).Align().Format(Color.black, 13))
         {
             Init(def);
+            // the game takes the selection back to a button of its window: the focus of the input kept
+            UIInputFocusGuard.Register(Item);
+        }
+
+        /// <summary>
+        /// Destroys the input (its focus no longer kept).
+        /// </summary>
+        public override void Dispose()
+        {
+            UIInputFocusGuard.Unregister(Item);
+            base.Dispose();
         }
 
         /// <summary>

@@ -21,6 +21,8 @@ Grid: `Columns`/`Rows` are coordinates built from the bounds and `UIHelper.GetUI
 
 ## Items
 
+An input keeps its focus (`UIInputFocusGuard`, 2.3.11): the game selects the OK button of its window (`UITextInfoLong`'s `G:btnOK`) as soon as an input is selected, so the caret showed for a frame and nothing could be typed. `EventSystem.SetSelectedGameObject` is patched once (the first `AddInput`): while an input of a mod is selected, a new selection is refused unless the player clicks on that object (the mouse pressed over it); clearing the selection stays allowed. Every `UIItemInput` registers itself (`Dispose` unregisters it), nothing to do in a mod.
+
 `AddText`, `AddButton(…, Action act, string text)`, `AddToggle`, `AddSlider`, `AddInput`, `AddSelect` (dropdown made of toggles), `AddImage`, and composites `AddCompositeSlider/Toggle/Select/Input` ("prefix + component + postfix"). Each item is fluent:
 
 ```csharp

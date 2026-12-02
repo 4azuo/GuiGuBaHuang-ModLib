@@ -183,6 +183,7 @@
     <Compile Include="Object\UI\UICustomQueue.cs" />
     <Compile Include="Object\UI\UICustom.cs" />
     <Compile Include="Object\UI\UIItemInput.cs" />
+    <Compile Include="Object\UI\UIInputFocusGuard.cs" />
     <Compile Include="Object\UI\UIItemImage.cs" />
     <Compile Include="Object\UI\UIItemToggle.cs" />
     <Compile Include="Object\UI\UIItemSlider.cs" />
