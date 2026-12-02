@@ -230,7 +230,9 @@ namespace ModLib.Helper
                 }
                 else
                 {
-                    Run(h.Event, h.Name, h.Invoke, e, debugMode);
+                    var profiled = ProfileHelper.Now();
+                    try { Run(h.Event, h.Name, h.Invoke, e, debugMode); }
+                    finally { ProfileHelper.Add(h.Name, profiled); }
                 }
             }
             catch (Exception ex)

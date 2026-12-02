@@ -510,6 +510,7 @@ namespace ModLib.Mod
                     callEventsMethods[methodName] = m = (mi, mi.GetParameters().Length, $"game:{methodName}");
                 }
                 var trace = Helper.EventTraceHelper.Enter(m.trace);
+                var profiled = Helper.ProfileHelper.Now();
                 try
                 {
                     if (m.paramCount == 0)
@@ -521,7 +522,7 @@ namespace ModLib.Mod
                         m.method.Invoke(this, new object[] { e?.TryCast<T>()/* ?? e*/ });
                     }
                 }
-                finally { Helper.EventTraceHelper.Exit(trace); }
+                finally { Helper.EventTraceHelper.Exit(trace); Helper.ProfileHelper.Add(m.trace, profiled); }
                 if (ModLibConfigs.DebugMode >= Enum.DebugModeEnum.Finest)
                 {
                     var processTime = TimeSpan.FromSeconds((double)(Stopwatch.GetTimestamp() - timeStart) / Stopwatch.Frequency);

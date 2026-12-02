@@ -20,6 +20,34 @@ namespace ModLib.Helper
         /// <summary>True when a battle scene runs with the player's unit.</summary>
         public static bool InBattle => GameHelper.IsInBattlle() && ModBattleEvent.SceneBattle != null && ModBattleEvent.PlayerUnit != null;
 
+        private static UnitCtrlBase[] _units;
+        private static int _unitsFrame = -1;
+
+        /// <summary>Copies of the unit list of the battle made by UnitsThisFrame (tests: once a frame at most).</summary>
+        public static int UnitReads { get; private set; }
+
+        /// <summary>
+        /// The units of the battle (alive; SceneBattle.unit.allUnit), read once a frame: each read of the game's list copies
+        /// Il2Cpp wrappers (garbage) - code that searches the units many times a frame (targets of projectiles, zones) reads
+        /// this. Empty out of a battle. A unit made or removed in the frame is seen (the count of the list is read each call: a
+        /// cheap call); UnitsChanged() forces a read.
+        /// </summary>
+        public static UnitCtrlBase[] UnitsThisFrame()
+        {
+            var f = UnityEngine.Time.frameCount;
+            var list = ModBattleEvent.SceneBattle?.unit?.allUnit;
+            // the same frame and as many units: the copy of this frame (a unit made / removed meanwhile: read again)
+            var count = list?.Count ?? 0;
+            if (_units != null && f == _unitsFrame && count == _units.Length) return _units;
+            _units = list == null ? new UnitCtrlBase[0] : list.ToArray();
+            _unitsFrame = f;
+            UnitReads++;
+            return _units;
+        }
+
+        /// <summary>A unit made or removed this frame: UnitsThisFrame reads the list again.</summary>
+        public static void UnitsChanged() => _units = null;
+
         /// <summary>True when the player is on the world map (not in a battle).</summary>
         public static bool OnMap => !GameHelper.IsInBattlle() && g.ui.HasUI(UIType.MapMain);
 
