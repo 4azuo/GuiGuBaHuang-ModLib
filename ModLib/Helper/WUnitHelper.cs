@@ -197,9 +197,18 @@ namespace ModLib.Helper
         /// <returns>Array of props</returns>
         public static DataProps.PropsData[] GetEquippedProps(this WorldUnitBase wunit)
         {
-            if (wunit == null)
+            // Native GetEquipProps can NRE mid-battle (e.g. Taoist ExpertEvent / UnitModify on hit).
+            // Guard the chain and return empty instead of bubbling into the Exception UI.
+            if (wunit?.data?.unitData?.propData == null)
                 return new DataProps.PropsData[0];
-            return wunit.data.unitData.propData.GetEquipProps().ToArray();
+            try
+            {
+                return wunit.data.unitData.propData.GetEquipProps().ToArray();
+            }
+            catch (Exception)
+            {
+                return new DataProps.PropsData[0];
+            }
         }
 
         /// <summary>
@@ -785,18 +794,28 @@ namespace ModLib.Helper
         /// <param name="addCount">Amount to add</param>
         public static void AddUnitMoney(this WorldUnitBase wunit, int addCount)
         {
-            //if (addCount == 0)
-            //    return;
-            //wunit.AddUnitProp(ModLibConst.MONEY_PROP_ID, addCount);
-            //if (wunit.GetUnitMoney() <= 0)
-            //    wunit.data.RewardPropMoney(int.MinValue);
-            // the game resets the money to 0 when the sum passes int.MaxValue: add only up to the int range
-            var cur = (long)wunit.GetUnitMoney();
-            var target = Math.Max(int.MinValue, Math.Min(int.MaxValue, cur + addCount));
-            var add = (int)(target - cur);
+            // Prefer AddUnitProp over WorldUnitData.RewardPropMoney.
+            // RewardPropMoney always ends in UnitDataProps.AddProps(10001, delta) and can NRE when
+            // unitData/propData is missing or when AddProps lazy-binds _unit via g.world / unitInfo
+            // (Taoist monthly UnitTypeEvent and battle SetUnitMoney(0) / LostMoneyWhenDie).
+            // AddUnitProp already null-guards propData; existing lingshi stacks are adjusted in-place
+            // (propsCount / allProps.Remove) and avoid that after-hook for the common case.
+            if (wunit?.data?.unitData?.propData == null)
+                return;
+            var add = ComputeUnitMoneyDelta(GetUnitMoney(wunit), addCount);
             if (add == 0)
                 return;
-            wunit.data.RewardPropMoney(add);
+            wunit.AddUnitProp(ModLibConst.MONEY_PROP_ID, add);
+        }
+
+        /// <summary>
+        /// Clamps a money delta so current+delta stays in int range (game money is int32).
+        /// </summary>
+        public static int ComputeUnitMoneyDelta(int current, int addCount)
+        {
+            var cur = (long)current;
+            var target = Math.Max(int.MinValue, Math.Min(int.MaxValue, cur + addCount));
+            return (int)(target - cur);
         }
 
         /// <summary>
