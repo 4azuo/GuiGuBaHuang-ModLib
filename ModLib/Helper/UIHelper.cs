@@ -113,17 +113,37 @@ namespace ModLib.Helper
         /// <returns>True if open</returns>
         public static bool HasUI(this UIMgr g, UIType.UITypeBase t)
         {
-            return (g.GetUI(t)?.gameObject?.active).Is(true) == 1;
+            try
+            {
+                var ui = g.GetUI(t);
+                return IsExists(ui);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
         /// Checks if UI exists and is active.
+        /// Il2Cpp: a destroyed UIBase can pass C# null-conditional then throw in Component.get_gameObject
+        /// (Dao of Creation SkillForgeEvent.OnTimeUpdate1000ms). Treat that as not open.
         /// </summary>
         /// <param name="ui">UI instance</param>
         /// <returns>True if exists</returns>
         public static bool IsExists(this UIBase ui)
         {
-            return (ui?.gameObject?.active).Is(true) == 1;
+            try
+            {
+                if (ui == null)
+                    return false;
+                var go = ui.gameObject;
+                return go != null && go.active;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
