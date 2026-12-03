@@ -1,3 +1,5 @@
+using UnhollowerBaseLib;
+using UnhollowerRuntimeLib;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -21,7 +23,9 @@ namespace ModLib.Helper
             public string Block { get; set; }
             public string Path { get; set; }
             public string Error { get; set; }
-            public override string ToString() => $"{Block}: path '{Path}': {Error}";
+            /// <summary>More about the failure (a unit: who, the member behind the JSON name, the slots of another type).</summary>
+            public string Detail { get; set; }
+            public override string ToString() => $"{Block}: path '{Path}': {Error}" + (Detail == null ? string.Empty : $" [{Detail}]");
         }
 
         /// <summary>Minimum time between two probes asked by failed saves (ms).</summary>
@@ -105,11 +109,92 @@ namespace ModLib.Helper
                     rs.Add(new Failure { Block = b.Key, Path = path, Error = ex.Message?.Split('\n')[0] });
                 }
             }
+            foreach (var f in rs)
+            {
+                try { f.Detail = ExplainUnit(f); }
+                catch (Exception ex) { f.Detail = $"detail: {ex.Message}"; }
+            }
             ProbeCount++;
             LastProbeMs = sw.ElapsedMilliseconds;
             LastFailures = rs;
             return rs;
         }
+
+        /// <summary>
+        /// A failure in a unit (path "allUnit.&lt;id&gt;.&lt;member&gt;[i]"): the player or an NPC, the member of
+        /// DataUnit.UnitInfoData behind the JSON name (contract of the serializer of the game), and every slot of its
+        /// arrays of strings that holds something else than a string (class of the object, read from the memory).
+        /// </summary>
+        private static string ExplainUnit(Failure f)
+        {
+            if (f.Block != "unit" || f.Path == null || !f.Path.StartsWith("allUnit.")) return null;
+            var parts = f.Path.Split('.');
+            if (parts.Length < 3) return null;
+            var id = parts[1];
+            var jsonName = parts[2];
+            var br = jsonName.IndexOf('[');
+            if (br >= 0) jsonName = jsonName.Substring(0, br);
+            var sb = new System.Text.StringBuilder();
+            var player = g.world?.playerUnit?.data?.unitData?.unitID;
+            var wunit = g.world?.unit?.GetUnit(id);
+            sb.Append($"unit {id}: {(id == player ? "the player" : wunit == null ? "not in the world (dead?)" : "an NPC")}");
+            if (wunit != null) sb.Append($" '{wunit.data?.unitData?.propertyData?.GetName()}'");
+            try
+            {
+                var contract = Il2CppNewtonsoft.Json.JsonSerializer.CreateDefault().ContractResolver
+                    .ResolveContract(Il2CppType.Of<DataUnit.UnitInfoData>())
+                    ?.TryCast<Il2CppNewtonsoft.Json.Serialization.JsonObjectContract>();
+                var member = "?";
+                if (contract != null)
+                    for (var i = 0; i < contract.Properties.Count; i++)
+                    {
+                        var p = contract.Properties[i];
+                        if (p.PropertyName == jsonName) { member = p.UnderlyingName; break; }
+                    }
+                sb.Append($"; JSON '{jsonName}' = member {member}");
+            }
+            catch (Exception ex) { sb.Append($"; member of '{jsonName}' not resolved ({ex.Message})"); }
+            var data = wunit?.data?.unitData;
+            if (data == null)
+            {
+                var all = g.data.unit?.allUnit;
+                if (all != null && all.ContainsKey(id)) data = all[id];
+            }
+            if (data != null)
+            {
+                foreach (var arr in new[] { Tuple.Create("abilitys", (Il2CppObjectBase)data.abilitys), Tuple.Create("props", (Il2CppObjectBase)data.props), Tuple.Create("equips", (Il2CppObjectBase)data.equips) })
+                    sb.Append($"; {arr.Item1} {NonStrings(arr.Item2)}");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Slots of an array of strings that hold another object: "[i] ClassName" (read from the memory, no cast). Such a
+        /// slot pointed to a string the GC collected (written by a mod without the write barrier): the value is lost and
+        /// every save of the game fails on it, so it is emptied ("") for the next save (RepairedSlots).
+        /// </summary>
+        private static string NonStrings(Il2CppObjectBase array)
+        {
+            if (array == null) return "null";
+            var a = IL2CPP.Il2CppObjectBaseToPtrNotNull(array);
+            var length = (int)IL2CPP.il2cpp_array_length(a);
+            var bad = new List<string>();
+            for (var i = 0; i < length; i++)
+            {
+                var item = System.Runtime.InteropServices.Marshal.ReadIntPtr(IntPtr.Add(a, 4 * IntPtr.Size + i * IntPtr.Size));
+                if (item == IntPtr.Zero) continue;
+                var cls = IL2CPP.il2cpp_object_get_class(item);
+                var name = System.Runtime.InteropServices.Marshal.PtrToStringAnsi(IL2CPP.il2cpp_class_get_name(cls));
+                if (name == "String") continue;
+                Il2CppWriteHelper.SetItem(array as Il2CppStringArray ?? new Il2CppStringArray(a), i, "");
+                RepairedSlots++;
+                bad.Add($"[{i}] {name} (emptied)");
+            }
+            return $"({length}): " + (bad.Count == 0 ? "all strings" : string.Join(", ", bad));
+        }
+
+        /// <summary>Slots of arrays of strings of units emptied because they held another object (see NonStrings).</summary>
+        public static int RepairedSlots { get; private set; }
 
         /// <summary>The result of a save of the game (any thread): a failure asks for a probe at the next Tick.</summary>
         public static void NoteSaveResult(bool success)

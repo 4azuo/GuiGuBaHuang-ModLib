@@ -415,7 +415,7 @@ namespace ModLib.AutoTest
                         // read by run-autotest-parallel.ps1 (snapshot of the slot's character)
                         if (_request.SlotCharacter)
                             Log($"slot character: slot={Slot} folder={g.cache.curCache?.data?.folder} id={g.world.playerUnit.GetUnitId()} created={created}");
-                        Log($"save loaded: {g.world.playerUnit.GetName()} ({g.world.playerUnit.GetUnitId()}), {GameHelper.GetGameYear()}/{GameHelper.GetGameMonth()}");
+                        Log($"save loaded: {WUnitHelper.GetName(g.world.playerUnit)} ({g.world.playerUnit.GetUnitId()}), {GameHelper.GetGameYear()}/{GameHelper.GetGameMonth()}");
                         CaptureBaseline();
                         Enqueue(ScenarioScope.Game, null);
                         SetPhase(PhaseEnum.Game, 5000); //let OnLoadGame/OnLoadGameAfter of all events finish
@@ -635,7 +635,7 @@ namespace ModLib.AutoTest
             {
                 try
                 {
-                    g.world.playerUnit.data.unitData.propertyData.name = new UnhollowerBaseLib.Il2CppStringArray(new[] { TEST_FAMILY_NAME, TestGivenName });
+                    Il2CppWriteHelper.SetField(g.world.playerUnit.data.unitData.propertyData, "name", Il2CppWriteHelper.NewStringArray(TEST_FAMILY_NAME, TestGivenName));
                     GameHelper.SaveGame();
                 }
                 catch (Exception ex) { Log($"name / save of the new character: {ex.Message}"); }
@@ -647,7 +647,7 @@ namespace ModLib.AutoTest
             // closed by force: without this the next start of the slot sees no save and creates a new character again
             try { g.data.dataGloble.Save(); }
             catch (Exception ex) { Log($"global data of the game not saved: {ex.Message}"); }
-            Log($"test character of slot {Slot}: {g.world.playerUnit.GetName()}, save {folder} {(onDisk ? "written" : "NOT seen on the disk")}; creation lock freed");
+            Log($"test character of slot {Slot}: {WUnitHelper.GetName(g.world.playerUnit)}, save {folder} {(onDisk ? "written" : "NOT seen on the disk")}; creation lock freed");
             try { File.Delete(Path.Combine(SharedFolder, CREATING_LOCK)); } catch { }
             _creating = false;
             return true;
@@ -1105,7 +1105,7 @@ namespace ModLib.AutoTest
                 updatedAt = DateTime.Now.ToString("s"),
                 modVersion = ModVersion,
                 modLibVersion = ModMaster.ModObj?.Version,
-                player = GameHelper.IsInGame() ? $"{g.world.playerUnit.GetName()} ({g.world.playerUnit.GetUnitId()})" : null,
+                player = GameHelper.IsInGame() ? $"{WUnitHelper.GetName(g.world.playerUnit)} ({g.world.playerUnit.GetUnitId()})" : null,
                 summary = new
                 {
                     total = _results.Count,

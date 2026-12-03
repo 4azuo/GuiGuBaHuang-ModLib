@@ -1,4 +1,5 @@
-﻿using ModLib.Attributes;
+﻿using TMPro;
+using ModLib.Attributes;
 using ModLib.Const;
 using ModLib.Mod;
 using System;
@@ -587,7 +588,7 @@ namespace ModLib.Helper
         {
             var ui = GetOpenDrama();
             if (ui == null) return string.Empty;
-            return ui.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+            return ui.GetComponentsInChildren<TextMeshProUGUI>()
                 .Where(x => x.gameObject.activeInHierarchy && !string.IsNullOrEmpty(x.text) && x.GetComponentInParent<UnityEngine.UI.Button>() == null)
                 .Select(x => x.text).OrderByDescending(x => x.Length).FirstOrDefault() ?? string.Empty;
         }
@@ -652,6 +653,13 @@ namespace ModLib.Helper
         /// </summary>
         public static int DismissDramas()
         {
+            // during a month run of the game a drama is read through as a player does (the last option: leave / ignore,
+            // or the next line): a closed one never calls back and the run waits for it forever (the month never ends)
+            if (g.world?.run?.isRunning == true && GetOpenDrama() != null)
+            {
+                var opts = GetDramaOptions();
+                return (opts.Count > 0 ? ChooseDramaOption(opts[opts.Count - 1].Item2) : NextDramaLine()) ? 1 : 0;
+            }
             var n = 0;
             // closed, not clicked: the first labeled button of a drama is "View" (opens the NPC info and blocks again)
             foreach (var t in new[] { UIType.DramaDialogue, UIType.DramaFortuitous, UIType.DramaHerdNPC, UIType.DramaDialogueBigTexture, UIType.DramaBigTexture, UIType.NPCInfo })

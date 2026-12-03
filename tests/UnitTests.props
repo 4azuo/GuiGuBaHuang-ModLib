@@ -31,6 +31,11 @@
 
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
+    <!-- Mono.Cecil of MelonLoader: the IL of the mods read by Shared\GameWriteScanTests -->
+    <Reference Include="Mono.Cecil">
+      <HintPath>$(GameFolder)\MelonLoader\Mono.Cecil.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
     <!-- game assemblies: compile-time only, resolved from the game folder at runtime -->
     <Reference Include="$(GameManaged)\Assembly-CSharp.dll;$(GameManaged)\UnhollowerBaseLib.dll;$(GameManaged)\Il2Cppmscorlib.dll;$(GameManaged)\Il2CppSystem.dll;$(GameManaged)\UnityEngine.CoreModule.dll;$(GameManaged)\UnityEngine.UI.dll;$(GameManaged)\UnityEngine.UIModule.dll;$(GameManaged)\UnityEngine.TextRenderingModule.dll">
       <Private>false</Private>

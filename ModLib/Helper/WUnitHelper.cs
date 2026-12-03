@@ -1,4 +1,5 @@
-﻿using ModLib.Attributes;
+﻿using UnhollowerBaseLib;
+using ModLib.Attributes;
 using ModLib.Const;
 using ModLib.Enum;
 using System;
@@ -59,7 +60,15 @@ namespace ModLib.Helper
         {
             //wunit.CreateAction(new UnitActionSetPoint(p));
             wunit.data.unitData.SetPoint(p);
-            SceneType.map?.world.UpdateAllUI();
+            try
+            {
+                SceneType.map?.world?.UpdateAllUI();
+            }
+            catch (Il2CppException ex)
+            {
+                // the map not ready (NullReferenceException in MapWorldMgr.UpdateAllUI): the unit moved, the map redraws later
+                DebugHelper.WriteLine($"WUnitHelper.SetUnitPos: map not updated ({ex.Message})");
+            }
         }
 
         /// <summary>
@@ -197,9 +206,48 @@ namespace ModLib.Helper
         /// <returns>Array of props</returns>
         public static DataProps.PropsData[] GetEquippedProps(this WorldUnitBase wunit)
         {
-            if (wunit == null)
+            var propData = wunit?.data?.unitData?.propData;
+            if (propData == null)
                 return new DataProps.PropsData[0];
-            return wunit.data.unitData.propData.GetEquipProps().ToArray();
+            // a bag never initialized by the game (UnitDataProps.unitInfo null: Init(unitInfo) not called): the game's
+            // GetEquipProps throws a NullReferenceException on it (proven in game, TI-12; BugSplat Taoist group 6, units of
+            // a battle). Such a unit has no equipment to read
+            if (propData.unitInfo == null)
+                return new DataProps.PropsData[0];
+            try
+            {
+                return propData.GetEquipProps().ToArray();
+            }
+            catch (Exception ex)
+            {
+                // any other failure of the game on the equipment of a unit: none for this call, logged once a unit
+                WarnUnitOnce("equipment", wunit, ex);
+                return new DataProps.PropsData[0];
+            }
+        }
+
+        /// <summary>
+        /// A new task of a unit (unfinished, a new soleID) for wunit.CreateTask: its soleID written with the GC write
+        /// barrier (Il2CppWriteHelper; an object initializer of Unhollower stores the string without it).
+        /// </summary>
+        public static DataUnit.TaskData NewTaskData(int id, int curCount = 0)
+        {
+            var task = new DataUnit.TaskData { id = id, state = TaskState.Unfinished, curCount = curCount };
+            Il2CppWriteHelper.SetField(task, "soleID", CommonTool.SoleID());
+            return task;
+        }
+
+        private static readonly HashSet<string> _unitWarnings = new HashSet<string>();
+
+        /// <summary>Logs once per unit and kind that the game failed on its data (the call goes on without it).</summary>
+        private static void WarnUnitOnce(string what, WorldUnitBase wunit, Exception ex)
+        {
+            string id;
+            try { id = wunit.GetUnitId(); } catch { id = "?"; }
+            bool first;
+            lock (_unitWarnings) first = _unitWarnings.Count < 1000 && _unitWarnings.Add($"{what}:{id}");
+            if (first)
+                DebugHelper.WriteLine($"WUnitHelper: {what} of the unit {id} not readable by the game ({ex.GetType().Name}: {ex.Message}), skipped");
         }
 
         /// <summary>
@@ -796,7 +844,24 @@ namespace ModLib.Helper
             var add = (int)(target - cur);
             if (add == 0)
                 return;
-            wunit.data.RewardPropMoney(add);
+            // a bag never initialized by the game (its cache of items by id, _allPropsTab, null: UnitDataProps.Init not
+            // called): the game's RewardPropMoney throws a NullReferenceException on it (proven in game, TI-12; the error
+            // of UnitTypeEvent.OnMonthlyForEachWUnit). No money for such a unit
+            var bag = wunit.data?.unitData?.propData;
+            if (bag == null || bag._allPropsTab == null)
+            {
+                WarnUnitOnce("money", wunit, new InvalidOperationException("bag not initialized by the game"));
+                return;
+            }
+            try
+            {
+                wunit.data.RewardPropMoney(add);
+            }
+            catch (Il2CppException ex)
+            {
+                // any other failure of the game on the bag: not added
+                WarnUnitOnce("money", wunit, ex);
+            }
         }
 
         /// <summary>
@@ -1169,7 +1234,7 @@ namespace ModLib.Helper
         {
             if (!wunit.IsPlayer())
                 return;
-            GameHelper.GetStorage().data.propData.allProps = new Il2CppSystem.Collections.Generic.List<DataProps.PropsData>();
+            Il2CppWriteHelper.SetField(GameHelper.GetStorage().data.propData, "allProps", new Il2CppSystem.Collections.Generic.List<DataProps.PropsData>());
         }
 
         /// <summary>

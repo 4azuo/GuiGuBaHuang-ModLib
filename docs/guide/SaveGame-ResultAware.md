@@ -1,4 +1,4 @@
-# Result-aware SaveGame and save diagnostics (ModLib 2.3.14)
+# Result-aware SaveGame and save diagnostics (ModLib 2.3.15)
 
 ## Problem
 
@@ -36,7 +36,7 @@ log never says which data is broken.
 - OnSave once per save: a save of ModLib raises the SaveData event itself (the mods save first: a month spread
   over frames is finished, the caches written) and then calls `g.data.SaveData`, which raises SaveData again inside the
   call: `ModMaster._OnSave` skips it (`GameHelper.IsModLibSaveCall`). A save of the game alone (the player, the game)
-  raises it once and runs OnSave once. Before 2.3.14 every save of ModLib ran OnSave twice.
+  raises it once and runs OnSave once. Before 2.3.15 every save of ModLib ran OnSave twice.
 - The saving state of the game (`DataMgr.isSaveData`) or the game check throwing in `Tick` counts as "saving" / "not in a
   game": the completions already taken are delivered, no follow-up starts until it answers.
 - One game at a time: a queued follow-up starts only in a game (`IsInGame`; on the title screen it waits). When another
