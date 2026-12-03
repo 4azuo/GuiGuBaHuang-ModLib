@@ -12,8 +12,8 @@
     - the tag does not exist yet (local and origin): bump the version first;
     - the sources build (unless -NoBuildCheck; a build error = no tag): the solution of each project for the game's
       MelonLoader 0.5.4 (ModProject/ModCode/ModMain/ModMain.sln, Release, without its post-build copy: debug/ is not
-      changed), and each version of "melonLoaderVersions" (<repo>/scripts/settings.json, ModLib) with
-      build-ml-variant.ps1 (game assemblies made again when the game or the version changed);
+      changed), and each version of "melonLoaderVersions" (<repo>/scripts/settings.json) with
+      build-ml-variant.ps1 -RepoRoot <repo> (game assemblies made again when the game or the version changed);
     - the builds for other MelonLoader versions (<ProjectId>/debug-ml-<version>, zipped by the CI) are of the version
       of the source code and committed;
     - uncommitted changes of the mods (debug/, ModProject/): they would not be in the release;
@@ -88,7 +88,7 @@ if (-not $NoBuildCheck) {
         if ($LASTEXITCODE -ne 0) { $failed += "$($p.Name) (MelonLoader 0.5.4)" }
         foreach ($mv in Get-MelonVariants $p) {
             Write-Host "Build check: $($p.Name) (MelonLoader $($mv.MelonVersion))" -ForegroundColor Cyan
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "scripts/project/build-ml-variant.ps1") -MelonVersion $mv.MelonVersion
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "../project/build-ml-variant.ps1") -RepoRoot $root -MelonVersion $mv.MelonVersion
             if ($LASTEXITCODE -ne 0) { $failed += "$($p.Name) (MelonLoader $($mv.MelonVersion))" }
         }
     }

@@ -11,7 +11,7 @@
   Shows what is set, then asks each value: Enter keeps it, "-" removes it.
   Before: create the mod page on Nexus Mods and upload a first file by hand (the CI only adds new versions to an
   existing file). File id: Files tab of the mod page -> "Advanced", or Manage Files.
-  Builds for other MelonLoader versions ("melonLoaderVersions", ModLib): one more file per version on the same page
+  Builds for other MelonLoader versions ("melonLoaderVersions" of the repository): one more file per version on the same page
   (upload <mod>-<ver>-ml-<MelonLoader ver>.zip by hand once, e.g. made by package-release.ps1), its file id in
   NEXUS_<MOD>_ML_<version with _>_FILE_ID (e.g. NEXUS_MODLIB_ML_0_7_3_FILE_ID).
   The API key (https://www.nexusmods.com/settings/api-keys) is checked with Nexus (users/validate) unless
@@ -34,8 +34,8 @@ $mods = @(foreach ($p in Get-RepoProjects $root) {
     $f = Join-Path $root "$p\scripts\settings.json"
     if (Test-Path $f) { $n = (Read-JsonFile $f).releaseName; if ($n) { $n } }
 })
-# builds for other MelonLoader versions ("melonLoaderVersions" of <repo>/scripts/settings.json, for its "modProject":
-# ModLib): each zip <mod>-<ver>-ml-<MelonLoader ver>.zip is its own file on the Nexus page
+# builds for other MelonLoader versions ("melonLoaderVersions" of <repo>/scripts/settings.json, for its "modProject"):
+# each zip <mod>-<ver>-ml-<MelonLoader ver>.zip is its own file on the Nexus page
 $repoSettingsFile = Join-Path $root 'scripts\settings.json'
 $repoSettings = if (Test-Path $repoSettingsFile) { Read-JsonFile $repoSettingsFile } else { $null }
 $melonMod = $null

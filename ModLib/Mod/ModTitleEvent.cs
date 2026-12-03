@@ -104,6 +104,26 @@ namespace ModLib.Mod
                 }), 1, false);
             }
             if (e.uiType.uiName == UIType.Login.uiName)
+                OnLoginOpen(0);
+        }
+
+        /// <summary>
+        /// The items of ModLib on the title screen. Waits (a frame each time, at most 30) while the UI canvas still has
+        /// the size of the window before the game applied its resolution (the game starts at another size): items placed
+        /// then keep wrong offsets once the canvas is scaled (seen with MelonLoader 0.7.3, the title screen opens in the
+        /// same frame).
+        /// </summary>
+        private void OnLoginOpen(int waitedFrames)
+        {
+            if (!g.ui.HasUI(UIType.Login))
+                return;
+            if (waitedFrames < 30 && UIHelper.IsUICanvasOutdated())
+            {
+                g.timer.Frame(ActionHelper.TracedIl2Action(() => OnLoginOpen(waitedFrames + 1)), 1, false);
+                return;
+            }
+            if (waitedFrames > 0)
+                DebugHelper.WriteLine($"Title screen: UI canvas updated after {waitedFrames} frame(s)");
             {
                 if (!ValueHelper.NearlyEqual(g.data.globle.gameSetting.screenWidth.Parse<float>() / g.data.globle.gameSetting.screenHeight.Parse<float>(), ModLibConst.SUPPORT_SCREEN_RATIO, 0.001))
                 {

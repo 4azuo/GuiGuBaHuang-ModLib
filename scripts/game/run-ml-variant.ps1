@@ -1,29 +1,35 @@
 <#
 .SYNOPSIS
-    Runs ModLib built for another MelonLoader (default 0.7.3) in the sandbox of that MelonLoader and checks that it loads:
-    the game's code mod loader GGBH_MOD_ML07 starts, ModLib's DLLs are loaded, MOD_flQrxq.ModMain.Init runs, the title
-    screen shows without an error. Nothing of the installed game changes; it can run next to a game already running.
+    Runs ModLib (and mods using it: -RepoRoot) built for another MelonLoader (default 0.7.3) in the sandbox of that
+    MelonLoader and checks that they load: the game's code mod loader GGBH_MOD_ML07 starts, the DLLs are loaded,
+    <namespace>.ModMain.Init runs for ModLib and each mod, the title screen shows without an error. Nothing of the
+    installed game changes; it can run next to a game already running.
 
 .DESCRIPTION
-    1. build-ml-variant.ps1 (game assemblies, build, 3385996759\debug-ml-<version>\).
+    1. build-ml-variant.ps1 for ModLib, then for each -RepoRoot (game assemblies, build, <project>\debug-ml-<version>\);
+       -NoBuild: the DLLs already there.
     2. update-game-assemblies.ps1 -PrepareSandbox: %LOCALAPPDATA%\ggbh-ml-<version> (a copy of the game with that
        MelonLoader, "Force Single Instance" off).
-    3. In the sandbox: Mods\GGBH_MOD_ML07.dll (the loader), Plugins\SlotDataPath.dll (own game data folder:
-       ...\LocalLow\guigugame\guigubahuang-ml-<version>, the saves and mod data of the installed game are not touched).
-    4. The game started with GGBH_ML07_DLL_OVERRIDE = <modProject>\debug-ml-<version>\<mod>\ModCode\dll: the DLLs sent by the game
-       for its mods (Workshop / ModExportData, built for 0.5.4) are replaced by this build when the names match; the
-       other mods built for 0.5.4 are skipped by the loader.
-    5. Waits for "InitModMain: MOD_flQrxq" in MelonLoader\Latest.log, then -SettleSeconds more (title screen, ModLib's
-       title events), closes the game. Logs in <mod repo>\logs\ml-variant\<time>\ (Latest.log, Player.log, ModLib logs);
-       errors of MelonLoader and of ModLib listed. Exit 0 = ModLib loaded without an error, 1 = not.
+    3. In the sandbox: Mods\GGBH_MOD_ML07.dll (the loader, from ModLib's debug-ml-<version>), Plugins\SlotDataPath.dll
+       (own game data folder: ...\LocalLow\guigugame\guigubahuang-ml-<version>, the saves and mod data of the installed
+       game are not touched).
+    4. The game started with GGBH_ML07_DLL_OVERRIDE = the debug-ml-<version>\<mod>\ModCode\dll folders of ModLib and of
+       the mods: the DLLs sent by the game for its mods (Workshop / ModExportData, built for 0.5.4) are replaced by these
+       builds when the names match; the other mods built for 0.5.4 are skipped by the loader. The mods must be in the
+       game's mod list (subscribed on the Workshop or in ModExportData).
+    5. Waits for "InitModMain: <namespace>" of ModLib and of each mod in MelonLoader\Latest.log, then -SettleSeconds
+       more (title screen), closes the game. Logs in <repository>\logs\ml-variant\<time>\ (Latest.log, Player.log, the
+       logs of each mod); errors of MelonLoader and of the mods listed. Exit 0 = all loaded without an error, 1 = not.
     Keep ASCII-only (Windows PowerShell 5.1 reads BOM-less scripts as ANSI).
 
 .EXAMPLE
-    .\scripts\game\run-ml-variant.ps1
-    .\scripts\game\run-ml-variant.ps1 -NoBuild -SettleSeconds 120
+    .\scripts\game\run-ml-variant.ps1                                                     (ModLib only)
+    .\GuiGuBaHuang-ModLib\scripts\game\run-ml-variant.ps1 -RepoRoot .                     (ModLib + the mod of this repository)
+    .\GuiGuBaHuang-ModLib\scripts\game\run-ml-variant.ps1 -RepoRoot .,C:\GitHub\GuiGuBaHuang-DaoOfCreation -NoBuild
 #>
 param(
     [string]$MelonVersion = '0.7.3',
+    [string[]]$RepoRoot = @(),
     [switch]$NoBuild,
     [int]$TimeoutMinutes = 10,
     [int]$SettleSeconds = 60,
@@ -35,15 +41,31 @@ $ErrorActionPreference = 'Stop'
 $modLib = $script:ModLibDir
 $project = Join-Path $modLib 'scripts\project'
 
+# ModLib, then the mods: repository, DLL folder of the build, namespace, mod id (log folder)
+$repos = @($modLib) + @($RepoRoot | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\') } | Where-Object { $_ -ne $modLib })
+$mods = @(foreach ($repo in $repos) {
+    $proj = (Read-JsonFile (Join-Path $repo 'scripts\settings.json')).modProject
+    $folder = (Read-JsonFile (Join-Path $repo "$proj\scripts\settings.json")).modName
+    [pscustomobject]@{
+        Repo = $repo; Ns = ($folder -replace '^Mod_', 'MOD_'); Id = ($folder -replace '^Mod_', '')
+        Variant = Join-Path $repo "$proj\debug-ml-$MelonVersion"
+        DllDir = Join-Path $repo "$proj\debug-ml-$MelonVersion\$folder\ModCode\dll"
+    }
+})
 if (-not $NoBuild) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $project 'build-ml-variant.ps1') -MelonVersion $MelonVersion
-    if ($LASTEXITCODE -ne 0) { throw "build-ml-variant.ps1 failed ($LASTEXITCODE)" }
+    foreach ($m in $mods) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $project 'build-ml-variant.ps1') -RepoRoot $m.Repo -MelonVersion $MelonVersion
+        if ($LASTEXITCODE -ne 0) { throw "build-ml-variant.ps1 -RepoRoot $($m.Repo) failed ($LASTEXITCODE)" }
+    }
 }
-$bin = Join-Path $modLib "ModLib.ML07\bin\ml-$MelonVersion\Release"
-$modProject = (Get-Content -LiteralPath (Join-Path $modLib 'scripts\settings.json') -Raw | ConvertFrom-Json).modProject
-$modFolder = (Get-Content -LiteralPath (Join-Path $modLib "$modProject\scripts\settings.json") -Raw | ConvertFrom-Json).modName
-$dllDir = Join-Path $modLib "$modProject\debug-ml-$MelonVersion\$modFolder\ModCode\dll"
-foreach ($f in (Join-Path $bin 'GGBH_MOD_ML07.dll'), (Join-Path $bin 'SlotDataPath.dll'), (Join-Path $dllDir 'ModLib.dll')) {
+$loader = Join-Path $mods[0].Variant 'Mods\GGBH_MOD_ML07.dll'
+$slotDataPath = Join-Path $modLib "ModLib.ML07\bin\ml-$MelonVersion\Release\SlotDataPath.dll"
+if (-not (Test-Path -LiteralPath $slotDataPath)) {
+    foreach ($v in 'CustomAfterMicrosoftCommonTargets', 'CustomAfterMicrosoftCommonCrossTargetingTargets', 'EnableProjectDataOnBuild') { Remove-Item -Path "Env:$v" -ErrorAction SilentlyContinue }
+    & dotnet build (Join-Path $modLib 'ModLib.ML07\SlotDataPath.ML07.csproj') -c Release "-p:MelonVersion=$MelonVersion" -nologo -v:q
+    if ($LASTEXITCODE -ne 0) { throw "Build of SlotDataPath.ML07.csproj failed" }
+}
+foreach ($f in @($loader, $slotDataPath) + @($mods | ForEach-Object { Join-Path $_.DllDir "$($_.Ns).dll" })) {
     if (-not (Test-Path -LiteralPath $f)) { throw "Not built: $f (run without -NoBuild)" }
 }
 
@@ -53,10 +75,9 @@ $out | Select-Object -SkipLast 1 | ForEach-Object { Write-Host $_ }
 $sandbox = "$(@($out)[-1])".Trim()
 if (-not (Test-Path -LiteralPath (Join-Path $sandbox 'guigubahuang.exe'))) { throw "No sandbox: '$sandbox'" }
 
-Copy-Item -LiteralPath (Join-Path $bin 'GGBH_MOD_ML07.dll') -Destination (Join-Path $sandbox 'Mods') -Force
-Copy-Item -LiteralPath (Join-Path $bin 'SlotDataPath.dll') -Destination (Join-Path $sandbox 'Plugins') -Force
+Copy-Item -LiteralPath $loader -Destination (Join-Path $sandbox 'Mods') -Force
+Copy-Item -LiteralPath $slotDataPath -Destination (Join-Path $sandbox 'Plugins') -Force
 $dataDir = Join-Path $env:USERPROFILE "AppData\LocalLow\guigugame\guigubahuang-ml-$MelonVersion"
-$modLogDir = Join-Path $dataDir 'mod\flQrxq'
 
 $melonLog = Join-Path $sandbox 'MelonLoader\Latest.log'
 $unityLog = Join-Path $sandbox 'Player.log'
@@ -75,13 +96,16 @@ function Read-SharedText([string]$Path, [long]$From = 0) {
 function Get-SandboxGame { Get-Process -Name $script:GameProcessName -ErrorAction SilentlyContinue | Where-Object { "$($_.Path)".StartsWith($sandbox, [StringComparison]::OrdinalIgnoreCase) } }
 
 if (Get-SandboxGame) { throw "The game of the sandbox is already running" }
-# the ModLib logs grow all day: only what this run writes (length of each file now)
+# the mod logs grow all day: only what this run writes (length of each file now)
 $before = @{}
-if (Test-Path -LiteralPath $modLogDir) { Get-ChildItem -LiteralPath $modLogDir -Filter '*.log' | ForEach-Object { $before[$_.Name] = $_.Length } }
-$env:GGBH_ML07_DLL_OVERRIDE = $dllDir
+foreach ($m in $mods) {
+    $dir = Join-Path $dataDir "mod\$($m.Id)"
+    if (Test-Path -LiteralPath $dir) { Get-ChildItem -LiteralPath $dir -Filter '*.log' | ForEach-Object { $before[$_.FullName] = $_.Length } }
+}
+$env:GGBH_ML07_DLL_OVERRIDE = ($mods | ForEach-Object DllDir) -join ';'
 Enable-GameKillJob
 $start = Get-Date
-Write-Info "Starting the sandbox game (MelonLoader $MelonVersion, ModLib DLLs from $dllDir)"
+Write-Info "Starting the sandbox game (MelonLoader $MelonVersion; $(($mods | ForEach-Object Ns) -join ', '))"
 $p = Start-Process -FilePath (Join-Path $sandbox 'guigubahuang.exe') -WorkingDirectory $sandbox -PassThru `
     -ArgumentList (@('-logFile', "`"$unityLog`"") + ($GameArgs -split '\s+' | Where-Object { $_ }))
 Add-GameToKillJob $p
@@ -89,6 +113,7 @@ Add-GameToKillJob $p
 $deadline = $start.AddMinutes($TimeoutMinutes)
 $initAt = $null
 $shown = 0
+$waiting = $mods
 $result = 'timeout'
 try {
     while ((Get-Date) -lt $deadline) {
@@ -101,7 +126,8 @@ try {
             }
         }
         $shown = [Math]::Max($shown, $lines.Count - 1)
-        if (-not $initAt -and ($lines -match 'InitModMain: MOD_flQrxq')) { $initAt = Get-Date; Write-Info "ModLib initialized; waiting $SettleSeconds s (title screen)" }
+        $waiting = @($mods | Where-Object { -not ($lines -match "InitModMain: $($_.Ns)\b") })
+        if (-not $initAt -and $waiting.Count -eq 0) { $initAt = Get-Date; Write-Info "Initialized: $(($mods | ForEach-Object Ns) -join ', '); waiting $SettleSeconds s (title screen)" }
         if ($initAt -and ((Get-Date) - $initAt).TotalSeconds -ge $SettleSeconds) { $result = 'loaded'; break }
         if (-not (Get-SandboxGame)) {
             $p.Refresh()
@@ -109,6 +135,7 @@ try {
             break
         }
     }
+    if ($result -eq 'timeout' -and $waiting.Count -gt 0) { $result = "timeout (not initialized: $(($waiting | ForEach-Object Ns) -join ', '))" }
 }
 finally {
     Get-SandboxGame | ForEach-Object { Write-Info "Closing the sandbox game (pid $($_.Id))"; Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
@@ -121,22 +148,25 @@ New-Item -ItemType Directory -Path $run -Force | Out-Null
 [IO.File]::WriteAllText((Join-Path $run 'melonloader.log'), (Read-SharedText $melonLog))
 [IO.File]::WriteAllText((Join-Path $run 'player.log'), (Read-SharedText $unityLog))
 $modErrors = @()
-if (Test-Path -LiteralPath $modLogDir) {
-    foreach ($f in Get-ChildItem -LiteralPath $modLogDir -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $start }) {
-        $text = Read-SharedText $f.FullName ([long]$before[$f.Name])
-        [IO.File]::WriteAllText((Join-Path $run "mod-flQrxq-$($f.Name)"), $text)
-        $modErrors += ($text -split "`r?`n" | Where-Object { $_ -match '(?i)exception|\berror\b' })
+$modLogs = 0
+foreach ($m in $mods) {
+    $dir = Join-Path $dataDir "mod\$($m.Id)"
+    if (-not (Test-Path -LiteralPath $dir)) { continue }
+    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $start }) {
+        $text = Read-SharedText $f.FullName ([long]$before[$f.FullName])
+        [IO.File]::WriteAllText((Join-Path $run "mod-$($m.Id)-$($f.Name)"), $text)
+        $modLogs++
+        $modErrors += @($text -split "`r?`n" | Where-Object { $_ -match '(?i)exception|\berror\b' } | ForEach-Object { "[$($m.Id)] $_" })
     }
 }
 $melonText = Read-SharedText $melonLog
 $melonErrors = @($melonText -split "`r?`n" | Where-Object { $_ -match '\[ERROR\]' })
-$modLogs = @(Get-ChildItem -LiteralPath $run -Filter 'mod-flQrxq-*').Count
 
-Write-Title "MelonLoader $MelonVersion - ModLib"
-Write-Info "Result: $result; MelonLoader errors: $($melonErrors.Count); ModLib log files: $modLogs; ModLib error lines: $($modErrors.Count)"
+Write-Title "MelonLoader $MelonVersion - $(($mods | ForEach-Object Ns) -join ', ')"
+Write-Info "Result: $result; MelonLoader errors: $($melonErrors.Count); mod log files: $modLogs; mod error lines: $($modErrors.Count)"
 $melonErrors | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
 $modErrors | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
 Write-Info "Logs: $run"
-if ($result -eq 'loaded' -and -not $melonErrors -and -not $modErrors -and $modLogs -gt 0) { Write-Ok 'ModLib loaded without an error'; exit 0 }
-Write-Err 'ModLib did not load cleanly'
+if ($result -eq 'loaded' -and -not $melonErrors -and -not $modErrors -and $modLogs -gt 0) { Write-Ok 'Loaded without an error'; exit 0 }
+Write-Err 'Did not load cleanly'
 exit 1

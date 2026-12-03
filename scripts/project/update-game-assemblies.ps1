@@ -17,6 +17,11 @@
       MelonLoader\                     the framework DLLs of the package (net6\ for 0.6+, the MelonLoader\ root for 0.5)
       manifest.json                    MelonLoader version, SHA256 of GameAssembly.dll and global-metadata.dat, date
       generate.log                     Latest.log of the generation
+    Il2CppAssemblies\Assembly-CSharp.dll is a reference copy without its extension methods (Mono.Cecil of
+    3385996759\CodeArtifacts; manifest.json gameExtensionsRemoved): Il2CppInterop makes extension methods of the game
+    (BigFightExtensions.GetName / IsHero...) in namespace Il2Cpp, imported everywhere, ambiguous with the ones of ModLib
+    (WUnitHelper.GetName / IsHero); the build for 0.5.4 binds to ModLib, so does this one. Only the reference changes:
+    the game runs its own Assembly-CSharp.
     Up to date (same MelonLoader version, same hashes of the game files): nothing is done. A game update changes the hashes:
     the assemblies are made again.
     Packages: game-assemblies\packages\ml-<version> (MelonLoader.x64.zip of the GitHub release v<version>, downloaded
@@ -283,6 +288,42 @@ function Invoke-Generator([string]$Sandbox) {
     }
 }
 
+# The extension methods of the game code (Assembly-CSharp.dll of Il2CppAssemblies) made plain static methods, in these
+# references only (the game never loads them). Il2CppInterop puts the game types in the namespace Il2Cpp: a mod imports
+# it (global using) like ModLib.Helper, and a game extension of the same name (BigFightExtensions.GetName / IsHero of
+# WorldUnitBase) becomes ambiguous with the ModLib one (WUnitHelper.GetName / IsHero) that the build for 0.5.4 calls
+# (the game types in the global namespace there). A mod calling a game extension as an extension fails to build: not a
+# silent change. Mono.Cecil: the .NET Framework copy of ModLib (CodeArtifacts of its project). Marked in manifest.json.
+function Remove-GameExtensions([string]$Out) {
+    $mf = Join-Path $Out 'manifest.json'
+    $m = Read-JsonFile $mf
+    $dir = Join-Path $Out 'Il2CppAssemblies'
+    $file = Join-Path $dir 'Assembly-CSharp.dll'
+    if ($m.gameExtensionsRemoved -or -not (Test-Path -LiteralPath $file)) { return }
+    $cecil = Join-Path $modLib "$((Read-JsonFile (Join-Path $modLib 'scripts\settings.json')).modProject)\CodeArtifacts\Mono.Cecil.dll"
+    if (-not ('Mono.Cecil.ModuleDefinition' -as [type])) { [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($cecil)) }
+    $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver
+    $resolver.AddSearchDirectory($dir)
+    $resolver.AddSearchDirectory((Join-Path $Out 'MelonLoader'))
+    $rp = New-Object Mono.Cecil.ReaderParameters
+    $rp.AssemblyResolver = $resolver
+    $module = [Mono.Cecil.ModuleDefinition]::ReadModule((New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($file))), $rp)
+    $n = 0
+    foreach ($t in $module.GetTypes()) {
+        foreach ($owner in @($t) + @($t.Methods)) {
+            foreach ($ca in @($owner.CustomAttributes | Where-Object { $_.AttributeType.FullName -eq 'System.Runtime.CompilerServices.ExtensionAttribute' })) {
+                [void]$owner.CustomAttributes.Remove($ca)
+                if ($owner -isnot [Mono.Cecil.TypeDefinition]) { $n++ }
+            }
+        }
+    }
+    $module.Write($file)
+    $module.Dispose()
+    $m | Add-Member -NotePropertyName gameExtensionsRemoved -NotePropertyValue $n -Force
+    $m | ConvertTo-Json | Set-Content -LiteralPath $mf -Encoding UTF8
+    Write-Info "Assembly-CSharp.dll: $n game extension methods made plain static methods (references only)"
+}
+
 # ------------------------------------------------------------------ main
 Write-Info "Game: $game"
 Write-Info "GameAssembly.dll $gameHash"
@@ -290,7 +331,11 @@ Write-Info "global-metadata.dat $metaHash"
 
 $stale = @()
 foreach ($v in $MelonVersion) {
-    if (-not $Force -and (Test-UpToDate $v)) { Write-Ok "ml-$v up to date: $(Join-Path $root "ml-$v")"; continue }
+    if (-not $Force -and (Test-UpToDate $v)) {
+        if (-not $Check) { Remove-GameExtensions (Join-Path $root "ml-$v") }
+        Write-Ok "ml-$v up to date: $(Join-Path $root "ml-$v")"
+        continue
+    }
     $stale += $v
 }
 if ($Check) {
@@ -330,7 +375,8 @@ foreach ($v in $stale) {
         globalMetadataSha256 = $metaHash
         generatedAt          = (Get-Date).ToString('s')
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'manifest.json') -Encoding UTF8
-    $count = @(Get-ChildItem -LiteralPath (Join-Path $out (Split-Path $asm -Leaf)) -Filter *.dll).Count
+    Remove-GameExtensions $out
+    $count =@(Get-ChildItem -LiteralPath (Join-Path $out (Split-Path $asm -Leaf)) -Filter *.dll).Count
     Write-Ok "ml-$v`: $count assemblies in $out"
 }
 

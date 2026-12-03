@@ -9,10 +9,10 @@
   SteamImg. Repository, projects, targets and tags: _release.ps1 (each repository releases its own projects).
   With -Tag (the CI) the target comes from the tag and the build stops when the tag does not match the version of the
   source code.
-  Builds for other MelonLoader versions ("melonLoaderVersions" of <repo>/scripts/settings.json, ModLib: _release.ps1
+  Builds for other MelonLoader versions ("melonLoaderVersions" of <repo>/scripts/settings.json: _release.ps1
   Get-MelonVariants): one more zip per version, <releaseName>-<version>-ml-<MelonLoader version>.zip = the mod folder
-  (resources of debug/<modName>, the DLLs of <ProjectId>/debug-ml-<version>/<modName>/ModCode/dll) + Mods/ (the loader
-  of the game's code mods for that MelonLoader). It stops when such a build is missing, of another version or changed
+  (resources of debug/<modName>, the DLLs of <ProjectId>/debug-ml-<version>/<modName>/ModCode/dll), + Mods/ for ModLib
+  (the loader of the game's code mods for that MelonLoader; a mod needs the zip of ModLib for that MelonLoader). It stops when such a build is missing, of another version or changed
   since its build.json (built and committed before the tag: build-ml-variant.ps1, checked by create-release-tag.ps1).
   The Steam Workshop gets only the build for the game's MelonLoader 0.5.4.
 
@@ -73,12 +73,36 @@ function New-FolderZip([string[]]$Folders, [string]$Zip, [hashtable]$RootFiles =
 # INSTALL.txt at the root of each zip (next to the mod folder): how to install that zip. $Melon: the MelonLoader version
 # of a build for another MelonLoader (zip with Mods/GGBH_MOD_ML07.dll), $null for the build of the game's MelonLoader 0.5.4.
 $repoUrl = "$(git -C $root remote get-url origin 2>$null)".Trim() -replace '\.git$', '' -replace '^git@github\.com:', 'https://github.com/'
-function Get-InstallText($Project, [string]$Melon, [string[]]$OtherMelons) {
+function Get-InstallText($Project, [string]$Melon, [string[]]$OtherMelons, [bool]$HasLoader) {
     $p = $Project
     $workshop = "https://steamcommunity.com/sharedfiles/filedetails/?id=$($p.ProjectId)"
     $ns = $p.ModName -replace '^Mod_', 'MOD_'
     $t = @("$($p.Name) $($p.Version)$(if ($Melon) { " for MelonLoader $Melon" }) - installation", "")
-    if ($Melon) {
+    if ($Melon -and -not $HasLoader) {
+        $req = if ($p.Requires) { Get-RequiredRelease $p.Requires } else { $null }
+        $lib = if ($req) { "$($req.Name)-<version>-ml-$Melon.zip ($($req.Name) $($req.Version) or newer$(if ($req.Remote) { ": $($req.Remote)/releases" }))" } else { "the zip of ModLib for MelonLoader $Melon" }
+        $t += @(
+            "This zip is for a game with MelonLoader 0.6 or newer (MelonLoader $Melon): the game folder has",
+            "MelonLoader\net6 and MelonLoader\Il2CppAssemblies, and the first lines of MelonLoader\Latest.log show the version.",
+            "The Steam game ships MelonLoader 0.5.4 (MelonLoader\Managed, Mods\GGBH_MOD.dll): it does not need this zip,",
+            "subscribe on the Steam Workshop instead: $workshop",
+            "",
+            "Install",
+            "  1. Close the game.",
+            "  2. Install ModLib for this MelonLoader first: $lib.",
+            "     Its INSTALL.txt: Mods\GGBH_MOD_ML07.dll into the Mods folder of the game, Mod_flQrxq into ModExportData.",
+            "  3. Copy the folder $($p.ModName) of this zip into the ModExportData folder of the game (the folder of",
+            "     guigubahuang.exe; create it if missing).",
+            "  4. Start the game: MelonLoader\Latest.log shows ""InitModMain: $ns"" after ""InitModMain: MOD_flQrxq"".",
+            "",
+            "Update: close the game, delete the old $($p.ModName) folder, then copy the new one (and update ModLib when",
+            "this version needs a newer one).",
+            "Uninstall: delete ModExportData\$($p.ModName).",
+            "",
+            "Mods built for MelonLoader 0.5.4 cannot run with this MelonLoader: they are skipped (a warning in",
+            "MelonLoader\Latest.log) until they have a build for it."
+        )
+    } elseif ($Melon) {
         $t += @(
             "This zip is for a game with MelonLoader 0.6 or newer (MelonLoader $Melon): the game folder has",
             "MelonLoader\net6 and MelonLoader\Il2CppAssemblies, and the first lines of MelonLoader\Latest.log show the version.",
@@ -118,7 +142,7 @@ function Get-InstallText($Project, [string]$Melon, [string[]]$OtherMelons) {
             "Uninstall: delete ModExportData\$($p.ModName)."
         )
     }
-    if ($p.Requires) {
+    if ($p.Requires -and -not ($Melon -and -not $HasLoader)) {
         $r = Get-RequiredRelease $p.Requires
         $need = if ($r) { "$($p.Requires) $($r.Version) or newer, at the top of the mod list (Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=$($r.ProjectId))" } else { $p.Requires }
         $t += @("", "Requires: $need$(if ($Melon) { "; without the Workshop: its zip for MelonLoader $Melon" }).")
@@ -154,9 +178,14 @@ foreach ($p in $release.Projects) {
         New-Item -ItemType Directory -Path $stageMod -Force | Out-Null
         Get-ChildItem -LiteralPath $modDir -Force | Where-Object { $_.Name -ne "ModCode" } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $stageMod -Recurse -Force }
         Copy-Item -LiteralPath (Join-Path $mv.Path "$($p.ModName)/ModCode") -Destination $stageMod -Recurse -Force
-        Copy-Item -LiteralPath (Join-Path $mv.Path "Mods") -Destination $stage -Recurse -Force
+        $folders = @($stageMod)
+        $hasLoader = Test-Path -LiteralPath (Join-Path $mv.Path "Mods")
+        if ($hasLoader) {
+            Copy-Item -LiteralPath (Join-Path $mv.Path "Mods") -Destination $stage -Recurse -Force
+            $folders += Join-Path $stage "Mods"
+        }
         $zip = Join-Path $OutDir "$($p.Name)-$($p.Version)-ml-$($mv.MelonVersion).zip"
-        New-FolderZip @($stageMod, (Join-Path $stage "Mods")) $zip @{ "INSTALL.txt" = (Get-InstallText $p $mv.MelonVersion $null) }
+        New-FolderZip $folders $zip @{ "INSTALL.txt" = (Get-InstallText $p $mv.MelonVersion $null $hasLoader) }
         Remove-Item -LiteralPath $stage -Recurse -Force
         $item = Get-Item $zip
         $packages += [pscustomobject]@{ Project = $p; Melon = $mv.MelonVersion; Zip = $item.Name; Sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); Size = $item.Length }
@@ -190,7 +219,7 @@ if ($melonVersions.Count -gt 0) {
         "",
         "The game ships MelonLoader 0.5.4 (``MelonLoader\Managed`` in the game folder, ``Mods\GGBH_MOD.dll``): use the zip without ``-ml-``. A game with MelonLoader 0.6 or newer (``MelonLoader\net6``, ``MelonLoader\Il2CppAssemblies``) cannot run it: use the zip ``-ml-<version>`` of its MelonLoader version (the version is in the first lines of ``MelonLoader\Latest.log``).",
         "",
-        "- close the game, copy ``Mods\GGBH_MOD_ML07.dll`` of the zip into the ``Mods`` folder of the game (the loader of the code mods for this MelonLoader), and the ``Mod_xxx`` folder into ``ModExportData``; unsubscribe from the Workshop version (a mod must be loaded only once);",
+        "- close the game, copy ``Mods\GGBH_MOD_ML07.dll`` (the loader of the code mods for this MelonLoader, in the ``-ml-`` zip of ModLib) into the ``Mods`` folder of the game, and the ``Mod_xxx`` folder of each mod into ``ModExportData``; unsubscribe from the Workshop version (a mod must be loaded only once); steps in ``INSTALL.txt`` of the zip;",
         "- other mods built for MelonLoader 0.5.4 are skipped (a warning in ``MelonLoader\Latest.log``) until they have a build for this MelonLoader.",
         ""
     )

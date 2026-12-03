@@ -88,8 +88,9 @@ function Get-TargetOfTag([string]$Tag) {
 }
 
 # Builds of a project for other MelonLoader versions (0.6+): "melonLoaderVersions" of <repo>/scripts/settings.json, for
-# the project "modProject" of that file, built by <repo>/scripts/project/build-ml-variant.ps1 (only ModLib has one) into
-# the committed folder <ProjectId>/debug-ml-<version> (build.json: modVersion, files with their SHA-256).
+# the project "modProject" of that file, built by <ModLib>/scripts/project/build-ml-variant.ps1 -RepoRoot <repo> into
+# the committed folder <ProjectId>/debug-ml-<version> (build.json: modVersion, files with their SHA-256; ModLib also
+# Mods/GGBH_MOD_ML07.dll, the loader; a mod: modLibVersion, the ModLib it was built against).
 # -> MelonVersion, Dir (relative), Path, Stamp (build.json read, $null when missing)
 function Get-MelonVariants($Project) {
     $common = Join-Path $script:ReleaseRoot "scripts/settings.json"

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MOD_<id>.dll of a mod using ModLib (Taoist, Dao of Creation...) for MelonLoader 0.6+: the files listed in the
+       mod's ModMain.csproj (read at build time, the list stays in one place) + GlobalUsings.ML07.cs (Directory.Build.props),
+       against ModLib.dll of the same MelonLoader (3385996759/debug-ml-<version>, committed in ModLib).
+       Global properties (scripts/project/build-ml-variant.ps1 -RepoRoot <mod repository>):
+         ModAssembly  MOD_<id> (assembly name, root namespace; also the folder of obj/ and bin/)
+         ModMainDir   folder of the mod's ModMain.csproj
+         ModLibDll    ModLib.dll built for this MelonLoader
+         ModRepoRoot  root of the mod repository (PathMap: no path of this machine in the DLL) -->
+  <PropertyGroup>
+    <AssemblyName>$(ModAssembly)</AssemblyName>
+    <RootNamespace>$(ModAssembly)</RootNamespace>
+    <PathMap Condition="'$(ModRepoRoot)' != ''">$(PathMap),$(ModRepoRoot)=/_mod/</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ModLib" HintPath="$(ModLibDll)" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckModProject" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(ModAssembly)' == '' or !Exists('$(ModMainDir)ModMain.csproj')"
+           Text="ModAssembly / ModMainDir not given or no ModMain.csproj in '$(ModMainDir)' (run scripts/project/build-ml-variant.ps1 -RepoRoot &lt;mod repository&gt;)" />
+    <Error Condition="!Exists('$(ModLibDll)')"
+           Text="ModLib.dll for MelonLoader $(MelonVersion) missing: '$(ModLibDll)' (ModLib: build-ml-variant.ps1, committed in 3385996759/debug-ml-$(MelonVersion))" />
+  </Target>
+  <Target Name="ReadModSources" BeforeTargets="BeforeBuild">
+    <XmlPeek XmlInputPath="$(ModMainDir)ModMain.csproj" Query="/msb:Project/msb:ItemGroup/msb:Compile/@Include"
+             Namespaces="&lt;Namespace Prefix='msb' Uri='http://schemas.microsoft.com/developer/msbuild/2003' /&gt;">
+      <Output TaskParameter="Result" ItemName="_ModSource" />
+    </XmlPeek>
+    <ItemGroup>
+      <Compile Include="@(_ModSource->'$(ModMainDir)%(Identity)')" />
+    </ItemGroup>
+  </Target>
+</Project>

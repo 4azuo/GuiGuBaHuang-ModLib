@@ -54,7 +54,7 @@ namespace ModLib.Helper
         /// <returns>Canvas width</returns>
         public static float GetUIScreenWidth()
         {
-            return g.ui.canvas.GetComponent<RectTransform>().sizeDelta.x;
+            return GetUICanvasSize().x;
         }
 
         /// <summary>
@@ -63,7 +63,49 @@ namespace ModLib.Helper
         /// <returns>Canvas height</returns>
         public static float GetUIScreenHeight()
         {
-            return g.ui.canvas.GetComponent<RectTransform>().sizeDelta.y;
+            return GetUICanvasSize().y;
+        }
+
+        /// <summary>
+        /// Size of the UI canvas for the current window size. The CanvasScaler sets the canvas size on its next update:
+        /// right after a change of the window size (the game starts at 1280x720, then applies the saved resolution) the
+        /// RectTransform still has the old size, and a window built then would be laid out for it. So the size is
+        /// computed as the scaler will set it (ScaleWithScreenSize: the mode of the game, with Expand).
+        /// </summary>
+        internal static Vector2 GetUICanvasSize()
+        {
+            var scaler = g.ui.canvasScaler;
+            if (scaler != null && scaler.enabled && scaler.uiScaleMode == UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize &&
+                Screen.width > 0 && Screen.height > 0 && scaler.referenceResolution.x > 0 && scaler.referenceResolution.y > 0)
+            {
+                var r = scaler.referenceResolution;
+                float w = Screen.width, h = Screen.height, scale;
+                switch (scaler.screenMatchMode)
+                {
+                    case UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand:
+                        scale = Mathf.Min(w / r.x, h / r.y);
+                        break;
+                    case UnityEngine.UI.CanvasScaler.ScreenMatchMode.Shrink:
+                        scale = Mathf.Max(w / r.x, h / r.y);
+                        break;
+                    default:
+                        scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(w / r.x, 2f), Mathf.Log(h / r.y, 2f), scaler.matchWidthOrHeight));
+                        break;
+                }
+                if (scale > 0f) return new Vector2(w / scale, h / scale);
+            }
+            return g.ui.canvas.GetComponent<RectTransform>().sizeDelta;
+        }
+
+        /// <summary>
+        /// The UI canvas still has the size of the previous window size (its CanvasScaler updates it on its next frame):
+        /// an item placed or moved under a game item now keeps a wrong offset once the canvas is scaled.
+        /// </summary>
+        internal static bool IsUICanvasOutdated()
+        {
+            var size = g.ui.canvas.GetComponent<RectTransform>().sizeDelta;
+            var expected = GetUICanvasSize();
+            return Mathf.Abs(size.x - expected.x) > 1f || Mathf.Abs(size.y - expected.y) > 1f;
         }
 
         internal static float GetTextDialogGridWidth()
