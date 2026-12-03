@@ -72,6 +72,23 @@
             "problemMatcher": []
         },
         {
+            "label": "ModLib: Build MelonLoader Variant",
+            "detail": "ModLib for another MelonLoader (0.6+): game assemblies (made again after a game update), build into 3385996759/debug-ml-<ver> (commit it; Release: Tag ModLib builds every melonLoaderVersions too)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/project/build-ml-variant.ps1", "-MelonVersion", "${input:melonVersion}"],
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Game: Run ModLib on Another MelonLoader",
+            "detail": "Build the ModLib variant, run it in a sandbox copy of the game with that MelonLoader (installed game untouched, runs next to a running game), check that ModLib loads; logs in logs/ml-variant/",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/game/run-ml-variant.ps1", "-MelonVersion", "${input:melonVersion}"],
+            "problemMatcher": "$msCompile",
+            "presentation": { "panel": "dedicated", "clear": true }
+        },
+        {
             "label": "ModLib: Start Auto Build",
             "detail": "Watch ModCode/ModConf/ModImg and rebuild & deploy on change (Python + watchdog). Errors -> 3385996759/scripts/auto-built-errors.log",
             "type": "process",
