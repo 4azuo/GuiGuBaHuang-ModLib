@@ -27,7 +27,9 @@
     <!-- PDB inside the DLL: no path of the build folder in the DLL (a separate PDB is named by its full path, which differs
          between two checkouts of ModLib), and line numbers in the stack traces of the game logs -->
     <DebugType>embedded</DebugType>
-    <PathMap>$(MSBuildThisFileDirectory)..\=/_/</PathMap>
+    <!-- the full path of the ModLib checkout (a path with "..\" is not mapped), before the mod's own (ModProject.ML07:
+         ModLib inside the mod repository as its submodule maps to /_/ as in any other checkout) -->
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))=/_/</PathMap>
     <!-- the warnings of the net472 build are not repeated here -->
     <NoWarn>$(NoWarn);CS1591;CS0618;CS0612;CS0108;CS0114;CS0162;CS0168;CS0219;CS0414;CS0649;CS0169;CS0067;CS8632;CA2200;SYSLIB0014;SYSLIB0021;SYSLIB0023;SYSLIB0011</NoWarn>
   </PropertyGroup>
