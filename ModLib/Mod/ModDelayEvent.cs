@@ -24,20 +24,15 @@ namespace ModLib.Mod
 
         /// <summary>
         /// Executes and removes all delayed events whose delay has elapsed; exceptions are logged unless ErrorIgnore is set.
-        /// While a native / coordinator save is in progress, deferred <see cref="DelayInfo.Method"/> handlers stay queued
-        /// so they do not mutate world graphs mid-serialization. <see cref="DelayInfo.CustomMethod"/> actions still run
-        /// (save observers, time-skip pumps, UI).
         /// </summary>
         public override void OnTimeUpdate10ms()
         {
             base.OnTimeUpdate10ms();
+            // results of the saves (queued by the save thread of the game), follow-up saves, save diagnostics
+            try { GameHelper.TickSaves(); } catch (Exception ex) { DebugHelper.WriteLine($"TickSaves: {ex.Message}"); }
             lock (DelayEvents)
             {
-                var saving = GameHelper.IsSaveInProgress;
-                var due = DelayEvents.Where(x => (DateTime.Now - x.Start).TotalMilliseconds > x.Delay).ToArray();
-                var events = saving
-                    ? due.Where(x => x.CustomMethod != null || !x.DeferDuringSave).ToArray()
-                    : due;
+                var events = DelayEvents.Where(x => (DateTime.Now - x.Start).TotalMilliseconds > x.Delay).ToArray();
                 DelayEvents.RemoveAll(x => events.Contains(x));
                 foreach (var e in events)
                 {

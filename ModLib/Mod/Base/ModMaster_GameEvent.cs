@@ -528,6 +528,8 @@ namespace ModLib.Mod
         /// </summary>
         public virtual void OnLoadGameBefore()
         {
+            // a new game: the saves queued for the previous one are dropped (GameHelper.Saves), its save diagnostics too
+            GameHelper.NoteGameLoading();
             EventHelper.RunMinorEvents("OnLoadGameBefore");
         }
 

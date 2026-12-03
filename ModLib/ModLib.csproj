@@ -113,6 +113,7 @@
     <Compile Include="Helper\UIHelper.cs" />
     <Compile Include="Helper\GameHelper.cs" />
     <Compile Include="Helper\SaveRequestCoordinator.cs" />
+    <Compile Include="Helper\SaveDiagnosticsHelper.cs" />
     <Compile Include="Helper\SaveCleanupHelper.cs" />
     <Compile Include="Helper\TimeScaleHelper.cs" />
     <Compile Include="Helper\TraceHelper.cs" />
