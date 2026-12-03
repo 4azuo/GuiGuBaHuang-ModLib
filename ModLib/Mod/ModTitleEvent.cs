@@ -188,6 +188,10 @@ namespace ModLib.Mod
 
                 //the support window: opened by itself at the first title screen of the day (after the questions above)
                 SupportHelper.ShowDaily();
+
+                //the log of the title screen written now (the buffer is saved only by the loads and the saves: a player
+                //quitting from the title screen left nothing of it)
+                DebugHelper.Save();
             }
         }
 
