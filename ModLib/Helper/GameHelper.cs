@@ -1,6 +1,8 @@
 ﻿using EGameTypeData;
 using ModLib.Attributes;
+using System;
 using System.Linq;
+using System.Threading;
 using UnityEngine;
 
 namespace ModLib.Helper
@@ -12,22 +14,95 @@ namespace ModLib.Helper
     [ActionCat("Game")]
     public static class GameHelper
     {
+        private static readonly object SavesGate = new object();
+        private static SaveRequestCoordinator _saves;
+        private static readonly System.Diagnostics.Stopwatch SaveClock = System.Diagnostics.Stopwatch.StartNew();
+        private static long _gameSession;
+
+        /// <summary>Increments each time a game is loaded (or created): the saves and their callbacks belong to one game.</summary>
+        public static long GameSession => Interlocked.Read(ref _gameSession);
+
+        /// <summary>A game is being loaded (ModMaster.OnLoadGameBefore): queued saves and waiting callbacks of the previous game are dropped.</summary>
+        public static void NoteGameLoading() => Interlocked.Increment(ref _gameSession);
+
         /// <summary>
-        /// Saves the current game progress.
+        /// Result-aware save queue (lazy): one save of the game at a time, overlapping <see cref="SaveGame()"/> calls share
+        /// one follow-up, callbacks get the result of the save that owns them. Driven by <see cref="TickSaves"/>
+        /// (ModDelayEvent, main thread). A failed save asks <see cref="SaveDiagnosticsHelper"/> for the path of the bad data.
         /// </summary>
-        public static void SaveGame()
+        public static SaveRequestCoordinator Saves
         {
-            // a second g.data.SaveData while one is writing fails (FileNotFoundException on the CacheDataTemp file)
-            // and hangs the game: wait for the running save, then save again
-            if (DataMgr.isSaveData)
+            get
             {
-                DebugHelper.WriteLine("SaveGame: a save is running, retry in 1 s");
-                ModLib.Mod.ModDelayEvent.Instance.DelayEvent(ModLib.Mod.ModDelayEvent.Instance, SaveGame, 1000);
-                return;
+                lock (SavesGate)
+                {
+                    if (_saves == null)
+                    {
+                        _saves = new SaveRequestCoordinator(
+                            isNativeSaving: () => DataMgr.isSaveData,
+                            startNativeSave: onDone =>
+                            {
+                                EventHelper.CallGameEvent<SaveData>(EGameType.SaveData);
+                                g.data.SaveData(ActionHelper.TracedIl2Action<bool>(b => { if (!SaveDiagnosticsHelper.IsPatched) SaveDiagnosticsHelper.NoteSaveResult(b); onDone?.Invoke(b); }));
+                            },
+                            nowMs: () => SaveClock.ElapsedMilliseconds,
+                            log: msg => DebugHelper.WriteLine(msg),
+                            session: () => Interlocked.Read(ref _gameSession),
+                            canStartFollowUp: IsInGame);
+                    }
+                    return _saves;
+                }
             }
-            EventHelper.CallGameEvent<SaveData>(EGameType.SaveData);
-            g.data.SaveData(ActionHelper.TracedIl2Action<bool>((b) => { }));
         }
+
+        /// <summary>Main thread, every 10 ms (ModDelayEvent): results of the saves, follow-ups, observers, diagnostics.</summary>
+        public static void TickSaves()
+        {
+            SaveRequestCoordinator saves;
+            lock (SavesGate) saves = _saves;
+            saves?.Tick();
+            SaveDiagnosticsHelper.Patch();
+            SaveDiagnosticsHelper.Tick();
+        }
+
+        /// <summary>A save of ModLib is running or queued, or the game is saving (<see cref="DataMgr.isSaveData"/>).</summary>
+        public static bool IsSaveInProgress => Saves.IsBusy;
+
+        /// <summary>Epoch of the saves of ModLib (increments when one starts). Use with <see cref="ObserveSaveSince"/>.</summary>
+        public static int SaveEpoch => Saves.Epoch;
+
+        /// <summary>Result of the last save of ModLib (a timeout is a failure); null if none yet.</summary>
+        public static bool? LastSaveSucceeded => Saves.LastSucceeded;
+
+        /// <summary>
+        /// Saves the current game progress (the result is ignored; <see cref="SaveGame(Action{bool})"/> to know it).
+        /// </summary>
+        public static void SaveGame() => SaveGame(null);
+
+        /// <summary>
+        /// Saves the current game progress; <paramref name="onComplete"/> gets the result of this save, or of the shared
+        /// follow-up save when one was already running (a second g.data.SaveData while one is writing fails with a
+        /// FileNotFoundException on CacheDataTemp and hangs the game). Called back on the main thread.
+        /// </summary>
+        public static void SaveGame(Action<bool> onComplete)
+        {
+            SaveDiagnosticsHelper.Patch();
+            Saves.RequestSave(onComplete);
+        }
+
+        /// <summary>
+        /// <paramref name="onResult"/> runs (main thread) once no save is running or queued: true when every save of ModLib
+        /// started after <paramref name="epochBefore"/> succeeded and, with <paramref name="requireSave"/>, at least one did.
+        /// </summary>
+        public static void ObserveSaveSince(int epochBefore, bool requireSave, Action<bool> onResult) =>
+            Saves.ObserveSaveSince(epochBefore, requireSave, onResult);
+
+        /// <summary>Runs <paramref name="act"/> (main thread) once no save is running or queued (success not required).</summary>
+        public static void WhenSaveIdle(Action act) => Saves.WhenIdle(act);
+
+        /// <summary>Cancels a queued follow-up save (not an in-flight native write).</summary>
+        public static void CancelPendingSave(bool invokeCallbacksAsFailure = true) =>
+            Saves.CancelFollowUp(invokeCallbacksAsFailure);
 
         /// <summary>
         /// Gets the current game difficulty level.

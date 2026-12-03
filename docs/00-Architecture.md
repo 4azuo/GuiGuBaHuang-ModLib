@@ -78,6 +78,13 @@ sequenceDiagram
 2. `OnRefreshParameterStoreOnMonthly` - mods can narrow the snapshot (`ModChild.SetParameterStore`, e.g. Taoist `PrepareEvent`).
 3. `OnFirstMonth` (once per save), `OnMonthly`, `OnMonthlyForEachWUnit(wunit)` for every unit of the store (`EventHelper.RunMinorEventsForEachWUnit`: unit by unit, then handler by handler; since 2.2.36 the handlers of a mod whose ModChild set its own `ParameterStore` this month get only the units of that store, e.g. Taoist "All functions apply to nearest units"), `OnYearly` when a year boundary (month multiple of 12) was crossed. The month is a sequence of steps (`ModMaster.MonthSteps`): in one go by default; with `ModMaster.SliceNextMonth` = n ms set before the `WorldRunEnd` (2.3.10, a time skip of a mod for its months of the mods), it is spread over frames: each frame runs steps for n ms (`OnMonthly` / `OnYearly` handler by handler: `EventHelper.MinorEventSteps`; `OnMonthlyForEachWUnit` unit by unit: `EventHelper.ForEachWUnitSteps`, same order as in one go) so the window keeps drawing; `MonthInProgress`, `MonthProgress` (share of the units done), `WhenMonthDone(act)`; a new month or a save ends it at once (`FinishMonth`); `MonthsPassed` / `YearsPassed` keep their values until it ends. A ModMaster subclass overriding one of these methods gets that call in one go.
 4. `OnWorldRunEnd`, then `GameHelper.SaveGame()` (skipped while `ModMaster.NoSaveOnWorldRunEnd`).
+   `SaveGame` / `SaveGame(Action<bool>)` go through `SaveRequestCoordinator`: one native `g.data.SaveData` at a time,
+   overlapping calls share one follow-up, the result goes to the request that owns it, on the main thread
+   (`ModDelayEvent.OnTimeUpdate10ms` -> `GameHelper.TickSaves`), a save never completed fails after 180 s; the saves
+   queued for a game are dropped when another is loaded (`GameHelper.GameSession`, `OnLoadGameBefore`).
+   `ObserveSaveSince` / `WhenSaveIdle` wait for idle with an optional required-success check. A failed save of the game
+   (any, `DataMgr.SaveData` patched once) logs the JSON path of the data that cannot be written (`SaveDiagnosticsHelper`).
+   Details: `guide/SaveGame-ResultAware.md`.
 
 One dispatch can stand for several months: when the calendar moved N months since the previous dispatch (a time skip advancing months without dispatching them), `ModMaster.MonthsPassed` = N and `ModMaster.YearsPassed` = the year boundaries crossed (1 / 0 in normal play; formulas in `TimeScaleHelper`). Handlers scale by them:
 

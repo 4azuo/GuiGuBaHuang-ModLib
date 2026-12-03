@@ -28,6 +28,8 @@ namespace ModLib.Mod
         public override void OnTimeUpdate10ms()
         {
             base.OnTimeUpdate10ms();
+            // results of the saves (queued by the save thread of the game), follow-up saves, save diagnostics
+            try { GameHelper.TickSaves(); } catch (Exception ex) { DebugHelper.WriteLine($"TickSaves: {ex.Message}"); }
             lock (DelayEvents)
             {
                 var events = DelayEvents.Where(x => (DateTime.Now - x.Start).TotalMilliseconds > x.Delay).ToArray();
