@@ -36,6 +36,8 @@ jobs:
         shell: pwsh
         env:
           NEXUS_MODLIB_URL: ${{ vars.NEXUS_MODLIB_URL }}
+          # every repository variable: NEXUS_<NAME>_ML_<ver>_FILE_ID (Nexus link of the -ml- zips in the release notes)
+          VARS_JSON: ${{ toJSON(vars) }}
         run: ./scripts/release/package-release.ps1 -Tag "${{ github.ref_name }}" -RepoRoot . -PrepareResources -OutDir dist -GitHubOutput
 
       - name: GitHub Release

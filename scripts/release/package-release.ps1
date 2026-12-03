@@ -193,14 +193,25 @@ foreach ($p in $release.Projects) {
     }
 }
 
-# Release notes (Nexus links from the env vars NEXUS_<NAME>_URL: repository variables in the CI)
+# Release notes (Nexus links from the repository variables: env vars NEXUS_<NAME>_URL, or VARS_JSON = toJSON(vars) in
+# the CI). A zip for another MelonLoader has the link of the same page when it is uploaded there (its variable
+# NEXUS_<NAME>_ML_<version with _>_FILE_ID is set: release.yml job nexus-ml)
+$repoVars = $null
+if ($env:VARS_JSON) { try { $repoVars = $env:VARS_JSON | ConvertFrom-Json } catch { $repoVars = $null } }
+function Get-RepoVariable([string]$Name) {
+    $v = [Environment]::GetEnvironmentVariable($Name)
+    if (-not $v -and $repoVars -and $repoVars.PSObject.Properties[$Name]) { $v = "$($repoVars.$Name)" }
+    return $v
+}
 $lines = @("## Downloads", "", "| Mod | Version | MelonLoader | File | Steam Workshop | Nexus Mods |", "|---|---|---|---|---|---|")
 foreach ($k in $packages) {
+    $nexus = Get-RepoVariable "NEXUS_$($k.Project.Name.ToUpper())_URL"
     if ($k.Melon) {
-        $lines += "| $($k.Project.Name) | $($k.Project.Version) | $($k.Melon) | ``$($k.Zip)`` | - | - |"
+        $mlFile = Get-RepoVariable "NEXUS_$($k.Project.Name.ToUpper())_ML_$($k.Melon.Replace('.', '_'))_FILE_ID"
+        $nexusCell = if ($nexus -and $mlFile) { "[Nexus Mods]($nexus)" } else { "-" }
+        $lines += "| $($k.Project.Name) | $($k.Project.Version) | $($k.Melon) | ``$($k.Zip)`` | - | $nexusCell |"
         continue
     }
-    $nexus = [Environment]::GetEnvironmentVariable("NEXUS_$($k.Project.Name.ToUpper())_URL")
     $nexusCell = if ($nexus) { "[Nexus Mods]($nexus)" } else { "-" }
     $lines += "| $($k.Project.Name) | $($k.Project.Version) | 0.5.4 (the game's) | ``$($k.Zip)`` | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=$($k.Project.ProjectId)) | $nexusCell |"
 }
@@ -227,8 +238,9 @@ if ($melonVersions.Count -gt 0) {
 $lines += @("### SHA-256", "")
 $lines += $packages | ForEach-Object { "- ``$($_.Zip)``: ``$($_.Sha256)``" }
 # "releaseRequires" of the project settings, e.g. "ModLib": the mods it needs
-# with the release of that version (the build shipped in the submodule) and its Workshop page
-$requires = @($packages | Where-Object { $_.Project.Requires } | ForEach-Object {
+# with the release of that version (the build shipped in the submodule) and its Workshop page; once per mod (not for
+# each of its zips: the zips for other MelonLoader versions are packages of the same project)
+$requires = @($packages | Where-Object { $_.Project.Requires -and -not $_.Melon } | ForEach-Object {
     $r = Get-RequiredRelease $_.Project.Requires
     if (-not $r) { "- $($_.Project.Name) needs $($_.Project.Requires)." }
     else {
