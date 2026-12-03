@@ -143,7 +143,7 @@ namespace ModLib.AutoTest
             Log($"request loaded (same game, no restart): run={_request.RunId}, scenarios={string.Join(",", _request.Scenarios)}");
             if (_request.SlotCharacter)
                 Log($"slot character: slot={Slot} folder={g.cache.curCache?.data?.folder} id={g.world.playerUnit.GetUnitId()} created=False");
-            Log($"save loaded: {g.world.playerUnit.GetName()} ({g.world.playerUnit.GetUnitId()}), {GameHelper.GetGameYear()}/{GameHelper.GetGameMonth()}");
+            Log($"save loaded: {WUnitHelper.GetName(g.world.playerUnit)} ({g.world.playerUnit.GetUnitId()}), {GameHelper.GetGameYear()}/{GameHelper.GetGameMonth()}");
             Enqueue(ScenarioScope.Game, null);
             SetPhase(PhaseEnum.Game, 1000);
         }

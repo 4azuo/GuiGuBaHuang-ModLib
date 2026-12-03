@@ -22,3 +22,6 @@ __pycache__/
 
 # Test runs and generated viewer pages (scripts/run-unittests.ps1, test-viewer/update-data.ps1)
 logs/
+
+# Game assemblies per MelonLoader version, made from the installed game (scripts/project/update-game-assemblies.ps1)
+game-assemblies/

@@ -1,3 +1,4 @@
+using UnhollowerRuntimeLib;
 using ModLib.Attributes;
 using ModLib.Mod;
 using System;
@@ -164,7 +165,7 @@ namespace ModLib.Helper
         public static List<string> ListEffects(string folder)
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var o in Resources.LoadAll(folder, UnhollowerRuntimeLib.Il2CppType.Of<GameObject>()))
+            foreach (var o in Resources.LoadAll(folder, Il2CppType.Of<GameObject>()))
                 if (o != null) names.Add(o.name);
             var key = folder.ToLowerInvariant() + "/";
             foreach (var ab in g.res.allAB)

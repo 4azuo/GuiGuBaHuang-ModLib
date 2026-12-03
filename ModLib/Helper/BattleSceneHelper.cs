@@ -1,3 +1,4 @@
+using UnhollowerRuntimeLib;
 using ModLib.Attributes;
 using ModLib.Mod;
 using System.Collections.Generic;
@@ -116,7 +117,7 @@ namespace ModLib.Helper
                 // LateUpdate, and again just before the camera culls (after every Update / LateUpdate / tween of the
                 // frame: the effects of the game move the camera in their own LateUpdate, in any order)
                 ModLib.Object.MonoUpdater.LateUpdates += HoldTick;
-                var cb = UnhollowerRuntimeLib.DelegateSupport.ConvertDelegate<Camera.CameraCallback>(new System.Action<Camera>(HoldPreCull));
+                var cb = DelegateSupport.ConvertDelegate<Camera.CameraCallback>(new System.Action<Camera>(HoldPreCull));
                 Camera.onPreCull = Camera.onPreCull == null ? cb : Il2CppSystem.Delegate.Combine(Camera.onPreCull, cb).Cast<Camera.CameraCallback>();
                 _holdHooked = true;
             }

@@ -1,4 +1,5 @@
-﻿using ModLib.Attributes;
+﻿using EGameTypeData;
+using ModLib.Attributes;
 using ModLib.Object;
 using Newtonsoft.Json;
 using System;
@@ -74,7 +75,7 @@ namespace ModLib.Mod
         }
 
         /// <summary>A drama closed: the quiet period of the drama queue (DramaHelper.QueueQuietMs).</summary>
-        public override void OnCloseUIEnd(EGameTypeData.CloseUIEnd e)
+        public override void OnCloseUIEnd(CloseUIEnd e)
         {
             base.OnCloseUIEnd(e);
             DramaHelper.NoteUIClosed(e?.uiType?.uiName);

@@ -1,7 +1,6 @@
 ﻿using ModLib.Object;
 using System;
 using UnhollowerBaseLib;
-using static DataUnit;
 
 namespace ModLib.Enum
 {
@@ -89,7 +88,7 @@ namespace ModLib.Enum
         {
             PropName = propName;
             PropAddr = propAddr == null ?
-                IL2CPP.GetIl2CppField(Il2CppClassPointerStore<PropertyData>.NativeClassPtr, PropName) :
+                IL2CPP.GetIl2CppField(Il2CppClassPointerStore<DataUnit.PropertyData>.NativeClassPtr, PropName) :
                 propAddr.Value;
             PropOffset = (int)IL2CPP.il2cpp_field_get_offset(PropAddr);
         }
@@ -97,7 +96,7 @@ namespace ModLib.Enum
         /// <summary>
         /// Reads the property value.
         /// </summary>
-        public unsafe T Get<T>(PropertyData propData)
+        public unsafe T Get<T>(DataUnit.PropertyData propData)
         {
             var rs = *(T*)((long)IL2CPP.Il2CppObjectBaseToPtrNotNull(propData) + PropOffset);
             //DebugHelper.WriteLog($"Get Property ({PropName}): {rs}");
@@ -107,7 +106,7 @@ namespace ModLib.Enum
         /// <summary>
         /// Writes the property value.
         /// </summary>
-        public unsafe void Set<T>(PropertyData propData, T newValue)
+        public unsafe void Set<T>(DataUnit.PropertyData propData, T newValue)
         {
             //var oldValue = Get<T>(propData);
             //DebugHelper.WriteLog($"Set Property ({PropName}): {oldValue} → {newValue}");

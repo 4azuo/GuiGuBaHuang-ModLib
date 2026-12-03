@@ -1,3 +1,4 @@
+using TMPro;
 using ModLib.Attributes;
 using System;
 using System.Collections.Generic;
@@ -115,7 +116,7 @@ namespace ModLib.Helper
             var rs = new List<string>();
             if (root == null) return rs;
             rs.AddRange(root.GetComponentsInChildren<Text>().Where(t => t != null && t.gameObject.activeInHierarchy && !string.IsNullOrEmpty(t.text)).Select(t => t.text));
-            rs.AddRange(root.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Where(t => t != null && t.gameObject.activeInHierarchy && !string.IsNullOrEmpty(t.text)).Select(t => t.text));
+            rs.AddRange(root.GetComponentsInChildren<TextMeshProUGUI>().Where(t => t != null && t.gameObject.activeInHierarchy && !string.IsNullOrEmpty(t.text)).Select(t => t.text));
             return rs;
         }
 

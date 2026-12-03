@@ -22,6 +22,7 @@ hold it as their `GuiGuBaHuang-ModLib` submodule.
 - A change of ModLib is a change for every mod: keep the public API compatible, document new events/helpers in `docs/`
 - PowerShell scripts: ASCII-only (Windows PowerShell 5.1 reads BOM-less scripts as ANSI); the shared tools take `-RepoRoot` / `-RepoPath` (default: the git repository of the current folder) and read the mod from `scripts/settings.json` of that repository, never a mod id or path written in the code
 - No TODO notes in code
+- The sources also build for MelonLoader 0.6+ (`ModLib.ML07/`, `scripts/project/build-ml-variant.ps1`): no full names `UnhollowerBaseLib.X` / `UnhollowerRuntimeLib.X` / `TMPro.X` / `EGameTypeData.X` / `EBattleTypeData.X`, no `using static <game type>`: a `using` and the short name (`docs/guide/07-Build-Deploy.md`)
 
 ## Build, test, release
 

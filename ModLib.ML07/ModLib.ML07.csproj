@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ModLib.dll for MelonLoader 0.6+: the files listed in ../ModLib/ModLib.csproj (read at build time, the list stays
+       in one place) + GlobalUsings.ML07.cs (Directory.Build.props). -->
+  <PropertyGroup>
+    <AssemblyName>ModLib</AssemblyName>
+    <RootNamespace>ModLib</RootNamespace>
+    <ModLibDir>$(MSBuildThisFileDirectory)..\ModLib\</ModLibDir>
+    <DocumentationFile>$(OutputPath)ModLib.xml</DocumentationFile>
+  </PropertyGroup>
+  <Target Name="ReadModLibSources" BeforeTargets="BeforeBuild">
+    <XmlPeek XmlInputPath="$(ModLibDir)ModLib.csproj" Query="/msb:Project/msb:ItemGroup/msb:Compile/@Include"
+             Namespaces="&lt;Namespace Prefix='msb' Uri='http://schemas.microsoft.com/developer/msbuild/2003' /&gt;">
+      <Output TaskParameter="Result" ItemName="_ModLibSource" />
+    </XmlPeek>
+    <ItemGroup>
+      <Compile Include="@(_ModLibSource->'$(ModLibDir)%(Identity)')" />
+    </ItemGroup>
+  </Target>
+</Project>

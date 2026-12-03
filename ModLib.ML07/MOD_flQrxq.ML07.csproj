@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MOD_flQrxq.dll (entry of the ModLib mod, 3385996759) for MelonLoader 0.6+. -->
+  <PropertyGroup>
+    <AssemblyName>MOD_flQrxq</AssemblyName>
+    <RootNamespace>MOD_flQrxq</RootNamespace>
+    <ModMainDir>$(MSBuildThisFileDirectory)..\3385996759\ModProject\ModCode\ModMain\</ModMainDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ModMainDir)ModMain.cs;$(ModMainDir)Properties\AssemblyInfo.cs" />
+    <ProjectReference Include="ModLib.ML07.csproj" Private="true" />
+  </ItemGroup>
+</Project>

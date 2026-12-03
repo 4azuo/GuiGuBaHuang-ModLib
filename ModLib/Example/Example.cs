@@ -1,4 +1,5 @@
-﻿using System;
+﻿using EBattleTypeData;
+using System;
 using UnhollowerRuntimeLib;
 using UnityEngine;
 
@@ -65,7 +66,7 @@ namespace ModLib
         private void OnUnitHitDynIntHandler(ETypeData e)
         {
             //广播分类Data.广播类型，通过这样获取广播数据
-            EBattleTypeData.UnitHitDynIntHandler edata = e.Cast<EBattleTypeData.UnitHitDynIntHandler>();
+            UnitHitDynIntHandler edata = e.Cast<UnitHitDynIntHandler>();
 
             Debug.Log("战斗中被击的单位：" + edata.hitUnit.data.name);
 

@@ -1,4 +1,5 @@
-﻿using ModLib.Attributes;
+﻿using EGameTypeData;
+using ModLib.Attributes;
 using UnityEngine;
 using ModLib.Helper;
 
@@ -14,7 +15,7 @@ namespace ModLib.Mod
         /// Mod editor: the private_mod.json files read again when a project window opens; its Workshop button hidden and
         /// the upload window of a private project closed (InitData sets the project after the opening: one frame later).
         /// </summary>
-        public override void OnOpenUIEnd(EGameTypeData.OpenUIEnd e)
+        public override void OnOpenUIEnd(OpenUIEnd e)
         {
             base.OnOpenUIEnd(e);
             if (e.uiType.uiName == UIType.ModMainFunction.uiName)

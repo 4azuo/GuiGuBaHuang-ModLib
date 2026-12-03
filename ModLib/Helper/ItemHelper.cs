@@ -1,4 +1,5 @@
-﻿using ModLib.Attributes;
+﻿using UnhollowerBaseLib;
+using ModLib.Attributes;
 using ModLib.Enum;
 using System.Linq;
 
@@ -32,7 +33,7 @@ namespace ModLib.Helper
         /// <param name="values">Prop values</param>
         /// <param name="count">Count</param>
         /// <returns>New prop data</returns>
-        public static DataProps.PropsData CopyProp(int propId, DataProps.PropsDataType type, UnhollowerBaseLib.Il2CppStructArray<int> values, int count)
+        public static DataProps.PropsData CopyProp(int propId, DataProps.PropsDataType type, Il2CppStructArray<int> values, int count)
         {
             return DataProps.PropsData.New(propId, count, type, values);
         }

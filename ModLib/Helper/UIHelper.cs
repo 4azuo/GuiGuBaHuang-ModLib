@@ -1,4 +1,5 @@
-﻿using ModLib.Attributes;
+﻿using UnhollowerBaseLib;
+using ModLib.Attributes;
 using ModLib.Enum;
 using ModLib.Object;
 using System;
@@ -253,7 +254,7 @@ namespace ModLib.Helper
         /// <summary>The 4 corners of a rect in world space (bottom-left, top-left, top-right, bottom-right).</summary>
         public static Vector3[] GetWorldCorners(this RectTransform rt)
         {
-            var c = new UnhollowerBaseLib.Il2CppStructArray<Vector3>(4);
+            var c = new Il2CppStructArray<Vector3>(4);
             rt.GetWorldCorners(c);
             return new[] { c[0], c[1], c[2], c[3] };
         }

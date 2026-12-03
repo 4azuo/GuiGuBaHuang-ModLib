@@ -1,4 +1,5 @@
-﻿using ModLib.Helper;
+﻿using UnhollowerBaseLib;
+using ModLib.Helper;
 using System;
 using UnityEngine;
 
@@ -97,7 +98,7 @@ namespace ModLib.Object
                 if (this?.UI?.uiType != null && this.UI.gameObject != null && g.ui.HasUI(this.UI.uiType))
                     g.ui.CloseUI(this.UI);
             }
-            catch (UnhollowerBaseLib.Il2CppException ex)
+            catch (Il2CppException ex)
             {
                 DebugHelper.WriteLine($"Dispose the UICustom: the window was already closed ({ex.Message})");
             }

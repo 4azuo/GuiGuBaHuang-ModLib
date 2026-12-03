@@ -1,0 +1,31 @@
+<Project>
+  <!-- Builds of ModLib for MelonLoader 0.6+ (.NET 6, Il2CppInterop) from the same sources as ModLib/ModLib.csproj
+       (MelonLoader 0.5.4 of the game, .NET Framework 4.7.2, Unhollower). References: the game assemblies of the version,
+       made by scripts/project/update-game-assemblies.ps1 in game-assemblies/ml-<MelonVersion>. -->
+  <PropertyGroup>
+    <MelonVersion Condition="'$(MelonVersion)' == ''">0.7.3</MelonVersion>
+    <GameAssemblies>$(MSBuildThisFileDirectory)..\game-assemblies\ml-$(MelonVersion)\</GameAssemblies>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\ml-$(MelonVersion)\</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)$(Configuration)\</OutputPath>
+    <DefineConstants>$(DefineConstants);ML07</DefineConstants>
+    <!-- the warnings of the net472 build are not repeated here -->
+    <NoWarn>$(NoWarn);CS1591;CS0618;CS0612;CS0108;CS0114;CS0162;CS0168;CS0219;CS0414;CS0649;CS0169;CS0067;CS8632;CA2200;SYSLIB0014;SYSLIB0021;SYSLIB0023;SYSLIB0011</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameAssemblies)Il2CppAssemblies\*.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)MelonLoader\MelonLoader.dll;$(GameAssemblies)MelonLoader\0Harmony.dll;$(GameAssemblies)MelonLoader\Il2CppInterop.Runtime.dll;$(GameAssemblies)MelonLoader\Il2CppInterop.Common.dll;$(GameAssemblies)MelonLoader\Il2CppInterop.HarmonySupport.dll;$(GameAssemblies)MelonLoader\Newtonsoft.Json.dll;$(GameAssemblies)MelonLoader\MonoMod.RuntimeDetour.dll;$(GameAssemblies)MelonLoader\MonoMod.Utils.dll;$(GameAssemblies)MelonLoader\Mono.Cecil.dll;$(GameAssemblies)MelonLoader\Iced.dll;$(GameAssemblies)MelonLoader\UnityEngine.Il2CppAssetBundleManager.dll;$(GameAssemblies)MelonLoader\UnityEngine.Il2CppImageConversionManager.dll" Private="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.ML07.cs" />
+  </ItemGroup>
+  <Target Name="CheckGameAssemblies" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameAssemblies)Il2CppAssemblies\Assembly-CSharp.dll')"
+           Text="Game assemblies of MelonLoader $(MelonVersion) missing: run scripts/project/update-game-assemblies.ps1 -MelonVersion $(MelonVersion)" />
+  </Target>
+</Project>
