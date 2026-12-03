@@ -414,7 +414,11 @@ namespace ModLib.Helper
         /// <param name="eventsId">Event identifier</param>
         public static void CallGameEvent<T>(string eventsId) where T : ETypeData, new()
         {
-            foreach (var e in g.events.allEvents[eventsId])
+            // the listeners read once before they run: a listener that adds or removes one (a month finished inside
+            // OnSave, the dramas of a month run) changed the list being enumerated ("Collection was modified": a save of
+            // ModLib could not start, Taoist TI-11)
+            var listeners = g.events.allEvents[eventsId].ToArray();
+            foreach (var e in listeners)
             {
                 e.Call(new T());
             }

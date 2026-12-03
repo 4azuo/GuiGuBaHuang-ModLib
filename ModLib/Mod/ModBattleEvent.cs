@@ -275,7 +275,8 @@ namespace ModLib.Mod
         #endregion
 
         public static SceneBattle SceneBattle => SceneType.battle;
-        public static UnitCtrlPlayer PlayerUnit => SceneBattle.battleData.playerUnit;
+        /// <summary>The unit of the player in the battle; null while the battle loads (its data not made yet).</summary>
+        public static UnitCtrlPlayer PlayerUnit => SceneBattle?.battleData?.playerUnit;
         public static UnitCtrlBase AttackingUnit { get; private set; }
         public static WorldUnitBase AttackingWorldUnit { get; private set; }
         public static bool IsWorldUnitAttacking => AttackingWorldUnit != null;

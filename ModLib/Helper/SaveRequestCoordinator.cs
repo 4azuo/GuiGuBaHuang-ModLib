@@ -240,7 +240,7 @@ namespace ModLib.Helper
                 try { _startNativeSave(ok => _completions.Enqueue(new KeyValuePair<int, bool>(id, ok))); }
                 catch (Exception ex)
                 {
-                    Log($"SaveGame: request {id} could not start: {ex.Message}");
+                    Log($"SaveGame: request {id} could not start: {ex}");
                     _completions.Enqueue(new KeyValuePair<int, bool>(id, false));
                 }
             };
