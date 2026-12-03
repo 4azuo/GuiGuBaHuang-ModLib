@@ -82,11 +82,24 @@ namespace ModLib.Mod
             CallEvents<ETypeData>("OnIntoWorld", e);
         }
 
+        /// <summary>SaveData events run by this mod (OnSave), and those skipped (raised again by the game inside a save of ModLib).</summary>
+        public int SaveEventsHandled { get; private set; }
+
+        /// <summary>See <see cref="SaveEventsHandled"/>.</summary>
+        public int SaveEventsSkipped { get; private set; }
+
         /// <summary>
         /// Save callback: runs OnSave only when game variables exist and a save game is open.
         /// </summary>
         public virtual void _OnSave(ETypeData e)
         {
+            // a save of ModLib raises SaveData itself before g.data.SaveData, which raises it again: run once
+            if (GameHelper.IsModLibSaveCall)
+            {
+                SaveEventsSkipped++;
+                return;
+            }
+            SaveEventsHandled++;
             if (Gamevars == null)
                 return;
 

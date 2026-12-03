@@ -18,6 +18,13 @@ namespace ModLib.Helper
         private static SaveRequestCoordinator _saves;
         private static readonly System.Diagnostics.Stopwatch SaveClock = System.Diagnostics.Stopwatch.StartNew();
         private static long _gameSession;
+        private static bool _inModLibSaveCall;
+
+        /// <summary>
+        /// True while the g.data.SaveData of a ModLib save runs (main thread): ModLib raised the SaveData event just before,
+        /// so the one the game raises inside its SaveData does not run OnSave again (ModMaster._OnSave).
+        /// </summary>
+        public static bool IsModLibSaveCall => _inModLibSaveCall;
 
         /// <summary>Increments each time a game is loaded (or created): the saves and their callbacks belong to one game.</summary>
         public static long GameSession => Interlocked.Read(ref _gameSession);
@@ -42,8 +49,12 @@ namespace ModLib.Helper
                             isNativeSaving: () => DataMgr.isSaveData,
                             startNativeSave: onDone =>
                             {
+                                // the mods save first (OnSave: a month spread over frames finished, caches), then the game;
+                                // the SaveData event the game raises again inside its SaveData is not run a second time
                                 EventHelper.CallGameEvent<SaveData>(EGameType.SaveData);
-                                g.data.SaveData(ActionHelper.TracedIl2Action<bool>(b => { if (!SaveDiagnosticsHelper.IsPatched) SaveDiagnosticsHelper.NoteSaveResult(b); onDone?.Invoke(b); }));
+                                _inModLibSaveCall = true;
+                                try { g.data.SaveData(ActionHelper.TracedIl2Action<bool>(b => { if (!SaveDiagnosticsHelper.IsPatched) SaveDiagnosticsHelper.NoteSaveResult(b); onDone?.Invoke(b); })); }
+                                finally { _inModLibSaveCall = false; }
                             },
                             nowMs: () => SaveClock.ElapsedMilliseconds,
                             log: msg => DebugHelper.WriteLine(msg),

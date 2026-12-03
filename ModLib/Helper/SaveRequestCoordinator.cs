@@ -63,7 +63,7 @@ namespace ModLib.Helper
             _canStartFollowUp = canStartFollowUp ?? (() => true);
             _log = log;
             _timeoutMs = Math.Max(1, timeoutMs);
-            _lastSession = _session();
+            try { _lastSession = _session(); } catch { _lastSession = 0; }
         }
 
         /// <summary>
@@ -73,7 +73,8 @@ namespace ModLib.Helper
         /// </summary>
         private List<Action> SessionCheckUnlocked()
         {
-            var cur = _session();
+            long cur;
+            try { cur = _session(); } catch { return null; }   // unknown: nothing dropped
             if (cur == _lastSession) return null;
             Log($"SaveGame: another game loaded ({_lastSession} -> {cur}): queued save dropped, waiting callbacks failed");
             _lastSession = cur;
@@ -106,7 +107,26 @@ namespace ModLib.Helper
         /// <summary>A save of this coordinator is running or queued, or the game is saving.</summary>
         public bool IsBusy { get { lock (_gate) return BusyUnlocked(); } }
 
-        private bool BusyUnlocked() => _inflightId != 0 || _followUpRequested || _isNativeSaving();
+        private bool BusyUnlocked() => _inflightId != 0 || _followUpRequested || NativeSaving();
+
+        private bool _nativeSavingErrorLogged;
+
+        private bool CanStartFollowUp()
+        {
+            try { return _canStartFollowUp(); }
+            catch (Exception ex) { Log($"SaveGame: in a game unknown ({ex.Message}): follow-up waits"); return false; }
+        }
+
+        /// <summary>The game is saving; a query that throws counts as saving (no second save, the completions already taken are kept).</summary>
+        private bool NativeSaving()
+        {
+            try { return _isNativeSaving(); }
+            catch (Exception ex)
+            {
+                if (!_nativeSavingErrorLogged) { _nativeSavingErrorLogged = true; Log($"SaveGame: saving state of the game unknown ({ex.Message}): taken as saving"); }
+                return true;
+            }
+        }
 
         /// <summary>
         /// Saves now when nothing is saving; otherwise one follow-up save (shared by every call meanwhile) starts once the
@@ -123,7 +143,7 @@ namespace ModLib.Helper
                 {
                     _followUpRequested = true;
                     if (onComplete != null) _followUpCallbacks += onComplete;
-                    Log($"SaveGame: follow-up queued (running request {_inflightId}, game saving {_isNativeSaving()})");
+                    Log($"SaveGame: follow-up queued (running request {_inflightId}, game saving {NativeSaving()})");
                 }
                 else start = BeginUnlocked(onComplete);
             }
@@ -192,7 +212,7 @@ namespace ModLib.Helper
                     Log($"SaveGame: request {_inflightId} not completed after {_timeoutMs / 1000} s: failed");
                     done.Add(new KeyValuePair<Action<bool>, bool>(CompleteUnlocked(false), false));
                 }
-                if (_inflightId == 0 && _followUpRequested && !_isNativeSaving() && _canStartFollowUp())
+                if (_inflightId == 0 && _followUpRequested && !NativeSaving() && CanStartFollowUp())
                 {
                     var cbs = _followUpCallbacks;
                     _followUpCallbacks = null;

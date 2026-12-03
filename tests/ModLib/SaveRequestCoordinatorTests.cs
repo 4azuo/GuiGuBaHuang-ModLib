@@ -297,6 +297,30 @@ namespace UnitTests.ModLib
             Check.Eq(false, running, "the old callback ran once (false)");
         }
 
+        [TestMethod, Description("The saving state of the game throws: the completion taken is still delivered, no follow-up starts until it answers")]
+        public void NativeQueryThrows_CallbacksKept()
+        {
+            var f = new FakeGame();
+            var throwing = false;
+            var c = new SaveRequestCoordinator(() => { if (throwing) throw new InvalidOperationException("il2cpp"); return f.Saving; },
+                f.Start, () => f.Now, f.Log.Add, TIMEOUT, () => f.Session, () => f.InGame);
+            bool? a = null, b = null;
+            c.RequestSave(x => a = x);
+            c.RequestSave(x => b = x);
+            f.Finish(true);
+            throwing = true;
+            c.Tick();
+            Check.Eq(true, a, "callback of the completed save delivered");
+            Check.Eq(0, f.Pending.Count, "no follow-up while the state is unknown");
+            Check.True(f.Log.Exists(x => x.Contains("unknown")), "logged");
+            throwing = false;
+            c.Tick();
+            Check.Eq(1, f.Pending.Count, "follow-up once the game answers");
+            f.Finish(true);
+            c.Tick();
+            Check.Eq(true, b, "follow-up result");
+        }
+
         [TestMethod, Description("Same game: nothing dropped (the session only changes when a game is loaded)")]
         public void SameGame_NothingDropped()
         {

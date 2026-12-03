@@ -1,4 +1,4 @@
-# Result-aware SaveGame and save diagnostics (ModLib 2.3.13)
+# Result-aware SaveGame and save diagnostics (ModLib 2.3.14)
 
 ## Problem
 
@@ -21,6 +21,7 @@ log never says which data is broken.
 | `SaveDiagnosticsHelper.NativeSaveResults` / `LastNativeSaveSucceeded` / `IsPatched` | Saves of the game seen (each once), last result, patch applied. |
 | `SaveDiagnosticsHelper.MinProbeIntervalMs` | Minimum time between two probes asked by failed saves (default 5 min). |
 | `GameHelper.GameSession` | Increments each time a game is loaded (`ModMaster.OnLoadGameBefore`). |
+| `GameHelper.IsModLibSaveCall`, `ModMaster.SaveEventsHandled` / `SaveEventsSkipped` | The `g.data.SaveData` of a ModLib save is running; SaveData events run (OnSave) / skipped. |
 
 ## How it works
 
@@ -32,6 +33,12 @@ log never says which data is broken.
   always run in `Tick`.
 - A save whose completion never comes counts as failed after 180 s (`DEFAULT_TIMEOUT_MS`); its late completion is
   ignored. The follow-up still waits while `DataMgr.isSaveData` (a second native save while one writes hangs the game).
+- OnSave once per save: a save of ModLib raises the SaveData event itself (the mods save first: a month spread
+  over frames is finished, the caches written) and then calls `g.data.SaveData`, which raises SaveData again inside the
+  call: `ModMaster._OnSave` skips it (`GameHelper.IsModLibSaveCall`). A save of the game alone (the player, the game)
+  raises it once and runs OnSave once. Before 2.3.14 every save of ModLib ran OnSave twice.
+- The saving state of the game (`DataMgr.isSaveData`) or the game check throwing in `Tick` counts as "saving" / "not in a
+  game": the completions already taken are delivered, no follow-up starts until it answers.
 - One game at a time: a queued follow-up starts only in a game (`IsInGame`; on the title screen it waits). When another
   game is loaded (`GameSession` changed), the follow-up is dropped and the callbacks of the running save and the observers
   get false (they belong to the game left); a running native save is still awaited before the next one.
@@ -49,4 +56,6 @@ log never says which data is broken.
   thread, timeout, start error, observers, cancel, title screen / another game loaded).
 - In game (Taoist): TI-09 (a boxed Int32 put into `SchoolData.npcIn`: SaveGame false on the main thread, diagnostics,
   direct save seen once by the patch and its probe skipped, repaired), TI-10 (a save without callback, the saves of the
-  game itself during a month run, duration of a probe). Taoist PR #25 adds TX-12, TX-13.
+  game itself during a month run, duration of a probe), TI-11 (OnSave once per save for every path: ModLib save, direct
+  save, two at once, a save during a sliced month, the next month button of the map with and without the save of ModLib;
+  `UnitDynPropertyEnum.Set`). Taoist PR #25 adds TX-12, TX-13.

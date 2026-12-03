@@ -163,12 +163,15 @@ namespace ModLib.Enum
         }
 
         /// <summary>
-        /// Writes the base value of the DynInt.
+        /// Replaces the DynInt of a unit by <paramref name="newValue"/> (the field of WorldUnitDynData, through the write
+        /// barrier of the GC).
         /// </summary>
-        public unsafe void Set(WorldUnitDynData propData, DynInt newValue)
+        public void Set(WorldUnitDynData propData, DynInt newValue)
         {
-            var num = IL2CPP.Il2CppObjectBaseToPtrNotNull(propData);
-            IL2CPP.il2cpp_gc_wbarrier_set_field(num, *(System.IntPtr*)((long)num + PropOffset), IL2CPP.Il2CppObjectBaseToPtr(newValue));
+            var obj = IL2CPP.Il2CppObjectBaseToPtrNotNull(propData);
+            // the address of the field (the value written there), not the DynInt it points to (that wrote over its header)
+            var field = (System.IntPtr)((long)obj + PropOffset);
+            IL2CPP.il2cpp_gc_wbarrier_set_field(obj, field, IL2CPP.Il2CppObjectBaseToPtr(newValue));
         }
 
         /// <summary>
