@@ -158,7 +158,9 @@ Feedback: [GuiGuBaHuang-Taoist issues](https://github.com/4azuo/GuiGuBaHuang-Tao
 ## Credits
 
 - [arcaneink](https://github.com/arcaneink): fixed and tested the ultrawide / widescreen layout of the dialogs
-  ([#3](https://github.com/4azuo/GuiGuBaHuang-ModLib/pull/3)).
+  ([#3](https://github.com/4azuo/GuiGuBaHuang-ModLib/pull/3)); proposed the result-aware `SaveGame` (overlapping saves
+  merged, the result given back, [#5](https://github.com/4azuo/GuiGuBaHuang-ModLib/pull/5)): the base of the save fixes
+  and save diagnostics of 2.3.14.
 
 ## License
 
