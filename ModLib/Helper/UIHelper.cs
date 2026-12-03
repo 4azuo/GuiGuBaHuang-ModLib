@@ -106,24 +106,37 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// Checks if UI is currently open.
+        /// Checks if UI is currently open (see <see cref="IsExists"/>).
         /// </summary>
         /// <param name="g">UI manager</param>
         /// <param name="t">UI type</param>
         /// <returns>True if open</returns>
         public static bool HasUI(this UIMgr g, UIType.UITypeBase t)
         {
-            return (g.GetUI(t)?.gameObject?.active).Is(true) == 1;
+            return g.GetUI(t).IsExists();
         }
 
         /// <summary>
         /// Checks if UI exists and is active.
+        /// A UI destroyed by the game (closed, scene changed) keeps its C# wrapper: it is not null for <c>?.</c>,
+        /// but reading its gameObject throws an Il2Cpp NullReferenceException. Such a UI is not open.
         /// </summary>
         /// <param name="ui">UI instance</param>
         /// <returns>True if exists</returns>
         public static bool IsExists(this UIBase ui)
         {
-            return (ui?.gameObject?.active).Is(true) == 1;
+            if (ui == null)
+                return false;
+            try
+            {
+                // Unity's == also tells a destroyed object from a live one
+                var go = ui.gameObject;
+                return go != null && go.active;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
