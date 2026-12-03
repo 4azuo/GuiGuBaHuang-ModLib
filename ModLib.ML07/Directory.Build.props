@@ -22,7 +22,7 @@
   <ItemGroup>
     <Reference Include="$(GameAssemblies)Il2CppAssemblies\*.dll" Private="false" />
     <Reference Include="$(GameAssemblies)MelonLoader\MelonLoader.dll;$(GameAssemblies)MelonLoader\0Harmony.dll;$(GameAssemblies)MelonLoader\Il2CppInterop.Runtime.dll;$(GameAssemblies)MelonLoader\Il2CppInterop.Common.dll;$(GameAssemblies)MelonLoader\Il2CppInterop.HarmonySupport.dll;$(GameAssemblies)MelonLoader\Newtonsoft.Json.dll;$(GameAssemblies)MelonLoader\MonoMod.RuntimeDetour.dll;$(GameAssemblies)MelonLoader\MonoMod.Utils.dll;$(GameAssemblies)MelonLoader\Mono.Cecil.dll;$(GameAssemblies)MelonLoader\Iced.dll;$(GameAssemblies)MelonLoader\UnityEngine.Il2CppAssetBundleManager.dll;$(GameAssemblies)MelonLoader\UnityEngine.Il2CppImageConversionManager.dll" Private="false" />
-    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.ML07.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.ML07.cs;$(MSBuildThisFileDirectory)MelonBuildCheck.cs" />
   </ItemGroup>
   <Target Name="CheckGameAssemblies" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(GameAssemblies)Il2CppAssemblies\Assembly-CSharp.dll')"

@@ -1,7 +1,8 @@
 # Release of ModLib for direct download: runs only on a release tag ModLib-<ver>, made by
 # scripts/release/create-release-tag.ps1 (version read from the source code: 3385996759/ModProject/ModCode/ModMain/ModMain.cs;
 # VS Code task "Release: Tag ModLib" of a mod repository).
-#   ModLib-<ver>  -> ModLib-<ver>.zip
+#   ModLib-<ver>  -> ModLib-<ver>.zip (+ ModLib-<ver>-ml-<MelonLoader ver>.zip per "melonLoaderVersions" of
+#                    scripts/settings.json: the committed 3385996759/debug-ml-<ver>, made by build-ml-variant.ps1)
 # The zip is the folder 3385996759/debug/Mod_flQrxq (scripts/release/package-release.ps1). The CI cannot build (no game
 # DLLs): the DLLs of debug/ are the committed ones, ModConf/ModImg/SteamImg are copied by build-project.ps1 -ResourcesOnly.
 # Then a GitHub Release, and a new file version on Nexus Mods when the repository has the secret NEXUSMODS_API_KEY and
@@ -23,6 +24,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      modlib_ml: ${{ steps.pkg.outputs.modlib_ml }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,3 +62,33 @@ jobs:
           description: "ModLib ${{ steps.pkg.outputs.modlib_version }}: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
           archive_existing_version: "true"
           update_mod_version: "true"
+
+  # Zips for other MelonLoader versions (ModLib-<ver>-ml-<MelonLoader ver>.zip): each one is its own file of the Nexus
+  # page, uploaded when the variable NEXUS_MODLIB_ML_<version with _>_FILE_ID is set (scripts/setup/setup-nexus.ps1).
+  nexus-ml:
+    needs: release
+    if: needs.release.outputs.modlib_ml != '' && needs.release.outputs.modlib_ml != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ml: ${{ fromJSON(needs.release.outputs.modlib_ml) }}
+    steps:
+      - name: Zip of the release
+        if: vars[format('NEXUS_MODLIB_ML_{0}_FILE_ID', matrix.ml.key)] != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}" --pattern "${{ matrix.ml.zip }}" --dir dist
+
+      - name: Nexus Mods - ModLib (MelonLoader ${{ matrix.ml.melon }})
+        if: vars[format('NEXUS_MODLIB_ML_{0}_FILE_ID', matrix.ml.key)] != ''
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ vars[format('NEXUS_MODLIB_ML_{0}_FILE_ID', matrix.ml.key)] }}
+          filename: dist/${{ matrix.ml.zip }}
+          version: ${{ matrix.ml.version }}
+          display_name: ModLib ${{ matrix.ml.version }} (MelonLoader ${{ matrix.ml.melon }})
+          description: "ModLib ${{ matrix.ml.version }} for MelonLoader ${{ matrix.ml.melon }} (a game with MelonLoader 0.6+; install notes: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }})"
+          archive_existing_version: "true"
+          update_mod_version: "false"

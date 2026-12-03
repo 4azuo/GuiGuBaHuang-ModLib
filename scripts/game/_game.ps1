@@ -243,3 +243,24 @@ function Stop-Game {
         $null = $p.WaitForExit(5000)
     }
 }
+
+# Copies the game's guigubahuang_Data\globalgamemanagers with Unity's "Force Single Instance" off, so a copy of the game
+# (game slot: new-game-slot.ps1, MelonLoader sandbox: update-game-assemblies.ps1) runs next to the normal game.
+function Copy-GgmNoSingleInstance([string]$From, [string]$To) {
+    $bytes = [IO.File]::ReadAllBytes($From)
+    $marker = [Text.Encoding]::ASCII.GetBytes('public.app-category')
+    $at = -1
+    for ($i = 0; $i -le $bytes.Length - $marker.Length; $i++) {
+        $ok = $true
+        for ($j = 0; $j -lt $marker.Length; $j++) { if ($bytes[$i + $j] -ne $marker[$j]) { $ok = $false; break } }
+        if ($ok) { $at = $i; break }
+    }
+    if ($at -lt 8) { throw "PlayerSettings not recognized in $From (game updated?): the copy cannot run next to the game" }
+    # ... usePlayerLog, bakeCollisionMeshes, forceSingleInstance, useFlipModelSwapchain, resizableWindow,
+    # useMacAppStoreValidation, <int length of macAppStoreCategory>, "public.app-category..."
+    $flag = $at - 4 - 4
+    if ($bytes[$flag] -gt 1 -or $bytes[$flag - 2] -gt 1 -or $bytes[$flag + 1] -gt 1) { throw "Unexpected bytes around forceSingleInstance in $From" }
+    Write-Info "forceSingleInstance at byte $flag`: $($bytes[$flag]) -> 0"
+    $bytes[$flag] = 0
+    [IO.File]::WriteAllBytes($To, $bytes)
+}

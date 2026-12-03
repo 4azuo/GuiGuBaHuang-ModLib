@@ -217,6 +217,15 @@
             "problemMatcher": []
         },
         {
+            "label": "Setup: Add MelonLoader Version",
+            "detail": "ModLib for a new MelonLoader (0.6+): package (folder/zip, empty = download), game assemblies, build into 3385996759/debug-ml-<ver>, then add it to melonLoaderVersions (released from then on)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/setup/add-melonloader-version.ps1", "-MelonVersion", "${input:melonVersion}", "-PackagePath:${input:melonPackage}"],
+            "presentation": { "focus": true },
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "Setup: Nexus Mods (CI)",
             "detail": "Set the GitHub secret NEXUSMODS_API_KEY and variables NEXUS_MODLIB_FILE_ID / _URL used by the release CI of this repository (needs gh)",
             "type": "process",
@@ -227,6 +236,18 @@
         }
     ],
     "inputs": [
+        {
+            "id": "melonVersion",
+            "type": "promptString",
+            "description": "MelonLoader version (0.6+, e.g. 0.7.3: first lines of MelonLoader/Latest.log of that game)",
+            "default": "0.7.3"
+        },
+        {
+            "id": "melonPackage",
+            "type": "promptString",
+            "description": "MelonLoader package: folder or zip of MelonLoader.x64 (empty = download it from the GitHub release)",
+            "default": ""
+        },
         {
             "id": "folder",
             "type": "pickString",

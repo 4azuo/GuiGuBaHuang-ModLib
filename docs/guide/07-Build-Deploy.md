@@ -15,7 +15,9 @@ here. Every script works on a repository: `-RepoRoot`, else the git repository o
 | `build-project.ps1` | compiles the project (Release), copies `CodeArtifacts` and the DLLs to `debug/Mod_xxxxx/ModCode/dll/`, then ModConf/ModImg/SteamImg to `debug/Mod_xxxxx/`; `-ResourcesOnly`: only the copy (the CI); then sets the version of the mod editor's project (`ModProject/ModProject.cache` `"ver"` and the update note `"curUpdateDesc"`: `v<version>`) to the version of the source code (`versionFile` / `versionPattern` of `settings.json`, as the release tag; not with `-ResourcesOnly`) |
 | `rebuild-project.ps1` | clean + build |
 | `update-game-assemblies.ps1` | (run directly, no wrapper) the game assemblies of a MelonLoader version, the references to build for it: runs the generator of that MelonLoader (package `MelonLoader.x64.zip` of its GitHub release, or `-PackagePath`) in a sandbox copy of the game (`%LOCALAPPDATA%\ggbh-ml-<ver>`: game files copied, folders as junctions, the installed game untouched; portable .NET 6 when the machine has none), closes it when done and keeps `Il2CppAssemblies` (or `Managed`) + the MelonLoader DLLs in `<ModLib>/game-assemblies/ml-<ver>/` (git-ignored) with `manifest.json` (SHA256 of `GameAssembly.dll` and `global-metadata.dat`). Up to date (same version and hashes): nothing done; a game update: made again. Versions: `-MelonVersion`, else `"melonLoaderVersions"` of `<ModLib>/scripts/settings.json`; `-Check`: exit 1 when one is missing or out of date; `-Force`: make again |
-| `build-ml-variant.ps1` | (run directly, ModLib only for now) ModLib for another MelonLoader (0.6+: .NET 6, Il2CppInterop), default 0.7.3: `update-game-assemblies.ps1`, then `ModLib.ML07/MOD_flQrxq.ML07.csproj` (+ `ModLib.ML07.csproj`: the files listed in `ModLib/ModLib.csproj`, read at build time, + `ModLib.ML07/GlobalUsings.ML07.cs`; `-p:MelonVersion=<ver>`, `ML07` defined), then the mod folder `dist/ml-<ver>/Mod_flQrxq` (the resources of `debug/Mod_flQrxq`, `ModCode/dll` = `ModLib.dll` + `MOD_flQrxq.dll` of this build) and `dist/ModLib-<version>-ml-<ver>.zip`. The committed DLLs (0.5.4) are not touched. MelonLoader 0.6+ has no loader of the game's mods (the game's 0.5.4 has `Mods/GGBH_MOD.dll`) |
+| `build-ml-variant.ps1` | (run directly, ModLib only for now) ModLib for another MelonLoader (0.6+: .NET 6, Il2CppInterop), default 0.7.3: `update-game-assemblies.ps1`, then `ModLib.ML07/MOD_flQrxq.ML07.csproj` (+ `ModLib.ML07.csproj`: the files listed in `ModLib/ModLib.csproj`, read at build time, + `ModLib.ML07/GlobalUsings.ML07.cs`; `-p:MelonVersion=<ver>`, `ML07` defined), then the committed folder `3385996759/debug-ml-<ver>/`: `Mod_flQrxq/ModCode/dll/` (`ModLib.dll` + `MOD_flQrxq.dll` of this build), `Mods/GGBH_MOD_ML07.dll` and `build.json` (mod version, SHA-256 of the DLLs; no time: the SDK builds are deterministic, an unchanged build leaves nothing to commit). The release CI zips it (`package-release.ps1`); the DLLs of `debug/Mod_flQrxq` (0.5.4, the Workshop) are not touched. `GGBH_MOD_ML07.dll` is the loader of the game's code mods for MelonLoader 0.6+ (`ModLib.ML07/Loader/GgbhModLoader.cs`, the work of the game's `Mods/GGBH_MOD.dll` of 0.5.4: event `GameCMDMelonLoader`, `LoadDll` then `InitModMain` → `<namespace>.ModMain.Init()`; a library MelonLoader brings is taken from MelonLoader; a DLL built for 0.5.4 is skipped with a warning: `ModLib.ML07/MelonBuildCheck.cs`, also used by `AssemblyHelper.IsForThisMelonLoader`). Install by hand: the zip `ModLib-<version>-ml-<ver>.zip` of the release (or `package-release.ps1` locally): `Mods/GGBH_MOD_ML07.dll` into `<game>/Mods/`, `Mod_flQrxq` into `<game>/ModExportData/` |
+| `../setup/add-melonloader-version.ps1` | (task **Setup: Add MelonLoader Version**) a new MelonLoader version (0.6+) for ModLib: `-MelonVersion <ver>` and `-PackagePath <folder or zip of MelonLoader.x64>` (empty: downloaded from its GitHub release) → `update-game-assemblies.ps1` (`-Force` with a package), `build-ml-variant.ps1` (`-NoBuild` skips it), then `<ver>` added to `"melonLoaderVersions"` of `scripts/settings.json` (only when both succeeded; released from then on). Then commit `settings.json` + `3385996759/debug-ml-<ver>` and test it with `run-ml-variant.ps1 -MelonVersion <ver>` |
+| `../game/run-ml-variant.ps1` | test of that build without touching the installed game: `build-ml-variant.ps1`, `update-game-assemblies.ps1 -PrepareSandbox` (a copy of the game with that MelonLoader, Force Single Instance off: runs next to a running game), the loader in its `Mods/`, `SlotDataPath` (`ModLib.ML07/SlotDataPath.ML07.csproj`) in its `Plugins/` (own game data folder `guigubahuang-ml-<ver>`), the game started with `GGBH_ML07_DLL_OVERRIDE` = the built DLLs (used instead of the Workshop ones of the same name); waits for `InitModMain: MOD_flQrxq` + `-SettleSeconds`, closes the game, logs in `logs/ml-variant/<time>/`; exit 0 = ModLib loaded, no MelonLoader error, no ModLib error |
 
 **Sources shared by both builds**: the types of the game are in the namespace `Il2Cpp` with Il2CppInterop (TMPro in `Il2CppTMPro`, `EGameTypeData` in `Il2CppEGameTypeData`...), `GlobalUsings.ML07.cs` maps them. So never write a full name with `UnhollowerBaseLib.`, `UnhollowerRuntimeLib.`, `TMPro.`, `EGameTypeData.`, `EBattleTypeData.` nor `using static <game type>;`: a `using` at the top of the file and the short name. An extension method of ModLib with the name of one of the game (`GetName` of `WUnitHelper` and `Il2Cpp.BigFightExtensions`) is called as a static method (`WUnitHelper.GetName(unit)`).
 | `start-auto-build.ps1` | watches ModCode/ModConf/ModImg and rebuilds + deploys on change (Python + watchdog); errors in `scripts/auto-built-errors.log` |
@@ -106,12 +108,24 @@ Each repository releases its own projects (`<ModLib>/scripts/release/`):
 
 - `create-release-tag.ps1 [-Target <releaseName>] [-RepoRoot <repository>]` - creates the tag `<releaseName>-<version>`
   on HEAD (version read from the source code: `versionFile` / `versionPattern` of `<ProjectId>/scripts/settings.json`)
-  and pushes it, which starts the CI of the repository. Checks: tag not existing yet (local + origin), uncommitted
-  changes of the mod (asks), HEAD pushed (offers to push the branch); `-Yes` skips the questions, `-NoPush` only tags.
-- `package-release.ps1` - zips `<ProjectId>/debug/<modName>` into `dist/<releaseName>-<version>.zip` +
+  and pushes it, which starts the CI of the repository. Checks: tag not existing yet (local + origin); the sources
+  build (a build error = no tag; `-NoBuildCheck` skips it): `ModProject/ModCode/ModMain/ModMain.sln` of each project
+  for the game's MelonLoader 0.5.4 (Release, `-p:PostBuildEvent=`: compile only, `debug/` untouched) and, in
+  GuiGuBaHuang-ModLib, every version of `"melonLoaderVersions"` of `scripts/settings.json` with `build-ml-variant.ps1`
+  (game assemblies made again when the game or the version changed); the folders `<ProjectId>/debug-ml-<ver>` are of
+  the version of the source code (`build.json`) and committed (else no tag); uncommitted changes of the mod (asks),
+  HEAD pushed (offers to push the branch); `-Yes` skips the questions, `-NoPush` only tags. Adding a MelonLoader
+  version = adding it to `"melonLoaderVersions"`, then build, commit and tag as usual.
+- `package-release.ps1` - zips `<ProjectId>/debug/<modName>` into `dist/<releaseName>-<version>.zip` (+ `INSTALL.txt`
+  at the root of each zip, written by the script: Steam Workshop = subscribe, without the Workshop = copy into
+  `ModExportData`; for a `-ml-<ver>` zip the loader in `Mods/` too; the mod it needs, link to the release) +
   `release-notes.md` (downloads, install, `releaseRequires` of the project settings such as "needs ModLib 2.2.40 or newer" with a link to that release of the submodule, SHA-256). `create-release-tag.ps1` stops when that release does not exist yet: release ModLib first.
   `-Tag <tag>` (the CI) fails when the tag does not match the version of the source code; `-PrepareResources` (the
-  CI) first runs `build-project.ps1 -ResourcesOnly`.
+  CI) first runs `build-project.ps1 -ResourcesOnly`. For each version of `"melonLoaderVersions"` (ModLib) also
+  `dist/<releaseName>-<version>-ml-<ver>.zip`: the mod folder (resources of `debug/<modName>`, DLLs of
+  `<ProjectId>/debug-ml-<ver>`) + `Mods/GGBH_MOD_ML07.dll`, with its row and install notes in `release-notes.md`; it
+  fails when `debug-ml-<ver>` is missing, of another version or differs from its `build.json`. The Steam Workshop gets
+  only the build for 0.5.4; Nexus gets each zip whose file id is set (below).
 
 The CI (`.github/workflows/release.yml` of the repository) runs only when its tag is pushed: checkout (Git LFS, the
 submodule for the shared scripts) → `package-release.ps1 -Tag <tag> -PrepareResources` (the CI cannot build: the DLLs
@@ -121,7 +135,7 @@ archived).
 
 | Repository | Tag | Zip |
 |---|---|---|
-| GuiGuBaHuang-ModLib | `ModLib-<Version of 3385996759 ModMain.cs>` | `ModLib-<ver>.zip` |
+| GuiGuBaHuang-ModLib | `ModLib-<Version of 3385996759 ModMain.cs>` | `ModLib-<ver>.zip`, `ModLib-<ver>-ml-<MelonLoader ver>.zip` |
 | a mod repository | `<releaseName>-<version>` (e.g. `Taoist-<TAOIST_VERSION>`) | `<releaseName>-<ver>.zip` |
 
 A mod reuses the ModLib DLL of its submodule: release ModLib first (in its repository) when the mod needs a new
@@ -139,6 +153,7 @@ Nexus first:
 | `NEXUSMODS_API_KEY` | secret (in each repository) | API key of https://www.nexusmods.com/settings/api-keys |
 | `NEXUS_<RELEASENAME>_FILE_ID` | variable | File id (Files tab of the mod page → "Advanced", or Manage Files). Not set: no Nexus upload |
 | `NEXUS_<RELEASENAME>_URL` | variable | Mod page URL, linked in the release notes |
+| `NEXUS_<RELEASENAME>_ML_<ver with _>_FILE_ID` | variable | (ModLib) File id of the zip for MelonLoader `<ver>` (e.g. `NEXUS_MODLIB_ML_0_7_3_FILE_ID`): another file of the same page, made by hand once with `ModLib-<ver>-ml-<MelonLoader ver>.zip`; the job `nexus-ml` of `release.yml` adds each release to it. Asked by **Setup: Nexus Mods (CI)** for each version of `"melonLoaderVersions"`. Not set: that zip is only on the GitHub Release |
 
 ## VS Code tasks
 

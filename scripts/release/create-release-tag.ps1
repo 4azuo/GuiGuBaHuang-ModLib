@@ -10,6 +10,12 @@
   Repository: -RepoRoot, else the git repository of the current folder.
   The tag is put on HEAD. Checks before tagging:
     - the tag does not exist yet (local and origin): bump the version first;
+    - the sources build (unless -NoBuildCheck; a build error = no tag): the solution of each project for the game's
+      MelonLoader 0.5.4 (ModProject/ModCode/ModMain/ModMain.sln, Release, without its post-build copy: debug/ is not
+      changed), and each version of "melonLoaderVersions" (<repo>/scripts/settings.json, ModLib) with
+      build-ml-variant.ps1 (game assemblies made again when the game or the version changed);
+    - the builds for other MelonLoader versions (<ProjectId>/debug-ml-<version>, zipped by the CI) are of the version
+      of the source code and committed;
     - uncommitted changes of the mods (debug/, ModProject/): they would not be in the release;
     - HEAD pushed to origin (asks to push the branch);
     - the release it needs ("releaseRequires", e.g. ModLib, in a submodule) is tagged on its repository: the release
@@ -23,7 +29,8 @@ param(
     [string]$Target,
     [string]$RepoRoot,
     [switch]$Yes,
-    [switch]$NoPush
+    [switch]$NoPush,
+    [switch]$NoBuildCheck
 )
 
 # "Continue": with "Stop", Windows PowerShell 5.1 turns any stderr line of git into an error (exit codes are checked)
@@ -62,6 +69,50 @@ if (git -C $root tag --list $tag) {
 git -C $root ls-remote --exit-code --tags origin "refs/tags/$tag" *> $null
 if ($LASTEXITCODE -eq 0) {
     Write-Host "Tag $tag already exists on origin: bump the version in the source code first." -ForegroundColor Red
+    exit 1
+}
+
+# 1b. the sources build, for every MelonLoader version released
+if (-not $NoBuildCheck) {
+    # without the MSBuild hooks of the C# Dev Kit of VS Code (they fail on builds started from a terminal)
+    foreach ($v in 'CustomAfterMicrosoftCommonTargets', 'CustomAfterMicrosoftCommonCrossTargetingTargets', 'EnableProjectDataOnBuild') {
+        Remove-Item -Path "Env:$v" -ErrorAction SilentlyContinue
+    }
+    $failed = @()
+    foreach ($p in $release.Projects) {
+        $sln = Join-Path $root "$($p.Dir)/ModProject/ModCode/ModMain/ModMain.sln"
+        if (-not (Test-Path -LiteralPath $sln)) { Write-Host "No $sln : build check skipped" -ForegroundColor Yellow; continue }
+        Write-Host "Build check: $($p.Name) (MelonLoader 0.5.4)" -ForegroundColor Cyan
+        # PostBuildEvent empty: compile only, the committed DLLs of debug/ stay as they are
+        & dotnet build $sln --configuration Release "-p:PostBuildEvent=" -nologo -v:q -clp:ErrorsOnly
+        if ($LASTEXITCODE -ne 0) { $failed += "$($p.Name) (MelonLoader 0.5.4)" }
+        foreach ($mv in Get-MelonVariants $p) {
+            Write-Host "Build check: $($p.Name) (MelonLoader $($mv.MelonVersion))" -ForegroundColor Cyan
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "scripts/project/build-ml-variant.ps1") -MelonVersion $mv.MelonVersion
+            if ($LASTEXITCODE -ne 0) { $failed += "$($p.Name) (MelonLoader $($mv.MelonVersion))" }
+        }
+    }
+    if ($failed.Count -gt 0) {
+        Write-Host "Build failed: $($failed -join ', '). Not tagged." -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "Build check: OK" -ForegroundColor Green
+}
+
+# 1c. builds for other MelonLoader versions: of this version, committed (the CI zips what is committed)
+$variantErrors = @()
+foreach ($p in $release.Projects) {
+    foreach ($mv in Get-MelonVariants $p) {
+        $variantErrors += Test-MelonVariant $p $mv
+        $notCommitted = @(git -C $root status --porcelain --untracked-files=all -- $mv.Dir)
+        if ($notCommitted.Count -gt 0) { $variantErrors += "$($mv.Dir): not committed ($($notCommitted.Count) files): commit it first" }
+        elseif (-not (git -C $root ls-files -- "$($mv.Dir)/build.json")) { $variantErrors += "$($mv.Dir): not in git: commit it first" }
+        else { Write-Host "MelonLoader $($mv.MelonVersion): $($mv.Dir) ($($mv.Stamp.modVersion))" -ForegroundColor Green }
+    }
+}
+if ($variantErrors.Count -gt 0) {
+    $variantErrors | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+    Write-Host "Not tagged." -ForegroundColor Red
     exit 1
 }
 

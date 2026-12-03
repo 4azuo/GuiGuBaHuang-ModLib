@@ -11,6 +11,9 @@
   Shows what is set, then asks each value: Enter keeps it, "-" removes it.
   Before: create the mod page on Nexus Mods and upload a first file by hand (the CI only adds new versions to an
   existing file). File id: Files tab of the mod page -> "Advanced", or Manage Files.
+  Builds for other MelonLoader versions ("melonLoaderVersions", ModLib): one more file per version on the same page
+  (upload <mod>-<ver>-ml-<MelonLoader ver>.zip by hand once, e.g. made by package-release.ps1), its file id in
+  NEXUS_<MOD>_ML_<version with _>_FILE_ID (e.g. NEXUS_MODLIB_ML_0_7_3_FILE_ID).
   The API key (https://www.nexusmods.com/settings/api-keys) is checked with Nexus (users/validate) unless
   -SkipValidate, then given to gh through stdin (never on the command line).
 
@@ -31,6 +34,15 @@ $mods = @(foreach ($p in Get-RepoProjects $root) {
     $f = Join-Path $root "$p\scripts\settings.json"
     if (Test-Path $f) { $n = (Read-JsonFile $f).releaseName; if ($n) { $n } }
 })
+# builds for other MelonLoader versions ("melonLoaderVersions" of <repo>/scripts/settings.json, for its "modProject":
+# ModLib): each zip <mod>-<ver>-ml-<MelonLoader ver>.zip is its own file on the Nexus page
+$repoSettingsFile = Join-Path $root 'scripts\settings.json'
+$repoSettings = if (Test-Path $repoSettingsFile) { Read-JsonFile $repoSettingsFile } else { $null }
+$melonMod = $null
+if ($repoSettings -and $repoSettings.melonLoaderVersions -and $repoSettings.modProject) {
+    $f = Join-Path $root "$($repoSettings.modProject)\scripts\settings.json"
+    if (Test-Path $f) { $melonMod = (Read-JsonFile $f).releaseName }
+}
 if ($mods.Count -eq 0) { Write-Host "No project with a releaseName in $root" -ForegroundColor Red; exit 1 }
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -109,6 +121,12 @@ foreach ($mod in $mods) {
     Write-Host "$mod (Enter = keep, '-' = remove; no file id = no Nexus upload of $mod)" -ForegroundColor Cyan
     Set-RepoVariable "NEXUS_${u}_URL" "  Mod page URL" $isUrl
     Set-RepoVariable "NEXUS_${u}_FILE_ID" "  File id" $isId
+    if ($mod -eq $melonMod) {
+        foreach ($mv in @($repoSettings.melonLoaderVersions)) {
+            Write-Host "  MelonLoader $mv ($mod-<ver>-ml-$mv.zip: another file of the same page; no file id = not uploaded to Nexus)" -ForegroundColor Cyan
+            Set-RepoVariable "NEXUS_${u}_ML_$("$mv".Replace('.', '_'))_FILE_ID" "    File id" $isId
+        }
+    }
 }
 
 Write-Host ""

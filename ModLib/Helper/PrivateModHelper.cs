@@ -73,7 +73,7 @@ namespace ModLib.Helper
                 return loaded.GetType(name, false);
             foreach (var f in dlls ?? Enumerable.Empty<string>())
             {
-                if (File.Exists(f))
+                if (File.Exists(f) && AssemblyHelper.IsForThisMelonLoader(f))
                     return Assembly.LoadFrom(f).GetType(name, false);
             }
             return null;

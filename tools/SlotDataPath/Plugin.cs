@@ -28,16 +28,25 @@ namespace SlotDataPath
         /// <summary>The game's own data folder.</summary>
         public static string Original { get; private set; }
 
+#if ML07
+        // MelonLoader 0.6+ (ModLib.ML07/SlotDataPath.ML07.csproj)
+        public override void OnApplicationStarted()
+        {
+            var gameDir = MelonLoader.Utils.MelonEnvironment.GameRootDirectory;
+#else
         public override void OnApplicationStart()
         {
-            var m = Regex.Match(MelonUtils.GameDirectory ?? "", @"ggbh-slot(\d+)", RegexOptions.IgnoreCase);
+            var gameDir = MelonUtils.GameDirectory;
+#endif
+            // a game slot (ggbh-slotN) or the MelonLoader sandbox of update-game-assemblies.ps1 (ggbh-ml-<version>)
+            var m = Regex.Match(gameDir ?? "", @"ggbh-(slot\d+|ml-[\d.]+)", RegexOptions.IgnoreCase);
             if (!m.Success)
             {
                 MelonLogger.Msg("not a game slot: the game data folder is unchanged");
                 return;
             }
             Original = UnityEngine.Application.persistentDataPath.TrimEnd('/', '\\');
-            DataPath = Original + "-slot" + m.Groups[1].Value;
+            DataPath = Original + "-" + m.Groups[1].Value;
             Directory.CreateDirectory(DataPath);
             var h = new HarmonyLib.Harmony("SlotDataPath");
             var postfix = new HarmonyMethod(typeof(Plugin), nameof(PathPostfix));
@@ -45,7 +54,7 @@ namespace SlotDataPath
             h.Patch(AccessTools.Method(typeof(DataGloble), "CachePath"), postfix: postfix);
             foreach (var get in typeof(CacheMgr).GetMethods().Where(x => x.Name == "GetPath" && x.ReturnType == typeof(string)))
                 h.Patch(get, postfix: postfix);
-            MelonLogger.Msg($"game slot {m.Groups[1].Value}: game data folder {Original} -> {DataPath}");
+            MelonLogger.Msg($"{m.Groups[1].Value}: game data folder {Original} -> {DataPath}");
         }
 
         private static bool _cacheMoved;

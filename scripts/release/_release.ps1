@@ -86,3 +86,39 @@ function Get-TargetOfTag([string]$Tag) {
     }
     return $null
 }
+
+# Builds of a project for other MelonLoader versions (0.6+): "melonLoaderVersions" of <repo>/scripts/settings.json, for
+# the project "modProject" of that file, built by <repo>/scripts/project/build-ml-variant.ps1 (only ModLib has one) into
+# the committed folder <ProjectId>/debug-ml-<version> (build.json: modVersion, files with their SHA-256).
+# -> MelonVersion, Dir (relative), Path, Stamp (build.json read, $null when missing)
+function Get-MelonVariants($Project) {
+    $common = Join-Path $script:ReleaseRoot "scripts/settings.json"
+    if (-not (Test-Path -LiteralPath $common)) { return }
+    $s = Get-Content -LiteralPath $common -Raw | ConvertFrom-Json
+    if (-not $s.melonLoaderVersions -or $s.modProject -ne $Project.Dir) { return }
+    foreach ($v in @($s.melonLoaderVersions)) {
+        $dir = "$($Project.Dir)/debug-ml-$v"
+        $path = Join-Path $script:ReleaseRoot $dir
+        $stampFile = Join-Path $path "build.json"
+        [pscustomobject]@{
+            MelonVersion = "$v"; Dir = $dir; Path = $path
+            Stamp = $(if (Test-Path -LiteralPath $stampFile) { Get-Content -LiteralPath $stampFile -Raw | ConvertFrom-Json } else { $null })
+        }
+    }
+}
+
+# Problems of a build for another MelonLoader (Get-MelonVariants) against the version of the project: missing,
+# another version, a DLL changed since build.json. Empty = ready to release.
+function Test-MelonVariant($Project, $Variant) {
+    if (-not $Variant.Stamp) { return @("$($Variant.Dir)/build.json missing: run build-ml-variant.ps1 -MelonVersion $($Variant.MelonVersion)") }
+    $errors = @()
+    if ($Variant.Stamp.modVersion -ne $Project.Version) {
+        $errors += "$($Variant.Dir) is version $($Variant.Stamp.modVersion), the source code $($Project.Version): run build-ml-variant.ps1 -MelonVersion $($Variant.MelonVersion)"
+    }
+    foreach ($f in $Variant.Stamp.files.PSObject.Properties) {
+        $file = Join-Path $Variant.Path $f.Name
+        if (-not (Test-Path -LiteralPath $file)) { $errors += "$($Variant.Dir)/$($f.Name) missing"; continue }
+        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLower() -ne $f.Value) { $errors += "$($Variant.Dir)/$($f.Name) differs from build.json (Git LFS file not pulled?)" }
+    }
+    return $errors
+}

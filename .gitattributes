@@ -10,3 +10,6 @@ docs/GameAssets/**/*.png filter=lfs diff=lfs merge=lfs -text
 3385996759/CodeArtifacts/*.dll filter=lfs diff=lfs merge=lfs -text
 3385996759/debug/*/ModCode/dll/*.dll filter=lfs diff=lfs merge=lfs -text
 3385996759/**/ModCode/ModMain/dll/*.dll filter=lfs diff=lfs merge=lfs -text
+
+# Builds of ModLib for other MelonLoader versions (scripts/project/build-ml-variant.ps1), zipped by the release CI
+3385996759/debug-ml-*/**/*.dll filter=lfs diff=lfs merge=lfs -text

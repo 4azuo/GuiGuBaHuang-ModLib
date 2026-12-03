@@ -42,9 +42,27 @@ namespace ModLib.Helper
         public static Assembly GetModRootAssembly(string modId)
         {
             var assPath = GetModPathRootAssembly(modId);
-            if (!File.Exists(assPath))
+            if (!File.Exists(assPath) || !IsForThisMelonLoader(assPath))
                 return null;
             return Assembly.LoadFrom(assPath);
+        }
+
+        /// <summary>
+        /// A mod DLL can run with the MelonLoader of this build of ModLib. The build for MelonLoader 0.6+ (ML07, .NET 6,
+        /// Il2CppInterop) cannot run a DLL built for the game's MelonLoader 0.5.4 (it references UnhollowerBaseLib): such a
+        /// mod is skipped (logged) instead of failing in each of its types (ModLib.ML07/MelonBuildCheck.cs). The build for 0.5.4: always true.
+        /// </summary>
+        public static bool IsForThisMelonLoader(string dllPath)
+        {
+#if ML07
+            var old = MelonBuildCheck.BuiltForMelonLoader054(dllPath);
+            if (old != null)
+            {
+                DebugHelper.WriteLine($"Skipped {dllPath}: built for MelonLoader 0.5.4 ({old}), a build for MelonLoader 0.6+ is needed");
+                return false;
+            }
+#endif
+            return true;
         }
 
         /// <summary>
@@ -55,7 +73,7 @@ namespace ModLib.Helper
         public static Assembly GetModLibChildAssembly(string modId)
         {
             var assPath = GetModLibPathChildAssembly(modId);
-            if (!File.Exists(assPath))
+            if (!File.Exists(assPath) || !IsForThisMelonLoader(assPath))
                 return null;
             return Assembly.LoadFrom(assPath);
         }

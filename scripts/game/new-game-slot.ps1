@@ -59,24 +59,8 @@ Mirror-Folder (Join-Path $src 'guigubahuang_Data') (Join-Path $dst 'guigubahuang
 Mirror-Folder (Join-Path $src 'MelonLoader') (Join-Path $dst 'MelonLoader') -Skip @('Latest.log', 'Logs')
 New-Item -ItemType Directory -Path (Join-Path $dst 'MelonLoader\Logs') -Force | Out-Null
 
-# globalgamemanagers without "Force Single Instance"
-$ggm = Join-Path $src 'guigubahuang_Data\globalgamemanagers'
-$bytes = [IO.File]::ReadAllBytes($ggm)
-$marker = [Text.Encoding]::ASCII.GetBytes('public.app-category')
-$at = -1
-for ($i = 0; $i -le $bytes.Length - $marker.Length; $i++) {
-    $ok = $true
-    for ($j = 0; $j -lt $marker.Length; $j++) { if ($bytes[$i + $j] -ne $marker[$j]) { $ok = $false; break } }
-    if ($ok) { $at = $i; break }
-}
-if ($at -lt 8) { throw "PlayerSettings not recognized in $ggm (game updated?): the slot cannot run next to the game" }
-# ... usePlayerLog, bakeCollisionMeshes, forceSingleInstance, useFlipModelSwapchain, resizableWindow,
-# useMacAppStoreValidation, <int length of macAppStoreCategory>, "public.app-category..."
-$flag = $at - 4 - 4
-if ($bytes[$flag] -gt 1 -or $bytes[$flag - 2] -gt 1 -or $bytes[$flag + 1] -gt 1) { throw "Unexpected bytes around forceSingleInstance in $ggm" }
-Write-Info "forceSingleInstance at byte $flag`: $($bytes[$flag]) -> 0"
-$bytes[$flag] = 0
-[IO.File]::WriteAllBytes((Join-Path $dst 'guigubahuang_Data\globalgamemanagers'), $bytes)
+# globalgamemanagers without "Force Single Instance" (_game.ps1)
+Copy-GgmNoSingleInstance (Join-Path $src 'guigubahuang_Data\globalgamemanagers') (Join-Path $dst 'guigubahuang_Data\globalgamemanagers')
 # its own game data folder: the SlotDataPath plugin (tools/SlotDataPath), in a Plugins folder of the slot only
 $plugin = Join-Path $paths.ModLib 'tools\SlotDataPath\bin\SlotDataPath.dll'
 if (-not (Test-Path -LiteralPath $plugin)) {

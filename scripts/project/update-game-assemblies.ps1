@@ -36,6 +36,8 @@ param(
     [string]$GamePath,
     [switch]$Force,
     [switch]$Check,
+    # make the assemblies when needed, then the sandbox ready to run (the generated MelonLoader kept); prints its path last
+    [switch]$PrepareSandbox,
     [int]$TimeoutMinutes = 30,
     [string]$DotnetRuntimeVersion = '6.0.36'
 )
@@ -156,13 +158,32 @@ function Remove-Sandbox([string]$Dir) {
 # without the loader parts of the installed game; the MelonLoader package; a fresh MelonLoader\ for each run (the
 # generator downloads of the sandbox, Cpp2IL and the Unity dependencies, are kept).
 $LoaderItems = @('MelonLoader', 'Mods', 'Plugins', 'UserLibs', 'UserData', 'dotnet', 'version.dll', 'winhttp.dll', 'Player.log')
-function New-Sandbox([string]$Version, [string]$Package) {
+function New-Sandbox([string]$Version, [string]$Package, [switch]$KeepMelon) {
     $dir = Join-Path $env:LOCALAPPDATA "ggbh-ml-$Version"
     if ($dir -match '[^\x00-\x7F]') { throw "The sandbox path must be ASCII (MelonLoader): $dir" }
     if ($dir.Length -gt 100) { throw "The sandbox path is too long for the generator (MAX_PATH): $dir" }
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    # guigubahuang_Data: its own folder (sub folders as junctions, files linked or copied) with globalgamemanagers without
+    # "Force Single Instance": the sandbox runs next to a game already running. Made again each time (links only: a game
+    # update replaces the files of the game, a hard link would keep the old ones).
+    $data = Join-Path $dir 'guigubahuang_Data'
+    $have = Get-Item -LiteralPath $data -Force -ErrorAction SilentlyContinue
+    if ($have -and $have.LinkType -eq 'Junction') { [IO.Directory]::Delete($data) }
+    elseif ($have) { Remove-Sandbox $data }
+    $srcData = Join-Path $game 'guigubahuang_Data'
+    New-Item -ItemType Directory -Path $data -Force | Out-Null
+    foreach ($item in Get-ChildItem -LiteralPath $srcData -Force) {
+        $target = Join-Path $data $item.Name
+        if ($item.Name -eq 'globalgamemanagers') { continue }
+        if ($item.PSIsContainer) { New-Item -ItemType Junction -Path $target -Target $item.FullName | Out-Null }
+        else {
+            try { New-Item -ItemType HardLink -Path $target -Target $item.FullName -ErrorAction Stop | Out-Null }
+            catch { Copy-Item -LiteralPath $item.FullName -Destination $target }
+        }
+    }
+    Copy-GgmNoSingleInstance (Join-Path $srcData 'globalgamemanagers') (Join-Path $data 'globalgamemanagers')
     foreach ($item in Get-ChildItem -LiteralPath $game -Force) {
-        if ($LoaderItems -contains $item.Name) { continue }
+        if ($LoaderItems -contains $item.Name -or $item.Name -eq 'guigubahuang_Data') { continue }
         $target = Join-Path $dir $item.Name
         if ($item.PSIsContainer) {
             $have = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
@@ -179,15 +200,19 @@ function New-Sandbox([string]$Version, [string]$Package) {
     # the loader of the version
     Copy-Item -LiteralPath (Join-Path $Package 'version.dll') -Destination (Join-Path $dir 'version.dll') -Force
     $melon = Join-Path $dir 'MelonLoader'
+    # -KeepMelon (-PrepareSandbox): the MelonLoader\ of the last generation is kept when it has the assemblies
+    $fresh = -not ($KeepMelon -and (Get-AssemblyFolder $melon))
     $keep = Join-Path $dir 'generator-cache'
     $gen = Join-Path $melon 'Dependencies\Il2CppAssemblyGenerator'
-    if (Test-Path -LiteralPath $gen) {
+    if ($fresh -and (Test-Path -LiteralPath $gen)) {
         if (Test-Path -LiteralPath $keep) { Remove-Item -LiteralPath $keep -Recurse -Force }
         Move-Item -LiteralPath $gen -Destination $keep
     }
-    if (Test-Path -LiteralPath $melon) { Remove-Sandbox $melon }
-    Copy-Item -LiteralPath (Join-Path $Package 'MelonLoader') -Destination $melon -Recurse -Force
-    if (Test-Path -LiteralPath $keep) {
+    if ($fresh) {
+        if (Test-Path -LiteralPath $melon) { Remove-Sandbox $melon }
+        Copy-Item -LiteralPath (Join-Path $Package 'MelonLoader') -Destination $melon -Recurse -Force
+    }
+    if ($fresh -and (Test-Path -LiteralPath $keep)) {
         # the generator of the package first, then the downloads of the last run
         Copy-Item -Path (Join-Path $keep '*') -Destination $gen -Recurse -Force -ErrorAction SilentlyContinue
         Copy-Item -Path (Join-Path $Package 'MelonLoader\Dependencies\Il2CppAssemblyGenerator\*') -Destination $gen -Recurse -Force
@@ -199,7 +224,8 @@ function New-Sandbox([string]$Version, [string]$Package) {
         if (Test-DotnetRuntime 6) { Write-Info '.NET 6 runtime installed' }
         else {
             $rt = Get-PortableDotnet
-            New-Item -ItemType Junction -Path (Join-Path $melon 'Dependencies\dotnet') -Target $rt | Out-Null
+            $link = Join-Path $melon 'Dependencies\dotnet'
+            if (-not (Test-Path -LiteralPath $link)) { New-Item -ItemType Junction -Path $link -Target $rt | Out-Null }
             Write-Info "Portable .NET $DotnetRuntimeVersion`: $rt"
         }
     }
@@ -274,8 +300,6 @@ if ($Check) {
 
 foreach ($v in $stale) {
     Write-Title "MelonLoader $v"
-    $running = Get-Process -Name $script:GameProcessName -ErrorAction SilentlyContinue
-    if ($running) { throw "A game is running (pid $(($running | ForEach-Object Id) -join ', ')): close it first (one game at a time unless it is a game slot)" }
     $pkg = Get-Package $v
     $sandbox = New-Sandbox $v $pkg
     $text = Invoke-Generator $sandbox
@@ -308,4 +332,12 @@ foreach ($v in $stale) {
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'manifest.json') -Encoding UTF8
     $count = @(Get-ChildItem -LiteralPath (Join-Path $out (Split-Path $asm -Leaf)) -Filter *.dll).Count
     Write-Ok "ml-$v`: $count assemblies in $out"
+}
+
+if ($PrepareSandbox) {
+    $v = @($MelonVersion)[0]
+    $dir = New-Sandbox $v (Get-Package $v) -KeepMelon
+    if (-not (Get-AssemblyFolder (Join-Path $dir 'MelonLoader'))) { Write-Warn "The sandbox has no assemblies yet: MelonLoader makes them at its first start" }
+    Write-Ok "Sandbox of MelonLoader $v`: $dir"
+    Write-Output $dir
 }

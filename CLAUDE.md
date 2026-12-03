@@ -7,7 +7,7 @@ hold it as their `GuiGuBaHuang-ModLib` submodule.
 ## Layout
 
 - **ModLib/** - C# sources (`ModLib.csproj`): `Attribute/`, `Const/`, `Converter/`, `Enum/`, `AutoTest/` (the in-game autotest runner of the mods: `AutoTestRunner`, scenarios model, registry, effect galleries), `Example/`, `Helper/`, `Mod/` (`Mod/Base/`: `ModMaster`, `ModChild`, `ModEvent`), `Object/`, `lib/` (Newtonsoft.Json)
-- **3385996759/** - the ModLib Workshop project: `ModProject/ModCode/ModMain/` (ModMain of ModLib, builds `ModLib/ModLib.csproj`), `ModProject/ModConf/` (configs, `localText.json`: keys `libtxt<id>`, ids `999990000`+), `SampleConfs/` (templates of every game config type), `debug/Mod_flQrxq/` (build output; `ModCode/dll` committed: the mods build against it), `scripts/` (settings + wrappers)
+- **3385996759/** - the ModLib Workshop project: `ModProject/ModCode/ModMain/` (ModMain of ModLib, builds `ModLib/ModLib.csproj`), `ModProject/ModConf/` (configs, `localText.json`: keys `libtxt<id>`, ids `999990000`+), `SampleConfs/` (templates of every game config type), `debug/Mod_flQrxq/` (build output; `ModCode/dll` committed: the mods build against it), `debug-ml-<ver>/` (build for MelonLoader `<ver>`, committed: `build-ml-variant.ps1`, zipped by the release), `scripts/` (settings + wrappers)
 - **scripts/** - shared tools: `project/` (build / deploy), `game/` (game runs, autotest, game slots, promo, effect galleries), `release/`, `setup/`, `run-unittests.ps1`, repository scripts; `settings.json` of this repository
 - **tests/** - `UnitTests.props` (shared test setup), `Shared/`, `ModLib/` (tests of ModLib), `ModLibTests.csproj`
 - **test-viewer/**, **promo-viewer/**, **effect-viewer/**, **Translate/**, **tools/SlotDataPath/** - shared viewers and tools (the data stays in the mod repository)
@@ -31,7 +31,7 @@ Always build in Release. Run scripts with `powershell -NoProfile -ExecutionPolic
 - Build: `3385996759/scripts/build-project.ps1` (clean + build: `rebuild-project.ps1`, + deploy: `rebuild-and-deploy.ps1`); then commit the DLLs of `3385996759/debug/Mod_flQrxq/ModCode/dll` (the mods reference them)
 - Auto-build watcher failures: `3385996759/scripts/auto-built-errors.log` (`/fix-build-errors`)
 - Unit tests: `scripts/run-unittests.ps1` (`tests/ModLibTests.csproj`)
-- Release: `scripts/release/create-release-tag.ps1` (tag `ModLib-<version of 3385996759 ModMain.cs>`, CI `.github/workflows/release.yml`)
+- Release: `scripts/release/create-release-tag.ps1` (tag `ModLib-<version of 3385996759 ModMain.cs>`, CI `.github/workflows/release.yml`; it builds 0.5.4 and every `melonLoaderVersions` first and refuses to tag on an error or an uncommitted `debug-ml-<ver>`)
 - Setup / environment check: `scripts/setup/install.ps1`, `scripts/setup/04-verify-environment.ps1` (many "missing type/member" build errors after a game update = stale `MelonLoader\Managed`, not code bugs)
 - VS Code tasks: `.vscode/tasks.json`; setup of a machine: `INSTALLATION.md`
 

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The loader of the game's code mods for MelonLoader 0.6+ (Mods\GGBH_MOD_ML07.dll): what Mods\GGBH_MOD.dll does for
+       the game's MelonLoader 0.5.4 (Loader\GgbhModLoader.cs). -->
+  <PropertyGroup>
+    <AssemblyName>GGBH_MOD_ML07</AssemblyName>
+    <RootNamespace>GGBH_MOD_ML07</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Loader\GgbhModLoader.cs" />
+  </ItemGroup>
+</Project>

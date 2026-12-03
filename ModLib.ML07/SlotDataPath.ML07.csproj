@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- tools/SlotDataPath (own game data folder of a game slot / of the MelonLoader sandbox) for MelonLoader 0.6+. -->
+  <PropertyGroup>
+    <AssemblyName>SlotDataPath</AssemblyName>
+    <RootNamespace>SlotDataPath</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\tools\SlotDataPath\Plugin.cs" />
+  </ItemGroup>
+</Project>

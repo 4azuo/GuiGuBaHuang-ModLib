@@ -9,6 +9,12 @@
   SteamImg. Repository, projects, targets and tags: _release.ps1 (each repository releases its own projects).
   With -Tag (the CI) the target comes from the tag and the build stops when the tag does not match the version of the
   source code.
+  Builds for other MelonLoader versions ("melonLoaderVersions" of <repo>/scripts/settings.json, ModLib: _release.ps1
+  Get-MelonVariants): one more zip per version, <releaseName>-<version>-ml-<MelonLoader version>.zip = the mod folder
+  (resources of debug/<modName>, the DLLs of <ProjectId>/debug-ml-<version>/<modName>/ModCode/dll) + Mods/ (the loader
+  of the game's code mods for that MelonLoader). It stops when such a build is missing, of another version or changed
+  since its build.json (built and committed before the tag: build-ml-variant.ps1, checked by create-release-tag.ps1).
+  The Steam Workshop gets only the build for the game's MelonLoader 0.5.4.
 
 .EXAMPLE
   pwsh ./scripts/release/package-release.ps1 -Tag ModLib-2.2.36 -PrepareResources -GitHubOutput      (GuiGuBaHuang-ModLib)
@@ -43,22 +49,87 @@ if (-not [System.IO.Path]::IsPathRooted($OutDir)) { $OutDir = Join-Path $root $O
 if (Test-Path $OutDir) { Remove-Item $OutDir -Recurse -Force }
 New-Item -ItemType Directory -Path $OutDir | Out-Null
 
-# Zip of a folder: entries "<folder name>/..." with '/' (ZipFile.CreateFromDirectory of Windows PowerShell 5.1 writes '\')
-function New-FolderZip([string]$Folder, [string]$Zip) {
-    $base = (Get-Item $Folder).FullName.TrimEnd('\', '/')
-    $parent = Split-Path $base -Parent
+# Zip of folders: entries "<folder name>/..." with '/' (ZipFile.CreateFromDirectory of Windows PowerShell 5.1 writes '\'),
+# + files at the root of the zip ($RootFiles: entry name -> lines of text)
+function New-FolderZip([string[]]$Folders, [string]$Zip, [hashtable]$RootFiles = @{}) {
     $archive = [System.IO.Compression.ZipFile]::Open($Zip, "Create")
     try {
-        # GetFiles returns paths starting with the exact folder string given (no 8.3 / long name mismatch)
-        [System.IO.Directory]::GetFiles($base, "*", [System.IO.SearchOption]::AllDirectories) | Sort-Object | ForEach-Object {
-            $entry = $_.Substring($parent.Length + 1).Replace('\', '/')
-            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_, $entry, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        foreach ($name in $RootFiles.Keys) {
+            $w = New-Object System.IO.StreamWriter($archive.CreateEntry($name, [System.IO.Compression.CompressionLevel]::Optimal).Open(), (New-Object System.Text.UTF8Encoding $false))
+            try { $w.Write(($RootFiles[$name] -join "`r`n") + "`r`n") } finally { $w.Dispose() }
+        }
+        foreach ($folder in $Folders) {
+            $base = (Get-Item $folder).FullName.TrimEnd('\', '/')
+            $parent = Split-Path $base -Parent
+            # GetFiles returns paths starting with the exact folder string given (no 8.3 / long name mismatch)
+            [System.IO.Directory]::GetFiles($base, "*", [System.IO.SearchOption]::AllDirectories) | Sort-Object | ForEach-Object {
+                $entry = $_.Substring($parent.Length + 1).Replace('\', '/')
+                [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_, $entry, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            }
         }
     } finally { $archive.Dispose() }
 }
 
+# INSTALL.txt at the root of each zip (next to the mod folder): how to install that zip. $Melon: the MelonLoader version
+# of a build for another MelonLoader (zip with Mods/GGBH_MOD_ML07.dll), $null for the build of the game's MelonLoader 0.5.4.
+$repoUrl = "$(git -C $root remote get-url origin 2>$null)".Trim() -replace '\.git$', '' -replace '^git@github\.com:', 'https://github.com/'
+function Get-InstallText($Project, [string]$Melon, [string[]]$OtherMelons) {
+    $p = $Project
+    $workshop = "https://steamcommunity.com/sharedfiles/filedetails/?id=$($p.ProjectId)"
+    $ns = $p.ModName -replace '^Mod_', 'MOD_'
+    $t = @("$($p.Name) $($p.Version)$(if ($Melon) { " for MelonLoader $Melon" }) - installation", "")
+    if ($Melon) {
+        $t += @(
+            "This zip is for a game with MelonLoader 0.6 or newer (MelonLoader $Melon): the game folder has",
+            "MelonLoader\net6 and MelonLoader\Il2CppAssemblies, and the first lines of MelonLoader\Latest.log show the version.",
+            "The Steam game ships MelonLoader 0.5.4 (MelonLoader\Managed, Mods\GGBH_MOD.dll): it does not need this zip,",
+            "subscribe on the Steam Workshop instead: $workshop",
+            "",
+            "Install",
+            "  1. Close the game.",
+            "  2. Copy Mods\GGBH_MOD_ML07.dll of this zip into the Mods folder of the game (the folder of guigubahuang.exe).",
+            "     It loads the code mods of the game for this MelonLoader (the game's Mods\GGBH_MOD.dll is for 0.5.4 only).",
+            "     Replace an older copy; keep only one.",
+            "  3. Copy the folder $($p.ModName) of this zip into the ModExportData folder of the game (create it if missing).",
+            "  4. Start the game: MelonLoader\Latest.log shows ""GGBH_MOD_ML07"" and ""InitModMain: $ns"".",
+            "",
+            "Update: close the game, delete the old $($p.ModName) folder, then steps 2 and 3 with the new zip.",
+            "Uninstall: delete ModExportData\$($p.ModName) (and Mods\GGBH_MOD_ML07.dll when no other mod needs it).",
+            "",
+            "Other mods built for MelonLoader 0.5.4 cannot run with this MelonLoader: they are skipped (a warning in",
+            "MelonLoader\Latest.log) until they have a build for it."
+        )
+    } else {
+        $t += "For the game with its own MelonLoader 0.5.4 (the Steam game)."
+        if ($OtherMelons) { $t += "A game with MelonLoader 0.6 or newer: use $($p.Name)-$($p.Version)-ml-<MelonLoader version>.zip instead ($($OtherMelons -join ', '))." }
+        $t += @(
+            "",
+            "Steam Workshop (recommended)",
+            "  Subscribe: $workshop",
+            "  Steam downloads and updates the mod: nothing to copy, this zip is not needed.",
+            "",
+            "Without the Steam Workshop",
+            "  1. Close the game.",
+            "  2. Copy the folder $($p.ModName) of this zip into the ModExportData folder of the game (the folder of",
+            "     guigubahuang.exe; create ModExportData if missing).",
+            "  3. If you are also subscribed on the Workshop, unsubscribe: a mod must be loaded only once.",
+            "",
+            "Update: close the game, delete the old $($p.ModName) folder, then copy the new one.",
+            "Uninstall: delete ModExportData\$($p.ModName)."
+        )
+    }
+    if ($p.Requires) {
+        $r = Get-RequiredRelease $p.Requires
+        $need = if ($r) { "$($p.Requires) $($r.Version) or newer, at the top of the mod list (Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=$($r.ProjectId))" } else { $p.Requires }
+        $t += @("", "Requires: $need$(if ($Melon) { "; without the Workshop: its zip for MelonLoader $Melon" }).")
+    }
+    if ($repoUrl) { $t += @("", "Release notes and other downloads: $repoUrl/releases/tag/$($p.Name)-$($p.Version)") }
+    return , $t
+}
+
 $packages = @()
 foreach ($p in $release.Projects) {
+    $melons = @(Get-MelonVariants $p | ForEach-Object MelonVersion)
     Write-Host "[$($p.ProjectId)] $($p.Name) $($p.Version)" -ForegroundColor Cyan
     if ($PrepareResources) {
         & (Join-Path $root "$($p.Dir)/scripts/build-project.ps1") -ResourcesOnly
@@ -69,29 +140,62 @@ foreach ($p in $release.Projects) {
         if (-not (Test-Path (Join-Path $modDir $need))) { throw "$need missing in $modDir (run the build task first)" }
     }
     $zip = Join-Path $OutDir "$($p.Name)-$($p.Version).zip"
-    New-FolderZip $modDir $zip
+    New-FolderZip $modDir $zip @{ "INSTALL.txt" = (Get-InstallText $p $null $melons) }
     $item = Get-Item $zip
-    $packages += [pscustomobject]@{ Project = $p; Zip = $item.Name; Sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); Size = $item.Length }
+    $packages += [pscustomobject]@{ Project = $p; Melon = $null; Zip = $item.Name; Sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); Size = $item.Length }
     Write-Host ("  -> {0} ({1:N1} MB)" -f $item.Name, ($item.Length / 1MB)) -ForegroundColor Green
+
+    # builds for other MelonLoader versions: resources of debug/<mod> + the committed DLLs of debug-ml-<version>
+    foreach ($mv in Get-MelonVariants $p) {
+        $errors = @(Test-MelonVariant $p $mv)
+        if ($errors.Count -gt 0) { throw "MelonLoader $($mv.MelonVersion): $($errors -join '; ')" }
+        $stage = Join-Path $OutDir "ml-$($mv.MelonVersion)"
+        $stageMod = Join-Path $stage $p.ModName
+        New-Item -ItemType Directory -Path $stageMod -Force | Out-Null
+        Get-ChildItem -LiteralPath $modDir -Force | Where-Object { $_.Name -ne "ModCode" } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $stageMod -Recurse -Force }
+        Copy-Item -LiteralPath (Join-Path $mv.Path "$($p.ModName)/ModCode") -Destination $stageMod -Recurse -Force
+        Copy-Item -LiteralPath (Join-Path $mv.Path "Mods") -Destination $stage -Recurse -Force
+        $zip = Join-Path $OutDir "$($p.Name)-$($p.Version)-ml-$($mv.MelonVersion).zip"
+        New-FolderZip @($stageMod, (Join-Path $stage "Mods")) $zip @{ "INSTALL.txt" = (Get-InstallText $p $mv.MelonVersion $null) }
+        Remove-Item -LiteralPath $stage -Recurse -Force
+        $item = Get-Item $zip
+        $packages += [pscustomobject]@{ Project = $p; Melon = $mv.MelonVersion; Zip = $item.Name; Sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); Size = $item.Length }
+        Write-Host ("  -> {0} ({1:N1} MB, MelonLoader {2})" -f $item.Name, ($item.Length / 1MB), $mv.MelonVersion) -ForegroundColor Green
+    }
 }
 
 # Release notes (Nexus links from the env vars NEXUS_<NAME>_URL: repository variables in the CI)
-$lines = @("## Downloads", "", "| Mod | Version | File | Steam Workshop | Nexus Mods |", "|---|---|---|---|---|")
+$lines = @("## Downloads", "", "| Mod | Version | MelonLoader | File | Steam Workshop | Nexus Mods |", "|---|---|---|---|---|---|")
 foreach ($k in $packages) {
+    if ($k.Melon) {
+        $lines += "| $($k.Project.Name) | $($k.Project.Version) | $($k.Melon) | ``$($k.Zip)`` | - | - |"
+        continue
+    }
     $nexus = [Environment]::GetEnvironmentVariable("NEXUS_$($k.Project.Name.ToUpper())_URL")
     $nexusCell = if ($nexus) { "[Nexus Mods]($nexus)" } else { "-" }
-    $lines += "| $($k.Project.Name) | $($k.Project.Version) | ``$($k.Zip)`` | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=$($k.Project.ProjectId)) | $nexusCell |"
+    $lines += "| $($k.Project.Name) | $($k.Project.Version) | 0.5.4 (the game's) | ``$($k.Zip)`` | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=$($k.Project.ProjectId)) | $nexusCell |"
 }
 $lines += @(
     "",
     "## Install",
     "",
     "- **Steam** (recommended): subscribe on the Workshop, updates are automatic.",
-    "- **Manual**: close the game, extract the zip and copy its ``Mod_xxx`` folder into the ``ModExportData`` folder of the game (the folder of ``guigubahuang.exe``). If you are also subscribed on the Workshop, unsubscribe: a mod must be loaded only once. Update: delete the old folder first.",
-    "",
-    "### SHA-256",
+    "- **Manual** (steps in ``INSTALL.txt`` of the zip): close the game, extract the zip and copy its ``Mod_xxx`` folder into the ``ModExportData`` folder of the game (the folder of ``guigubahuang.exe``). If you are also subscribed on the Workshop, unsubscribe: a mod must be loaded only once. Update: delete the old folder first.",
     ""
 )
+$melonVersions = @($packages | Where-Object Melon | ForEach-Object Melon | Sort-Object -Unique)
+if ($melonVersions.Count -gt 0) {
+    $lines += @(
+        "### Another MelonLoader ($($melonVersions -join ', '))",
+        "",
+        "The game ships MelonLoader 0.5.4 (``MelonLoader\Managed`` in the game folder, ``Mods\GGBH_MOD.dll``): use the zip without ``-ml-``. A game with MelonLoader 0.6 or newer (``MelonLoader\net6``, ``MelonLoader\Il2CppAssemblies``) cannot run it: use the zip ``-ml-<version>`` of its MelonLoader version (the version is in the first lines of ``MelonLoader\Latest.log``).",
+        "",
+        "- close the game, copy ``Mods\GGBH_MOD_ML07.dll`` of the zip into the ``Mods`` folder of the game (the loader of the code mods for this MelonLoader), and the ``Mod_xxx`` folder into ``ModExportData``; unsubscribe from the Workshop version (a mod must be loaded only once);",
+        "- other mods built for MelonLoader 0.5.4 are skipped (a warning in ``MelonLoader\Latest.log``) until they have a build for this MelonLoader.",
+        ""
+    )
+}
+$lines += @("### SHA-256", "")
 $lines += $packages | ForEach-Object { "- ``$($_.Zip)``: ``$($_.Sha256)``" }
 # "releaseRequires" of the project settings, e.g. "ModLib": the mods it needs
 # with the release of that version (the build shipped in the submodule) and its Workshop page
@@ -103,16 +207,22 @@ $requires = @($packages | Where-Object { $_.Project.Requires } | ForEach-Object 
         "- $($_.Project.Name) needs $name or newer ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=$($r.ProjectId))), at the top of the mod list."
     }
 })
-if ($requires.Count -gt 0) { $at = [array]::IndexOf($lines, "### SHA-256"); $lines = $lines[0..($at - 2)] + $requires + $lines[($at - 1)..($lines.Count - 1)] }
+if ($requires.Count -gt 0) { $at = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -like "### *" })[0]; $lines = $lines[0..($at - 2)] + $requires + $lines[($at - 1)..($lines.Count - 1)] }
 $lines | Set-Content (Join-Path $OutDir "release-notes.md") -Encoding UTF8
 
 Write-Host "Tag: $($release.Tag)  ($($release.Title))" -ForegroundColor Cyan
 if ($GitHubOutput -and $env:GITHUB_OUTPUT) {
     $out = @("tag=$($release.Tag)", "title=$($release.Title)")
-    foreach ($k in $packages) {
+    foreach ($k in $packages | Where-Object { -not $_.Melon }) {
         $n = $k.Project.Name.ToLower()
         $out += "${n}_version=$($k.Project.Version)"
         $out += "${n}_zip=$($k.Zip)"
+        # zips for other MelonLoader versions (release.yml: one Nexus upload each, variable
+        # NEXUS_<NAME>_ML_<version with _>_FILE_ID); "[]" when none
+        $ml = @($packages | Where-Object { $_.Melon -and $_.Project.Name -eq $k.Project.Name } | ForEach-Object {
+            [ordered]@{ melon = $_.Melon; key = $_.Melon.Replace('.', '_'); zip = $_.Zip; version = $_.Project.Version }
+        })
+        $out += "${n}_ml=$(if ($ml.Count -gt 0) { ConvertTo-Json -InputObject $ml -Compress } else { '[]' })"
     }
     $out | Add-Content $env:GITHUB_OUTPUT -Encoding UTF8
 }
