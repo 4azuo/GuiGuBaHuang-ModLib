@@ -8,8 +8,8 @@
     1. The game assemblies of the version: update-game-assemblies.ps1 (nothing done when up to date).
     2. ModLib.ML07\MOD_flQrxq.ML07.csproj (+ ModLib.ML07.csproj), GGBH_MOD_ML07.csproj, SlotDataPath.ML07.csproj: the
        same sources as the build for the game's MelonLoader 0.5.4, compiled for net6.0 against game-assemblies\ml-<version>
-       (ModLib.ML07\Directory.Build.props). The SDK builds are deterministic: the same sources and game give the same
-       DLLs (nothing to commit).
+       (ModLib.ML07\Directory.Build.props). The SDK builds are deterministic (Source Link off: no commit id in them):
+       the same sources and game give the same DLLs, whatever the commit (nothing to commit).
     3. <modProject>\debug-ml-<version>\ (modProject of scripts\settings.json, mod folder = modName of its settings):
        only the DLLs of this build (MelonLoader 0.7 brings Harmony, MonoMod, Mono.Cecil, Newtonsoft.Json itself). The CI
        cannot build (no game files): it zips these committed DLLs with the resources of debug\<mod>

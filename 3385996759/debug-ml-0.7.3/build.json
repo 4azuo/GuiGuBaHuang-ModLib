@@ -3,8 +3,8 @@
     "melonLoaderVersion":  "0.7.3",
     "modFolder":  "Mod_flQrxq",
     "files":  {
-                  "Mod_flQrxq/ModCode/dll/MOD_flQrxq.dll":  "aa05a34a3b4cacb201a00e0681b70f5e6e7f513aecc6a05bca6f6f60808b9dbb",
-                  "Mod_flQrxq/ModCode/dll/ModLib.dll":  "4633086568ac31d2858aea14ac4cdd66c617601aa76754d636db9e9924d3f67a",
-                  "Mods/GGBH_MOD_ML07.dll":  "03519d85b613c58d1e72c8b3cf85dae4ae1def06e4dafba895f8411be172a61b"
+                  "Mod_flQrxq/ModCode/dll/MOD_flQrxq.dll":  "20acb437eda0a951997c277d2b2260941abd1db6ed33f34166d2b922491a1f6a",
+                  "Mod_flQrxq/ModCode/dll/ModLib.dll":  "f443fd54218d5e593bf5488777810f0174704b53258fb87f2e9bfa61cd288d49",
+                  "Mods/GGBH_MOD_ML07.dll":  "83dfba4dd668be9824ff3cab9445bdfff3e44a82aa99d2cfaab01fbf81d8c838"
               }
 }
