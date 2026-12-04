@@ -2,7 +2,7 @@ namespace ModLib.Helper
 {
     /// <summary>
     /// Hashes of a string that never change between runs or machines (string.GetHashCode may): seeds of generated maps,
-    /// groups of units, rolls kept with no saved data (2.3.17, gathered from Taoist). A caller keeps the hash it used
+    /// groups of units, rolls kept with no saved data (2.4.0, gathered from Taoist). A caller keeps the hash it used
     /// before: a different one would move what the saves already have (map seeds, spots).
     /// </summary>
     public static class StableHashHelper

@@ -149,7 +149,7 @@ namespace ModLib.Helper
         public static bool IsLoadingScreenOrMask() => IsLoadingScreen() || IsMaskScreen();
 
         /// <summary>
-        /// The world map is up and quiet (2.3.17): in a game, no battle, the map shown, no loading / mask screen, no drama
+        /// The world map is up and quiet (2.4.0): in a game, no battle, the map shown, no loading / mask screen, no drama
         /// open or about to open (DramaHelper). A drama of a mod opened then is seen (one opened under the loading window
         /// of a battle's end was lost: Taoist's coma, autotest TB-10). <paramref name="busy"/>: what else the mod waits for.
         /// </summary>

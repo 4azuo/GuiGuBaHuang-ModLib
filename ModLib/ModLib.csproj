@@ -77,6 +77,7 @@
     <Compile Include="Helper\ActionHelper_TracedWrapper.cs" />
     <Compile Include="Helper\TextIconHelper.cs" />
     <Compile Include="Helper\TextWrapHelper.cs" />
+    <Compile Include="Helper\BattlePowerHelper.cs" />
     <Compile Include="Helper\TitleScreenKit.cs" />
     <Compile Include="Helper\BalanceStatsClient.cs" />
     <Compile Include="Helper\DialogKit.cs" />

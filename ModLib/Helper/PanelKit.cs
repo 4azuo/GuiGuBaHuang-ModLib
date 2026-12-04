@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// Drawing kit of the information windows (UICustom1 = UITextInfoLong; 2.3.17, from Taoist's InfoPanel): the colors,
+    /// Drawing kit of the information windows (UICustom1 = UITextInfoLong; 2.4.0, from Taoist's InfoPanel): the colors,
     /// the shortcuts of UIPanelHelper, a row of buttons, a "?" button, a window of the mod (its ModWindows), and a ready
     /// window of ranks (a header card with the value, the rank and the bar to the next one, then a table of the ranks: the
     /// reached ones in black, the current one highlighted, the next ones in grey). Its DialogKit remembers the text of a

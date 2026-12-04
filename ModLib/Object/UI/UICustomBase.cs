@@ -84,7 +84,7 @@ namespace ModLib.Object
 
         /// <summary>
         /// Adds a colored rectangle centered on (x, y) (an image without sprite) that does not catch the clicks: the
-        /// background of a panel, a stripe, a frame (an edge rectangle under a slightly smaller one). 2.3.17.
+        /// background of a panel, a stripe, a frame (an edge rectangle under a slightly smaller one). 2.4.0.
         /// </summary>
         public UIItemImage AddRect(float x, float y, float w, float h, Color color)
         {
@@ -95,7 +95,7 @@ namespace ModLib.Object
             return img;
         }
 
-        /// <summary>Adds a straight line from (x1, y1) to (x2, y2): a thin rectangle turned to its angle. 2.3.17.</summary>
+        /// <summary>Adds a straight line from (x1, y1) to (x2, y2): a thin rectangle turned to its angle. 2.4.0.</summary>
         public UIItemImage AddLine(float x1, float y1, float x2, float y2, float thickness, Color color)
         {
             var dx = x2 - x1;

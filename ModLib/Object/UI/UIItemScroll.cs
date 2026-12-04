@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace ModLib.Object
 {
     /// <summary>
-    /// A scrolling area (2.3.17): a frame (an image of the sample, its color the background) that clips its content
+    /// A scrolling area (2.4.0): a frame (an image of the sample, its color the background) that clips its content
     /// (RectMask2D) and scrolls it up and down (ScrollRect: the mouse wheel over it, a drag, the thumb at its right edge).
     /// Items made by the UI (AddButton, AddText...) are put in it with Attach / AttachRow: their position is then relative
     /// to the top of the content (x from the middle of the frame, y down from the top). ContentHeight sets how far it scrolls

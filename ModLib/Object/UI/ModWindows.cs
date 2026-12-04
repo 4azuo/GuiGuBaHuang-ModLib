@@ -4,7 +4,7 @@ using System;
 namespace ModLib.Object
 {
     /// <summary>
-    /// The windows of one mod (2.3.17, from Taoist): UICustom1 (the game's UITextInfoLong) and UICustom2 (UITextInfo), the
+    /// The windows of one mod (2.4.0, from Taoist): UICustom1 (the game's UITextInfoLong) and UICustom2 (UITextInfo), the
     /// game keeping one of each. A window of this mod open in that UI is replaced at once (a refresh, the next page...); a
     /// window of another mod or of the game in it (a notice, the error reports consent of ModLib) is never written over:
     /// this one waits until it is closed (UICustom1.WhenFree / UICustom2.WhenFree). Each mod keeps its own instance

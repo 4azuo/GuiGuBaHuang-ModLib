@@ -58,7 +58,8 @@ namespace ModLib.Helper
         {
             var info = roleEfx.value.Split('_');
             info[index] = value.ToString();
-            roleEfx.value = string.Join("_", info);
+            // with the GC write barrier (Il2CppWriteHelper): a plain set of a string field can leave a collected string
+            Il2CppWriteHelper.SetField(roleEfx, "value", string.Join("_", info));
         }
     }
 }

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// Lines of a text for the windows of the mods (2.3.17, gathered from Taoist): WrapChars by characters (a rich text tag
+    /// Lines of a text for the windows of the mods (2.4.0, gathered from Taoist): WrapChars by characters (a rich text tag
     /// never cut), WrapWidth by width (a CJK character counts 2), WrapPixels by UI units at a font size. Languages without
     /// spaces (Chinese, Japanese, Thai) are cut between characters.
     /// </summary>

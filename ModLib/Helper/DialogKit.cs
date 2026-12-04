@@ -8,7 +8,7 @@ using UnityEngine;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// Message windows of a mod (2.3.17, from Taoist's InfoDialog). A short text keeps the game's message box; a long text
+    /// Message windows of a mod (2.4.0, from Taoist's InfoDialog). A short text keeps the game's message box; a long text
     /// (or one of several lines) opens a text window (UITextInfo, UICustom2): the lines wrapped by words, the buttons under
     /// them. Same calls as g.ui.MsgBox. An instance a mod (its ModWindows: its own windows are replaced, another mod's
     /// waited for).

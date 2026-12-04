@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// A window of facts (UICustom1; 2.3.17, from Taoist's InfoSheet): a subtitle, a picture on the left, the facts as
+    /// A window of facts (UICustom1; 2.4.0, from Taoist's InfoSheet): a subtitle, a picture on the left, the facts as
     /// "label  value" rows (labels in one column, values in another, left aligned), a note in small grey lines, the buttons
     /// in a row under them. Its DialogKit's LastText / LastUIType tell the tests what it shows. An instance a mod.
     /// </summary>

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// The title screen of a mod (2.3.17, the part Taoist, Dao of Creation and Myriad Races each wrote): its version button
+    /// The title screen of a mod (2.4.0, the part Taoist, Dao of Creation and Myriad Races each wrote): its version button
     /// in the row of the mods (TitleModHelper; a click opens its cache folder), the label set again when the title screen
     /// comes back, the warning when ModLib is older than the mod needs (and the mod's own requirements: another mod, an
     /// API version), the description of its Steam Workshop page (once per game start, or at every title screen). An

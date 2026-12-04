@@ -49,7 +49,7 @@ namespace ModLib.Helper
 
         /// <summary>A colored rectangle by its top left corner (no click).</summary>
         /// <summary>A game picture (atlas, name: SpriteHelper.GameSprite) fitted into a box centered at (x, y), its ratio
-        /// kept, not catching the clicks; null when the sprite is not found. 2.3.17, from Taoist.</summary>
+        /// kept, not catching the clicks; null when the sprite is not found. 2.4.0, from Taoist.</summary>
         public static UIItemImage Picture(UICustomBase ui, string[] sprite, float x, float y, float w, float h)
         {
             var s = sprite == null || sprite.Length < 2 ? null : SpriteHelper.GameSprite(sprite[0], sprite[1]);

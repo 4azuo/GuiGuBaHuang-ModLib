@@ -37,7 +37,7 @@ Reusable utility functions in `Helper/` folder.
 - **GodArtifactHelper** - Artifact management
 - **EconomyHelper** - Economy and trading
 
-**Gathered from the mods (2.3.17):** code each mod (Taoist, Dao of Creation, Myriad Races) wrote for itself, now shared.
+**Gathered from the mods (2.4.0):** code each mod (Taoist, Dao of Creation, Myriad Races) wrote for itself, now shared.
 - **TextWrapHelper** - Lines of a text: `WrapChars(text, max)` (characters, a rich text tag never cut, languages without spaces cut between characters), `WrapWidth(text, max)` (a CJK character counts 2), `WrapPixels(text, width, fontSize)` (UI units), `Untagged(text)`
 - **StableHashHelper** - Hashes that never change between runs (seeds, groups, rolls with no saved data): `Fnv1a(s)` / `Fnv1aU(s)`, `Poly(s, seed)`, `Roll(s, seed)` (0..100). A caller keeps the hash it used before (map seeds of the saves)
 - **MemberIndex** - Reverse index "key -> list of unit ids" (a council, a team) checked against the lists, built again each month (`KeyOf(source, member, month)`, `Forget`)
@@ -49,6 +49,7 @@ Reusable utility functions in `Helper/` folder.
 - **SpriteHelper** (added) - `GameSprite(atlas, name)` (the game's loader, then `SpriteAtlas/<atlas>`); **UIPanelHelper** `Picture(ui, {atlas, name}, x, y, w, h)` (fitted, ratio kept)
 - **UICustomExtHelper** - `ui.AddToolTipButton(...)` ("?" showing a text), `ui.AddPropIcon(x, y, propId, px)` (the game's icon of an item)
 - **ModWindows**, **DialogKit**, **SheetKit**, **PanelKit**, **TitleScreenKit**, **BalanceStatsClient** - an instance a mod: see [04-UI-Framework](../04-UI-Framework.md#windows-of-a-mod-2317) and below
+- **BattlePowerHelper** - a rough battle power to compare units / teams without a battle (Taoist's weights): `Of(wunit)` (ATK x 3 + DEF x 10 + max HP + max MP x 3 + max SP x 5 + equipped artifacts 2^grade x 10000 + 2^level x 2000, then every contributor), `Of(units)` (average), `OfMonster(gameLvl, areaId)`, `RegisterContributor(source, wunit => extra)` (what a mod adds that the game does not see: refines, forged arts...; exceptions count 0), `WinChance(a, b, k = 2)`
 - **BalanceStatsClient** - `new BalanceStatsClient(() => modId, "Name")`: `Init(version, enabled)`, `Add(group, key, value)`, `Count`, never throws; `Realm(grade)`, `Percent(part, whole)`
 - **TitleScreenKit** - the title screen of a mod: `new TitleScreenKit(modId, () => "Name 1.0", requiredModLib, workshopUrl) { WarningTitle, ModLibTooOld, IntroTitle, IntroEveryTime, IntroWithWarnings, NoIntro }`; `OnLogin((failed, text)...)` from `OnOpenUIEnd(Login)` (version button, the first warning: ModLib too old, then the mod's requirements; the Workshop description), `Tick()` from `OnTimeUpdate1000ms`, `CompareVersion(req, cur)`, `StripGameText`, `RefreshLabel`
 

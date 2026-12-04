@@ -3,7 +3,7 @@ using ModLib.Object;
 namespace ModLib.Helper
 {
 /// <summary>
-/// Shortcuts of the custom windows (2.3.17, from Taoist's UILocalHelper): a "?" button showing a tooltip text, the
+/// Shortcuts of the custom windows (2.4.0, from Taoist's UILocalHelper): a "?" button showing a tooltip text, the
 /// game's icon of an item.
 /// </summary>
 public static class UICustomExtHelper

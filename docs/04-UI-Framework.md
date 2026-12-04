@@ -48,7 +48,7 @@ ui.IsAutoUpdate = true;   // refreshed every 100 ms by ModUIEvent
 
 `g.ui.OpenUISafe<T>(UIType.X)`, `g.ui.HasUI(UIType.X)`, `ui.IsExists()`, `g.ui.MsgBox(title, text, MsgBoxButtonEnum.YesNo, onYes)`, `UIHelper.UpdateAllUI()`. Existing game components can be cloned with `Copy()` / replaced with `Replace()` (see `CompHelper`).
 
-## Scrolling area (2.3.17)
+## Scrolling area (2.4.0)
 
 `ui.AddScroll(x, y, w, h, backColor)` returns a `UIItemScroll`: a frame (an image of the sample, its color the
 background) that clips its content (`RectMask2D`) and scrolls it up and down (`ScrollRect`: the mouse wheel over it, a
@@ -69,7 +69,7 @@ list.ScrollToTop();
   that strip of the frame free on the right).
 * Used by Taoist's destiny picker (every destiny in one list, no pages).
 
-## Windows of a mod (2.3.17)
+## Windows of a mod (2.4.0)
 
 * `ModWindows` (an instance a mod, e.g. a static field): `Open1(fill)` / `Open2(fill)` open a `UICustom1` / `UICustom2`;
   a window of this mod open there is replaced at once, the window of another mod or of the game is waited for

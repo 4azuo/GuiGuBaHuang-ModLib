@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace UnitTests.ModLib
 {
-    /// <summary>The helpers gathered from the mods in 2.3.17 (pure parts: no game object).</summary>
+    /// <summary>The helpers gathered from the mods in 2.4.0 (pure parts: no game object).</summary>
     [TestClass]
     public class SharedHelpersTests
     {
@@ -79,7 +79,7 @@ namespace UnitTests.ModLib
             Check.Eq(2, idx.Builds, "built again the next month");
         }
 
-        [TestMethod, Description("GrowTurnHelper (in ModLib since 2.3.17): Period 1 without the mod's PeriodOf, the mod's value when set; groups in range")]
+        [TestMethod, Description("GrowTurnHelper (in ModLib since 2.4.0): Period 1 without the mod's PeriodOf, the mod's value when set; groups in range")]
         public void GrowTurn_Period()
         {
             var prev = GrowTurnHelper.PeriodOf;
@@ -99,11 +99,23 @@ namespace UnitTests.ModLib
         [TestMethod, Description("TitleScreenKit.CompareVersion: current >= required by numeric parts")]
         public void CompareVersion()
         {
-            Check.True(TitleScreenKit.CompareVersion("2.3.17", "2.3.17"), "equal", null);
-            Check.True(TitleScreenKit.CompareVersion("2.3.9", "2.3.17"), "17 > 9 (numbers, not text)", null);
-            Check.True(!TitleScreenKit.CompareVersion("2.3.17", "2.3.16"), "older", null);
+            Check.True(TitleScreenKit.CompareVersion("2.4.0", "2.4.0"), "equal", null);
+            Check.True(TitleScreenKit.CompareVersion("2.3.9", "2.4.0"), "17 > 9 (numbers, not text)", null);
+            Check.True(!TitleScreenKit.CompareVersion("2.4.0", "2.3.16"), "older", null);
             Check.True(TitleScreenKit.CompareVersion("2.3", "2.4.0"), "a newer minor", null);
             Check.True(!TitleScreenKit.CompareVersion("3.0.0", "2.9.9"), "an older major", null);
+        }
+
+        [TestMethod, Description("BattlePowerHelper: Taoist's weights (stats, artifacts, monsters), WinChance a^k / (a^k + b^k)")]
+        public void BattlePower()
+        {
+            Check.Eq(10d * 3 + 5 * 10 + 100 + 20 * 3 + 4 * 5, BattlePowerHelper.Stats(10, 5, 100, 20, 4), 0.0001, "ATK x3 + DEF x10 + HP + MP x3 + SP x5");
+            Check.Eq(System.Math.Pow(2, 3) * 10000 + System.Math.Pow(2, 2) * 2000, BattlePowerHelper.Artifact(3, 2), 0.0001, "artifact grade 3 level 2");
+            Check.Eq(System.Math.Pow(3, 2) * 10000 + System.Math.Pow(3, 1) * 3000, BattlePowerHelper.OfMonster(1, 2), 0.0001, "monster of area 2, game level 1");
+            Check.Eq(0.5, BattlePowerHelper.WinChance(100, 100), 0.0001, "equal: 50 %");
+            Check.Eq(0.8, BattlePowerHelper.WinChance(200, 100), 0.0001, "twice the power: 4 / 5");
+            Check.Eq(0.5, BattlePowerHelper.WinChance(0, 0), 0.0001, "both 0: 50 %");
+            Check.Eq(1d, BattlePowerHelper.WinChance(10, 0), 0.0001, "against nothing");
         }
 
         [TestMethod, Description("BalanceStatsClient keys: Realm r<grade> (at least r0), Percent (0 for a whole not positive)")]

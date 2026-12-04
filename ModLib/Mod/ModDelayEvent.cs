@@ -115,7 +115,7 @@ namespace ModLib.Mod
         /// </summary>
         /// <summary>
         /// Runs an action once the world map is quiet (GameHelper.IsMapIdle, and not <paramref name="busy"/>), checked every
-        /// pollMsec (first after delayMsec). 2.3.17.
+        /// pollMsec (first after delayMsec). 2.4.0.
         /// </summary>
         public void WhenMapIdle(ModEvent ev, Action action, Func<bool> busy = null, int delayMsec = 500, int pollMsec = 1000)
         {

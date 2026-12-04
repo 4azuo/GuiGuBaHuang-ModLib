@@ -1,7 +1,7 @@
 using System;
 
 /// <summary>
-/// NPC growth turns (2.3.17, gathered from Taoist; P months per turn: PeriodOf, a mod sets it, e.g. Taoist from its S&amp;M GrowUpSpeed): the NPCs are split in P groups by their unit id, and each month
+/// NPC growth turns (2.4.0, gathered from Taoist; P months per turn: PeriodOf, a mod sets it, e.g. Taoist from its S&amp;M GrowUpSpeed): the NPCs are split in P groups by their unit id, and each month
 /// only one group grows. An NPC grows once every P months, and the monthly load of the NPC handlers is spread over
 /// the P months instead of falling on one month. The player is not split (ModMaster.Ticks, the same month as before).
 /// - Turns: growth steps in the running dispatch (0 or 1 in normal play; more over a time skip) -> amounts of growth.

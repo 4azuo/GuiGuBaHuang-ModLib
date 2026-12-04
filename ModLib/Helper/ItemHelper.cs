@@ -378,7 +378,7 @@ namespace ModLib.Helper
 
         private static readonly System.Collections.Generic.Dictionary<int, int> _gradeCache = new System.Collections.Generic.Dictionary<int, int>();
 
-        /// <summary>Grade (realm) of an item config, from its props info (cached; 1 when unknown). 2.3.17, from Taoist.</summary>
+        /// <summary>Grade (realm) of an item config, from its props info (cached; 1 when unknown). 2.4.0, from Taoist.</summary>
         public static int Grade(this ConfItemPropsItem conf)
         {
             if (conf == null) return 1;

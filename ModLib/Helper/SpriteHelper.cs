@@ -91,7 +91,7 @@ namespace ModLib.Helper
         }
 
         /// <summary>A sprite of the game's atlases (null when not found): the game's own loader first (it knows the atlases
-        /// its atlas manager loaded, e.g. TownCommon), then SpriteAtlas/&lt;atlas&gt; of the resources. 2.3.17, from Taoist.</summary>
+        /// its atlas manager loaded, e.g. TownCommon), then SpriteAtlas/&lt;atlas&gt; of the resources. 2.4.0, from Taoist.</summary>
         public static Sprite GameSprite(string atlas, string name)
         {
             try

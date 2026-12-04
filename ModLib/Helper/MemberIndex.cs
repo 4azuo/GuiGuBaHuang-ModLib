@@ -9,7 +9,7 @@ namespace ModLib.Helper
     /// The answer is checked against the lists (a hit still in its list is used; else the lists are scanned as before and
     /// the index fixed), so a unit removed or moved anywhere never gives a wrong answer; built again each month. A unit
     /// added to a list is forgotten (Forget): its next lookup scans the lists in their order, so a unit held by two lists
-    /// still gets the first one, as the scan. No game type: unit tests. (2.3.17, gathered from Taoist.)
+    /// still gets the first one, as the scan. No game type: unit tests. (2.4.0, gathered from Taoist.)
     /// </summary>
     public sealed class MemberIndex
     {

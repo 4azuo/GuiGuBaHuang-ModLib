@@ -3,7 +3,7 @@ using System;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// The balance numbers of one mod (2.3.17, the part Taoist's TaoistStats and Dao of Creation's DocStats each wrote):
+    /// The balance numbers of one mod (2.4.0, the part Taoist's TaoistStats and Dao of Creation's DocStats each wrote):
     /// BalanceStatsHelper (balance-stats.json in the global cache folder of the mod, only on the player's computer, never
     /// sent) behind calls that never throw (an error is logged once, with the mod's name). An instance a mod; its domain
     /// records (hits, potions...) stay in the mod.
