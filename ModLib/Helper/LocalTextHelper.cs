@@ -38,6 +38,17 @@ namespace ModLib.Helper
         /// <summary>The text of a localText key filled with its format items ({0}, {1}...: no hardcoded text in the code).</summary>
         public static string LSF(string key, params object[] args) => string.Format(GameTool.LS(key), args);
 
+        /// <summary>Drama of a dialogue config with a random variant of its text (unit portraits left / right). 2.3.17, from Taoist.</summary>
+        public static void OpenDrama(int dramaId, string textKey, WorldUnitBase left, WorldUnitBase right)
+        {
+            DramaTool.OpenDrama(dramaId, new DramaData
+            {
+                dialogueText = { [dramaId] = RandomLS(textKey) },
+                unitLeft = left,
+                unitRight = right,
+            });
+        }
+
         /// <summary>Text of the key or of one of its variants (key_1, key_2...), chosen at random.</summary>
         public static string RandomLS(string key)
         {

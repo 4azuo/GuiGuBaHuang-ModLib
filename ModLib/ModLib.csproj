@@ -76,6 +76,18 @@
     <Compile Include="Enum\UnitDynPropertyEnum.cs" />
     <Compile Include="Helper\ActionHelper_TracedWrapper.cs" />
     <Compile Include="Helper\TextIconHelper.cs" />
+    <Compile Include="Helper\TextWrapHelper.cs" />
+    <Compile Include="Helper\TitleScreenKit.cs" />
+    <Compile Include="Helper\BalanceStatsClient.cs" />
+    <Compile Include="Helper\DialogKit.cs" />
+    <Compile Include="Helper\SheetKit.cs" />
+    <Compile Include="Helper\PanelKit.cs" />
+    <Compile Include="Helper\UICustomExtHelper.cs" />
+    <Compile Include="Object\UI\ModWindows.cs" />
+    <Compile Include="Helper\StableHashHelper.cs" />
+    <Compile Include="Helper\MemberIndex.cs" />
+    <Compile Include="Helper\FileDialogHelper.cs" />
+    <Compile Include="Helper\GrowTurnHelper.cs" />
     <Compile Include="Helper\UIPanelHelper.cs" />
     <Compile Include="Helper\PortraitHelper.cs" />
     <Compile Include="Helper\BattleSceneHelper.cs" />
@@ -188,6 +200,7 @@
     <Compile Include="Object\UI\UIItemInput.cs" />
     <Compile Include="Object\UI\UIInputFocusGuard.cs" />
     <Compile Include="Object\UI\UIItemImage.cs" />
+    <Compile Include="Object\UI\UIItemScroll.cs" />
     <Compile Include="Object\UI\UIItemToggle.cs" />
     <Compile Include="Object\UI\UIItemSlider.cs" />
     <Compile Include="Object\UI\UIItemComposite.cs" />

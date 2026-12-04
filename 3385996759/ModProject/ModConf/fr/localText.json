@@ -338,5 +338,75 @@
 		"id": "999990067",
 		"key": "libtxt999990067",
 		"en|ch|tc|kr": "Le framework derrière les mods : événements, fenêtres, configurations, traductions, fonds d'écran, tests automatiques... gratuit pour tous les auteurs de mods. Votre soutien le garde à jour à chaque mise à jour du jeu."
+	},
+	{
+		"id": "999990068",
+		"key": "libtxt999990068",
+		"en|ch|tc|kr": "Oui"
+	},
+	{
+		"id": "999990069",
+		"key": "libtxt999990069",
+		"en|ch|tc|kr": "Non"
+	},
+	{
+		"id": "999990070",
+		"key": "libtxt999990070",
+		"en|ch|tc|kr": "OK"
+	},
+	{
+		"id": "999990071",
+		"key": "libtxt999990071",
+		"en|ch|tc|kr": "pas encore de rang"
+	},
+	{
+		"id": "999990072",
+		"key": "libtxt999990072",
+		"en|ch|tc|kr": "rang {0} : {1}"
+	},
+	{
+		"id": "999990073",
+		"key": "libtxt999990073",
+		"en|ch|tc|kr": "Retour"
+	},
+	{
+		"id": "999990074",
+		"key": "libtxt999990074",
+		"en|ch|tc|kr": "Effet"
+	},
+	{
+		"id": "999990075",
+		"key": "libtxt999990075",
+		"en|ch|tc|kr": "Requiert"
+	},
+	{
+		"id": "999990076",
+		"key": "libtxt999990076",
+		"en|ch|tc|kr": "Suivant : {0} à {1} ({2}%)"
+	},
+	{
+		"id": "999990077",
+		"key": "libtxt999990077",
+		"en|ch|tc|kr": "Rang"
+	},
+	{
+		"id": "999990078",
+		"key": "libtxt999990078",
+		"en|ch|tc|kr": "Rangs"
+	},
+	{
+		"id": "999990079",
+		"key": "libtxt999990079",
+		"en|ch|tc|kr": "Titre"
+	},
+	{
+		"id": "999990080",
+		"key": "libtxt999990080",
+		"en|ch|tc|kr": "Rang maximal atteint"
+	},
+	{
+		"id": "999990081",
+		"key": "libtxt999990081",
+		"en|ch|tc|kr": "{0} a besoin de ModLib {2} ou plus récent ({1} est installé). Mets ModLib à jour (Steam Workshop)."
 	}
 ]

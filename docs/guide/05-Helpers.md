@@ -37,6 +37,21 @@ Reusable utility functions in `Helper/` folder.
 - **GodArtifactHelper** - Artifact management
 - **EconomyHelper** - Economy and trading
 
+**Gathered from the mods (2.3.17):** code each mod (Taoist, Dao of Creation, Myriad Races) wrote for itself, now shared.
+- **TextWrapHelper** - Lines of a text: `WrapChars(text, max)` (characters, a rich text tag never cut, languages without spaces cut between characters), `WrapWidth(text, max)` (a CJK character counts 2), `WrapPixels(text, width, fontSize)` (UI units), `Untagged(text)`
+- **StableHashHelper** - Hashes that never change between runs (seeds, groups, rolls with no saved data): `Fnv1a(s)` / `Fnv1aU(s)`, `Poly(s, seed)`, `Roll(s, seed)` (0..100). A caller keeps the hash it used before (map seeds of the saves)
+- **MemberIndex** - Reverse index "key -> list of unit ids" (a council, a team) checked against the lists, built again each month (`KeyOf(source, member, month)`, `Forget`)
+- **GrowTurnHelper** - NPC growth turns: the NPCs split in `Period` groups (`PeriodOf`: set by the mod, e.g. Taoist's S&M GrowUpSpeed), one group a month; `Turns(wunit)`, `Months(turns)`, `WithTurns(n, action)` (tests)
+- **FileDialogHelper** - Open / save file dialogs of Windows (Windows Forms; the ML07 build calls the Win32 dialogs)
+- **ItemHelper** (added) - `conf.Grade()` (cached), `prop.GetItemValue()` (grade x 10 + 1.7 ^ level), `wunit.CheckItemCouldBeRobbed(prop)`
+- **LocalTextHelper** (added) - `OpenDrama(dramaId, textKey, left, right)` (a random variant of the text)
+- **GameHelper** (added) - `IsMapIdle(busy)` (the world map up and quiet: no battle, loading / mask screen or drama; a drama opened under the loading window of a battle's end was lost), `IsLoadingScreenOrMask()`; `ModDelayEvent.Instance.WhenMapIdle(owner, action, busy)` runs an action once it is
+- **SpriteHelper** (added) - `GameSprite(atlas, name)` (the game's loader, then `SpriteAtlas/<atlas>`); **UIPanelHelper** `Picture(ui, {atlas, name}, x, y, w, h)` (fitted, ratio kept)
+- **UICustomExtHelper** - `ui.AddToolTipButton(...)` ("?" showing a text), `ui.AddPropIcon(x, y, propId, px)` (the game's icon of an item)
+- **ModWindows**, **DialogKit**, **SheetKit**, **PanelKit**, **TitleScreenKit**, **BalanceStatsClient** - an instance a mod: see [04-UI-Framework](../04-UI-Framework.md#windows-of-a-mod-2317) and below
+- **BalanceStatsClient** - `new BalanceStatsClient(() => modId, "Name")`: `Init(version, enabled)`, `Add(group, key, value)`, `Count`, never throws; `Realm(grade)`, `Percent(part, whole)`
+- **TitleScreenKit** - the title screen of a mod: `new TitleScreenKit(modId, () => "Name 1.0", requiredModLib, workshopUrl) { WarningTitle, ModLibTooOld, IntroTitle, IntroEveryTime, IntroWithWarnings, NoIntro }`; `OnLogin((failed, text)...)` from `OnOpenUIEnd(Login)` (version button, the first warning: ModLib too old, then the mod's requirements; the Workshop description), `Tick()` from `OnTimeUpdate1000ms`, `CompareVersion(req, cur)`, `StripGameText`, `RefreshLabel`
+
 **UI & Localization:**
 - **UIHelper** - UI operations and dialogs
 - **UIClickHelper** - Drive the game's UIs like a player: `ClickButton(labels)` (any open UI but the title / map), `ClickIn(ui, labels)`, `ClickOption(label)`, `FindButton(ui, labelStart)`, `ScreenTexts()`, `FindTexts(ui, text)`, `CloseAll(types)`, `OpenFresh<T>(type, init)`, `CONFIRM_LABELS`

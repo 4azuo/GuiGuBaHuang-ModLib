@@ -338,5 +338,75 @@
 		"id": "999990067",
 		"key": "libtxt999990067",
 		"en|ch|tc|kr": "Bộ khung đứng sau các mod: sự kiện, cửa sổ, cấu hình, bản dịch, hình nền, kiểm thử tự động... miễn phí cho mọi tác giả mod. Sự ủng hộ của bạn giúp nó theo kịp mỗi lần game cập nhật."
+	},
+	{
+		"id": "999990068",
+		"key": "libtxt999990068",
+		"en|ch|tc|kr": "Có"
+	},
+	{
+		"id": "999990069",
+		"key": "libtxt999990069",
+		"en|ch|tc|kr": "Không"
+	},
+	{
+		"id": "999990070",
+		"key": "libtxt999990070",
+		"en|ch|tc|kr": "Đồng ý"
+	},
+	{
+		"id": "999990071",
+		"key": "libtxt999990071",
+		"en|ch|tc|kr": "chưa có phẩm giai"
+	},
+	{
+		"id": "999990072",
+		"key": "libtxt999990072",
+		"en|ch|tc|kr": "bậc {0}: {1}"
+	},
+	{
+		"id": "999990073",
+		"key": "libtxt999990073",
+		"en|ch|tc|kr": "Quay lại"
+	},
+	{
+		"id": "999990074",
+		"key": "libtxt999990074",
+		"en|ch|tc|kr": "Hiệu ứng"
+	},
+	{
+		"id": "999990075",
+		"key": "libtxt999990075",
+		"en|ch|tc|kr": "Cần"
+	},
+	{
+		"id": "999990076",
+		"key": "libtxt999990076",
+		"en|ch|tc|kr": "Tiếp: {0} khi đạt {1} ({2}%)"
+	},
+	{
+		"id": "999990077",
+		"key": "libtxt999990077",
+		"en|ch|tc|kr": "Bậc"
+	},
+	{
+		"id": "999990078",
+		"key": "libtxt999990078",
+		"en|ch|tc|kr": "Các bậc"
+	},
+	{
+		"id": "999990079",
+		"key": "libtxt999990079",
+		"en|ch|tc|kr": "Danh hiệu"
+	},
+	{
+		"id": "999990080",
+		"key": "libtxt999990080",
+		"en|ch|tc|kr": "Đã đạt bậc cao nhất"
+	},
+	{
+		"id": "999990081",
+		"key": "libtxt999990081",
+		"en|ch|tc|kr": "{0} cần ModLib {2} trở lên (đang cài {1}). Hãy cập nhật ModLib (Steam Workshop)."
 	}
 ]

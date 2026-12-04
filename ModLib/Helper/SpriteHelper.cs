@@ -83,5 +83,41 @@ namespace ModLib.Helper
             }
             return null;
         }
-    }
+    
+        /// <summary>Loaded atlases (a nested class: its Unity types load only when a picture is needed).</summary>
+        private static class Atlases
+        {
+            public static readonly System.Collections.Generic.Dictionary<string, UnityEngine.U2D.SpriteAtlas> Loaded = new System.Collections.Generic.Dictionary<string, UnityEngine.U2D.SpriteAtlas>();
+        }
+
+        /// <summary>A sprite of the game's atlases (null when not found): the game's own loader first (it knows the atlases
+        /// its atlas manager loaded, e.g. TownCommon), then SpriteAtlas/&lt;atlas&gt; of the resources. 2.3.17, from Taoist.</summary>
+        public static Sprite GameSprite(string atlas, string name)
+        {
+            try
+            {
+                var s = SpriteTool.GetSprite(atlas, name);
+                if (s != null)
+                    return s;
+            }
+            catch (System.Exception ex)
+            {
+                DebugHelper.WriteLine($"SpriteHelper.GameSprite SpriteTool {atlas}/{name}: {ex.Message}");
+            }
+            try
+            {
+                if (!Atlases.Loaded.TryGetValue(atlas, out var a) || a == null)
+                {
+                    a = g.res.Load<UnityEngine.U2D.SpriteAtlas>("SpriteAtlas/" + atlas);
+                    Atlases.Loaded[atlas] = a;
+                }
+                return a?.GetSprite(name);
+            }
+            catch (System.Exception ex)
+            {
+                DebugHelper.WriteLine($"SpriteHelper.GameSprite {atlas}/{name}: {ex.Message}");
+                return null;
+            }
+        }
+}
 }

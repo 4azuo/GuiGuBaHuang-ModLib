@@ -146,6 +146,23 @@ namespace ModLib.Helper
         /// Checks if any loading screen is currently displayed.
         /// </summary>
         /// <returns>True if loading screen is active</returns>
+        public static bool IsLoadingScreenOrMask() => IsLoadingScreen() || IsMaskScreen();
+
+        /// <summary>
+        /// The world map is up and quiet (2.3.17): in a game, no battle, the map shown, no loading / mask screen, no drama
+        /// open or about to open (DramaHelper). A drama of a mod opened then is seen (one opened under the loading window
+        /// of a battle's end was lost: Taoist's coma, autotest TB-10). <paramref name="busy"/>: what else the mod waits for.
+        /// </summary>
+        public static bool IsMapIdle(Func<bool> busy = null)
+        {
+            try
+            {
+                return IsInGame() && !IsInBattlle() && g.ui.HasUI(UIType.MapMain) && !IsLoadingScreen() && !IsMaskScreen()
+                    && DramaHelper.GetOpenDrama() == null && !(busy?.Invoke() ?? false);
+            }
+            catch { return false; }
+        }
+
         public static bool IsLoadingScreen()
         {
             return g.ui.HasUI(UIType.Loading) ||

@@ -375,5 +375,27 @@ namespace ModLib.Helper
                 return CheckEnum.True;
             return CheckEnum.False;
         }
+
+        private static readonly System.Collections.Generic.Dictionary<int, int> _gradeCache = new System.Collections.Generic.Dictionary<int, int>();
+
+        /// <summary>Grade (realm) of an item config, from its props info (cached; 1 when unknown). 2.3.17, from Taoist.</summary>
+        public static int Grade(this ConfItemPropsItem conf)
+        {
+            if (conf == null) return 1;
+            if (_gradeCache.TryGetValue(conf.id, out var grade))
+                return grade;
+            try { grade = DataProps.PropsData.NewPropsNotData(conf.id)?.propsInfoBase?.grade ?? 1; }
+            catch { grade = 1; }
+            _gradeCache[conf.id] = grade;
+            return grade;
+        }
+
+        /// <summary>Worth of an item: grade x 10 + 1.7 ^ level (compares items of different grades and levels).</summary>
+        public static double GetItemValue(this DataProps.PropsData prop) =>
+            ((prop?.propsInfoBase?.grade ?? 0) * 10) + System.Math.Pow(1.7, prop?.propsInfoBase?.level ?? 0);
+
+        /// <summary>The unit could take the item from another (a robbery, a loot): the item is worth more than grade x 10.</summary>
+        public static bool CheckItemCouldBeRobbed(this WorldUnitBase wunit, DataProps.PropsData prop) =>
+            GetItemValue(prop) > wunit.GetGradeLvl() * 10;
     }
 }

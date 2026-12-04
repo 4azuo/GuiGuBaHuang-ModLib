@@ -48,6 +48,20 @@ namespace ModLib.Helper
         public static float Bottom(UICustomBase ui) => ui.Rows[ui.LastRow] - RowHeight(ui) * 0.5f;
 
         /// <summary>A colored rectangle by its top left corner (no click).</summary>
+        /// <summary>A game picture (atlas, name: SpriteHelper.GameSprite) fitted into a box centered at (x, y), its ratio
+        /// kept, not catching the clicks; null when the sprite is not found. 2.3.17, from Taoist.</summary>
+        public static UIItemImage Picture(UICustomBase ui, string[] sprite, float x, float y, float w, float h)
+        {
+            var s = sprite == null || sprite.Length < 2 ? null : SpriteHelper.GameSprite(sprite[0], sprite[1]);
+            if (s == null)
+                return null;
+            var k = System.Math.Min(w / s.rect.width, h / s.rect.height);
+            var img = ui.AddImage(x, y, s);
+            img.Size(s.rect.width * k, s.rect.height * k);
+            img.Item.raycastTarget = false;
+            return img;
+        }
+
         public static UIItemImage Box(UICustomBase ui, float left, float top, float w, float h, Color c)
         {
             var img = ui.AddImage(left + w / 2f, top - h / 2f, null);

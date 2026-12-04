@@ -47,3 +47,39 @@ ui.IsAutoUpdate = true;   // refreshed every 100 ms by ModUIEvent
 ## Helpers
 
 `g.ui.OpenUISafe<T>(UIType.X)`, `g.ui.HasUI(UIType.X)`, `ui.IsExists()`, `g.ui.MsgBox(title, text, MsgBoxButtonEnum.YesNo, onYes)`, `UIHelper.UpdateAllUI()`. Existing game components can be cloned with `Copy()` / replaced with `Replace()` (see `CompHelper`).
+
+## Scrolling area (2.3.17)
+
+`ui.AddScroll(x, y, w, h, backColor)` returns a `UIItemScroll`: a frame (an image of the sample, its color the
+background) that clips its content (`RectMask2D`) and scrolls it up and down (`ScrollRect`: the mouse wheel over it, a
+drag; a thumb at its right edge shows where the view is). Items made by the UI as usual (`AddButton`, `AddText`,
+`AddImage`...) are put in it:
+
+```csharp
+var list = ui.AddScroll(x, y, 600f, 400f, new Color(0.96f, 0.91f, 0.80f, 0.92f));
+for (var i = 0; i < names.Count; i++)
+    list.AttachRow(ui.AddButton(0f, 0f, () => Pick(i), names[i]).Size(200f, 28f), -150f, i, 30f); // x from the middle, row i
+list.ScrollToTop();
+```
+
+* `Attach(item, x, yFromTop)`: x from the middle of the frame, y down from the top of the content; `AttachRow(item, x,
+  row, rowHeight)` also grows `ContentHeight` (how far it scrolls); `Move(item, x, yFromTop)` moves an item already in it
+  (a list filtered again: hide the others with `Active(false)`, move the shown ones, set `ContentHeight`).
+* `ScrollToTop()`, `ScrolledShare` (0 top .. 1 bottom), `Scroll` (the `ScrollRect`), `Content`, `Thumb`, `THUMB_W` (keep
+  that strip of the frame free on the right).
+* Used by Taoist's destiny picker (every destiny in one list, no pages).
+
+## Windows of a mod (2.3.17)
+
+* `ModWindows` (an instance a mod, e.g. a static field): `Open1(fill)` / `Open2(fill)` open a `UICustom1` / `UICustom2`;
+  a window of this mod open there is replaced at once, the window of another mod or of the game is waited for
+  (`WhenFree`); `MineOpen(big)`, `CloseMine(big)`.
+* `DialogKit(windows)`: `Msg(title, text)` (the game's message box for a short text, a text window with the lines wrapped
+  for a long one), `Msg(title, text, YesNo, yes)`, `Show(title, text, (label, action)...)`, `ShowLong`; `LastText` /
+  `LastUIType` / `LastUI` (tests).
+* `SheetKit(dialog)`: a window of facts (`Show(title, subtitle, {atlas, name}, rows, note, buttons...)`: a picture on the
+  left, "label  value" rows), `LeftText`, `Portrait(ui, unit, ...)`, `RowHeight`.
+* `PanelKit(dialog)`: the colors and drawing shortcuts of UIPanelHelper, `Buttons(ui, y, ...)`, `Help`, `Open(title, fill)`,
+  a ready window of ranks (`Ranks`, `OpenRanks`, `FillRanks`).
+* `ui.AddRect(x, y, w, h, color)` (a colored rectangle that does not catch the clicks), `ui.AddLine(x1, y1, x2, y2,
+  thickness, color)`.

@@ -83,6 +83,37 @@ namespace ModLib.Object
         }
 
         /// <summary>
+        /// Adds a colored rectangle centered on (x, y) (an image without sprite) that does not catch the clicks: the
+        /// background of a panel, a stripe, a frame (an edge rectangle under a slightly smaller one). 2.3.17.
+        /// </summary>
+        public UIItemImage AddRect(float x, float y, float w, float h, Color color)
+        {
+            var img = AddImage(x, y, null);
+            img.Item.color = color;
+            img.Size(w, h);
+            img.Item.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>Adds a straight line from (x1, y1) to (x2, y2): a thin rectangle turned to its angle. 2.3.17.</summary>
+        public UIItemImage AddLine(float x1, float y1, float x2, float y2, float thickness, Color color)
+        {
+            var dx = x2 - x1;
+            var dy = y2 - y1;
+            var img = AddRect((x1 + x2) / 2f, (y1 + y2) / 2f, (float)System.Math.Sqrt(dx * dx + dy * dy), thickness, color);
+            img.Item.rectTransform.localEulerAngles = new Vector3(0f, 0f, (float)(System.Math.Atan2(dy, dx) * 180.0 / System.Math.PI));
+            return img;
+        }
+
+        /// <summary>
+        /// Adds a scrolling area centered on (x, y), w x h (UIItemScroll: put items in it with Attach / AttachRow).
+        /// </summary>
+        public UIItemScroll AddScroll(float x, float y, float w, float h, Color? back = null)
+        {
+            return new UIItemScroll(this, x, y, w, h, back);
+        }
+
+        /// <summary>
         /// Adds a text (absolute position or grid cell).
         /// </summary>
         public UIItemText AddText(float x, float y, string format, Text copySource = null)
