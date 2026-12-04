@@ -11,6 +11,11 @@
 # Files of the ModProject folder copied with the build output
 $script:WORKSHOP_PROJECT_FILES = @('ModProject.cache', 'ModData.cache', 'ModProjectPreview.png')
 
+# Resource folders the build copies from ModProject into debug\Mod_<id>. A build folder without one of them (a fresh
+# clone of a dependency such as the ModLib submodule: only its committed DLLs) takes it from ModProject, so that the
+# deployed mod is complete (a ModLib without its ModConf has no dialogues).
+$script:WORKSHOP_RESOURCE_FOLDERS = @('ModConf', 'ModImg', 'ModAssets')
+
 # The build output folder of a project: its single debug\Mod_<id>
 function Get-ModBuildFolder([string]$ProjectDir) {
     $debug = Join-Path $ProjectDir 'debug'
@@ -40,7 +45,19 @@ function Copy-ToWorkshop([string]$ProjectDir, [string]$Destination) {
         try { Copy-Item -LiteralPath $item.FullName -Destination $target -Force -ErrorAction Stop }
         catch { $failed++; Write-Host "Skipped (in use): $rel" -ForegroundColor Yellow }
     }
-    $projTarget = Join-Path $Destination 'ModProject'
+    foreach ($res in $script:WORKSHOP_RESOURCE_FOLDERS) {
+        $src = Join-Path (Join-Path $ProjectDir 'ModProject') $res
+        if ((Test-Path -LiteralPath (Join-Path $build $res)) -or -not (Test-Path -LiteralPath $src)) { continue }
+        Write-Host "Not in the build output, taken from ModProject: $res" -ForegroundColor Yellow
+        $srcFull = (Get-Item -LiteralPath $src).FullName
+        foreach ($item in Get-ChildItem -LiteralPath $srcFull -Recurse -File) {
+            $target = Join-Path (Join-Path $Destination $res) $item.FullName.Substring($srcFull.Length)
+            $dir = Split-Path $target -Parent
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            try { Copy-Item -LiteralPath $item.FullName -Destination $target -Force -ErrorAction Stop }
+            catch { $failed++; Write-Host "Skipped (in use): $res$($item.FullName.Substring($srcFull.Length))" -ForegroundColor Yellow }
+        }
+    }    $projTarget = Join-Path $Destination 'ModProject'
     foreach ($name in $script:WORKSHOP_PROJECT_FILES) {
         $src = Join-Path (Join-Path $ProjectDir 'ModProject') $name
         if (-not (Test-Path -LiteralPath $src)) { Write-Host "Missing: ModProject\$name" -ForegroundColor Yellow; continue }
