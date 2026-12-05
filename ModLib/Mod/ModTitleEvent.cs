@@ -191,6 +191,8 @@ namespace ModLib.Mod
                 LicenseHelper.AddTitleButtons();
                 //the support pages of the mods: one "Support" button (SupportHelper)
                 SupportHelper.AddTitleButton();
+                //the achievements of every mod (AchievementHelper, 2.4.0): a corner button above the support one
+                AddAchievementButton();
 
                 //the mod wallpaper of the session (startup draw of the packs, first title screen) or chosen by the player
                 //(WallpaperHelper), after the game's own one
@@ -213,6 +215,22 @@ namespace ModLib.Mod
                 //quitting from the title screen left nothing of it)
                 DebugHelper.Save();
             }
+        }
+
+        /// <summary>The "Achievements" button of the title screen (null: no achievement declared). Tests.</summary>
+        public static UIItemButton AchievementButton { get; private set; }
+
+        /// <summary>Title screen: the achievements of the mods (a page a mod), when one declared some.</summary>
+        private static void AddAchievementButton()
+        {
+            AchievementButton = null;
+            try
+            {
+                if (AchievementHelper.All().Count == 0) return;
+                AchievementButton = TitleModHelper.AddCornerButton(GameTool.LS("libtxt999990082"),
+                    () => UICustom1.WhenFree(() => AchievementWindow.Create()), stack: SupportHelper.TitleButton != null ? 1 : 0);
+            }
+            catch (System.Exception ex) { DebugHelper.WriteLine($"Title achievements button: {ex.Message}"); }
         }
 
         /// <summary>The toggle "hide the game's title on mod wallpapers" of the Change Theme window (tests).</summary>

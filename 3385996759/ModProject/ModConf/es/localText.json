@@ -408,5 +408,65 @@
 		"id": "999990081",
 		"key": "libtxt999990081",
 		"en|ch|tc|kr": "{0} necesita ModLib {2} o más reciente ({1} instalado). Actualiza ModLib (Steam Workshop)."
+	},
+	{
+		"id": "999990082",
+		"key": "libtxt999990082",
+		"en|ch|tc|kr": "Logros"
+	},
+	{
+		"id": "999990083",
+		"key": "libtxt999990083",
+		"en|ch|tc|kr": "Conseguidos {0} / {1}"
+	},
+	{
+		"id": "999990084",
+		"key": "libtxt999990084",
+		"en|ch|tc|kr": "Conseguido {0}"
+	},
+	{
+		"id": "999990085",
+		"key": "libtxt999990085",
+		"en|ch|tc|kr": "Aún no conseguido"
+	},
+	{
+		"id": "999990086",
+		"key": "libtxt999990086",
+		"en|ch|tc|kr": "Activo"
+	},
+	{
+		"id": "999990087",
+		"key": "libtxt999990087",
+		"en|ch|tc|kr": "Inactivo"
+	},
+	{
+		"id": "999990088",
+		"key": "libtxt999990088",
+		"en|ch|tc|kr": "Pulsa un logro para activarlo o desactivarlo en la nueva partida. Cada logro activo aplica su bonificación."
+	},
+	{
+		"id": "999990089",
+		"key": "libtxt999990089",
+		"en|ch|tc|kr": "Juego"
+	},
+	{
+		"id": "999990090",
+		"key": "libtxt999990090",
+		"en|ch|tc|kr": "Aún no hay logros."
+	},
+	{
+		"id": "999990091",
+		"key": "libtxt999990091",
+		"en|ch|tc|kr": "Otorga: {0}"
+	},
+	{
+		"id": "999990092",
+		"key": "libtxt999990092",
+		"en|ch|tc|kr": "Cómo: {0}"
+	},
+	{
+		"id": "999990093",
+		"key": "libtxt999990093",
+		"en|ch|tc|kr": "Logro: {0}"
 	}
 ]

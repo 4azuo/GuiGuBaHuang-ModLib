@@ -1,5 +1,7 @@
 ﻿using ModLib.Object;
 using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace ModLib.Mod
 {
@@ -19,5 +21,11 @@ namespace ModLib.Mod
         {
             ParameterStore = parameterStore;
         }
+
+        /// <summary>
+        /// The achievements of this mod (2.4.0, AchievementHelper): override to declare them with their condition
+        /// (IsMet), level and what they give; ModLib keeps the achieved ones for every game. None by default.
+        /// </summary>
+        public virtual IEnumerable<AchievementDef> DeclareAchievements() => Enumerable.Empty<AchievementDef>();
     }
 }

@@ -78,6 +78,8 @@
     <Compile Include="Helper\TextIconHelper.cs" />
     <Compile Include="Helper\TextWrapHelper.cs" />
     <Compile Include="Helper\BattlePowerHelper.cs" />
+    <Compile Include="Helper\AchievementHelper.cs" />
+    <Compile Include="Helper\AchievementWindow.cs" />
     <Compile Include="Helper\TitleScreenKit.cs" />
     <Compile Include="Helper\BalanceStatsClient.cs" />
     <Compile Include="Helper\DialogKit.cs" />
@@ -150,6 +152,7 @@
     <Compile Include="Mod\Base\ModMaster_TimerEvent.cs" />
     <Compile Include="Mod\Base\ModMaster_MapEvent.cs" />
     <Compile Include="Mod\ModDelayEvent.cs" />
+    <Compile Include="Mod\ModAchievementEvent.cs" />
     <Compile Include="Mod\ModUIEvent.cs" />
     <Compile Include="Mod\ModTitleEvent.cs" />
     <Compile Include="Object\Base\EnumObject.cs" />
@@ -174,6 +177,7 @@
     <Compile Include="Mod\Base\ModMaster.cs" />
     <Compile Include="Helper\ActionHelper_TracedFunc.cs" />
     <Compile Include="Object\ModConfigs.cs" />
+    <Compile Include="Object\AchievementDef.cs" />
     <Compile Include="Object\ModOptions.cs" />
     <Compile Include="Object\ParameterStore.cs" />
     <Compile Include="Object\Gamevar.cs" />

@@ -21,9 +21,19 @@ namespace ModLib.Helper
         {
             if (props == null)
                 return 0;
-            var sd = props.To<DataProps.PropsSkillData>();
             var grade = props.propsInfoBase.grade;
-            var mpCostKey = sd.skillAttackItem.mpCost;
+            // a technique (MartialData): its attack config by its base id (2.4.0; read as PropsSkillData it gave another
+            // skill's config, the same one for every technique: an MP cost of 0, TG-91 of Taoist); a skill item otherwise
+            string mpCostKey;
+            if (props.propsType == DataProps.PropsDataType.Martial)
+            {
+                var md = props.To<DataProps.MartialData>();
+                mpCostKey = md == null ? null : g.conf.battleSkillAttack.GetItem(md.baseID)?.mpCost;
+            }
+            else
+                mpCostKey = props.To<DataProps.PropsSkillData>()?.skillAttackItem?.mpCost;
+            if (string.IsNullOrEmpty(mpCostKey))
+                return 0;
             var skillValue = g.conf.battleSkillValue.GetItem(mpCostKey);
             if (skillValue != null)
                 return skillValue.GetValue($"value{grade}").Parse<int>();

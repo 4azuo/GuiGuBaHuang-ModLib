@@ -111,9 +111,6 @@ namespace ModLib.Mod
         }
 
         /// <summary>
-        /// Queues an event method (by MethodInfo or name) or a custom action to run after delayMsec.
-        /// </summary>
-        /// <summary>
         /// Runs an action once the world map is quiet (GameHelper.IsMapIdle, and not <paramref name="busy"/>), checked every
         /// pollMsec (first after delayMsec). 2.4.0.
         /// </summary>
@@ -126,6 +123,9 @@ namespace ModLib.Mod
             }, delayMsec);
         }
 
+        /// <summary>
+        /// Queues an event method (by MethodInfo or name) or a custom action to run after delayMsec.
+        /// </summary>
         public void DelayEvent(ModEvent ev, Action action, int delayMsec)
         {
             lock (DelayEvents)

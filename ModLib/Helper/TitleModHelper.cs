@@ -48,9 +48,10 @@ namespace ModLib.Helper
         /// <summary>
         /// A button in the bottom-right corner of the title screen (not in the row of the mods): under the column of the
         /// game's buttons on the right (Change Theme...), at the height of the row (BOTTOM_SHARE); the frame of those
-        /// buttons, white text. Null when the title screen is not open.
+        /// buttons, white text. stack: the place in the corner (0 the lowest, 1 above it...: several corner buttons). Null
+        /// when the title screen is not open.
         /// </summary>
-        public static UIItemButton AddCornerButton(string text, Action onClick, int fontSize = 18, float minWidth = 160f)
+        public static UIItemButton AddCornerButton(string text, Action onClick, int fontSize = 18, float minWidth = 160f, int stack = 0)
         {
             if (!g.ui.HasUI(UIType.Login)) return null;
             var ui = new UICover<UILogin>(UIType.Login);
@@ -74,8 +75,9 @@ namespace ModLib.Helper
             var column = ui.UI.btnPaperChange;
             if (column != null && column.gameObject.activeInHierarchy)
                 x = Math.Min(x, column.transform.position.x);
-            rt.position = new Vector3(x, point.y, rt.position.z);
-            DebugHelper.WriteLine($"Title corner button: {text} at {x:0.##},{point.y:0.##} w {rt.rect.width:0}");
+            var y = point.y + stack * rt.rect.height * rt.lossyScale.y * 1.25f;
+            rt.position = new Vector3(x, y, rt.position.z);
+            DebugHelper.WriteLine($"Title corner button: {text} at {x:0.##},{y:0.##} w {rt.rect.width:0}");
             return btn;
         }
 

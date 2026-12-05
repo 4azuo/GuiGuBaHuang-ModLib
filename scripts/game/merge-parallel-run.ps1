@@ -24,7 +24,9 @@
 # latest result of every scenario
 # -Base: an earlier merged run (logs\autotest\<time>) the new runs are merged into (scenarios run again later:
 # their new result replaces the old one; the run keeps its name - one history)
-param([string[]]$Batch, [switch]$KeepParts, [string]$Note = '', [string]$Base)
+# -AllowMissing: merge even when some part runs of runs.txt are gone (by default nothing is done then: merged again after
+# its parts were deleted, a run was rebuilt empty and its evidence lost, 2026-12-05)
+param([string[]]$Batch, [switch]$KeepParts, [string]$Note = '', [string]$Base, [switch]$AllowMissing)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '_game.ps1')
@@ -58,6 +60,16 @@ $requested = if ($allKnown) { @($requested | Select-Object -Unique) } else { @()
 # in the order of the runs (their start time): a later result of a scenario replaces an earlier one
 $runIds = @($runIds | Select-Object -Unique | Sort-Object { ($_ -split '-s')[0] })
 $out = Join-Path $repo "logs\autotest\$stamp"
+# safety (2026-12-05): nothing is moved or deleted when a part run is missing (a batch merged already: its parts were
+# deleted) or when the merged run exists with results and is neither the base nor one of the parts
+$missing = @($runIds | Where-Object { -not (Test-Path -LiteralPath (Join-Path $repo "logs\autotest\$_\results.json")) })
+if ($missing.Count -gt 0 -and -not $AllowMissing) {
+    throw "Part runs missing ($($missing.Count) of $($runIds.Count): $($missing -join ', ')): merged already? Nothing done (-AllowMissing to merge the others)."
+}
+if ($missing.Count -eq $runIds.Count -and -not $Base) { throw "No part run left to merge: nothing done." }
+if (-not $Base -and ($runIds -notcontains $stamp) -and (Test-Path -LiteralPath (Join-Path $out 'results.json'))) {
+    throw "logs\autotest\$stamp has results already (merged before): nothing done. Use -Base $stamp to add runs to it."
+}
 # the base run moved aside, read first (the new runs replace its results)
 $dirs = @()
 if ($Base) {
