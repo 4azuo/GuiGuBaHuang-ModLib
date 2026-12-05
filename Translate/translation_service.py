@@ -49,7 +49,7 @@ class TranslationCache:
     def _load(self, pair: str) -> Dict[str, str]:
         if pair not in self._data:
             try:
-                with open(self._path(pair), encoding='utf-8') as f:
+                with open(self._path(pair), encoding='utf-8-sig') as f:
                     self._data[pair] = json.load(f)
             except Exception:
                 self._data[pair] = {}

@@ -34,7 +34,7 @@ WATCH_DIRS = [
 def load_settings():
     """Load settings from settings.json"""
     try:
-        with open(SETTINGS_FILE, 'r', encoding='utf-8') as f:
+        with open(SETTINGS_FILE, 'r', encoding='utf-8-sig') as f:
             settings = json.load(f)
             project_id = settings.get('projectId', 'Unknown')
             auto_build_debounce = settings.get('autoBuildDebounceSeconds', 60)

@@ -18,8 +18,8 @@ os.makedirs(out, exist_ok=True)
 icons = {}
 sk = os.path.join(repo, "docs", "GameAssets", "SkillIcons")
 if os.path.exists(os.path.join(sk, "tags.json")):
-    tags = json.load(open(os.path.join(sk, "tags.json"), encoding="utf-8")).get("tags", {})
-    uses = json.load(open(os.path.join(sk, "skills.json"), encoding="utf-8")) if os.path.exists(os.path.join(sk, "skills.json")) else {}
+    tags = json.load(open(os.path.join(sk, "tags.json"), encoding="utf-8-sig")).get("tags", {})
+    uses = json.load(open(os.path.join(sk, "skills.json"), encoding="utf-8-sig")) if os.path.exists(os.path.join(sk, "skills.json")) else {}
     icons = {n: {"tags": t, "kinds": sorted({u["kind"] for u in uses.get(n, [])})} for n, t in tags.items()}
 data = {"generated": time.strftime("%Y-%m-%d %H:%M"), "kinds": kinds, "skillIcons": icons}
 with open(os.path.join(out, "effects.js"), "w", encoding="utf-8", newline="\n") as f:

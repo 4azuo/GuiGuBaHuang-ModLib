@@ -85,7 +85,7 @@ def cache_path(lang):
 
 def load_cache(lang):
     try:
-        return json.load(open(cache_path(lang), encoding='utf-8'))
+        return json.load(open(cache_path(lang), encoding='utf-8-sig'))
     except Exception:
         return {}
 
@@ -171,8 +171,8 @@ def cmd_export(args):
 
 
 def cmd_import(args):
-    refs = json.load(open(args.refs, encoding='utf-8'))
-    src = json.load(open(args.out + '.json', encoding='utf-8'))['texts'] if os.path.exists(args.out + '.json') else {}
+    refs = json.load(open(args.refs, encoding='utf-8-sig'))
+    src = json.load(open(args.out + '.json', encoding='utf-8-sig'))['texts'] if os.path.exists(args.out + '.json') else {}
     tr = load_json(args.file)
     cache = load_cache(args.lang)
     per_file, bad, done = {}, [], 0

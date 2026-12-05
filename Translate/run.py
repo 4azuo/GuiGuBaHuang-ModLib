@@ -15,6 +15,10 @@ from typing import List
 
 # Import modules
 import sys
+# the icons of the output: a Windows console (cp1252) cannot print them
+for _s in (sys.stdout, sys.stderr):
+    try: _s.reconfigure(encoding='utf-8', errors='replace')
+    except Exception: pass
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from consts import DEFAULT_TARGET_LANGUAGES, TRANSLATION_CONFIG, DIR_PATTERNS, UI_MESSAGES, UI_ICONS, PROVIDERS

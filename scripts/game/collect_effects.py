@@ -157,7 +157,7 @@ def main():
     metas = []
     mf = os.path.join(run, "effects-meta.jsonl")
     if os.path.exists(mf):
-        metas = [json.loads(l) for l in open(mf, encoding="utf-8") if l.strip()]
+        metas = [json.loads(l) for l in open(mf, encoding="utf-8-sig") if l.strip()]
     if not metas:
         print("No effect measures in", run)
     by_kind = {}

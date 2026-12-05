@@ -92,7 +92,7 @@ namespace ModLib.Object
             _camera.depth = -100f;
             _camera.targetTexture = _texture;
 
-            if (background != null) MakeBackground(background);
+            if (background != null) { MakeBackground(background); FitBackground(); }
 
             // the frame, then the picture on it
             _frame = new GameObject("ModLib_EffectStageFrame");
@@ -130,14 +130,15 @@ namespace ModLib.Object
             catch (Exception ex) { DebugHelper.WriteLine($"EffectStage: background: {ex.Message}"); }
         }
 
-        /// <summary>The background covers the view of the camera.</summary>
+        /// <summary>The background covers the whole view of the camera (both its width and its height, any picture shape).</summary>
         private void FitBackground()
         {
             var sr = _background?.GetComponent<SpriteRenderer>();
             if (sr?.sprite == null) return;
-            var h = sr.sprite.bounds.size.y;
-            if (h <= 0) return;
-            var s = 2f * _camera.orthographicSize / h * 1.02f;
+            var size = sr.sprite.bounds.size;
+            if (size.x <= 0 || size.y <= 0) return;
+            var view = 2f * _camera.orthographicSize;
+            var s = Math.Max(view / size.y, view * Math.Max(1f, _camera.aspect) / size.x) * 1.06f;
             _background.transform.localScale = new Vector3(s, s, 1f);
         }
 

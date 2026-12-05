@@ -236,7 +236,7 @@ def skill_icons(out_dir, force):
         return []
     os.makedirs(out_dir, exist_ok=True)
     tags_path = os.path.join(out_dir, 'tags.json')
-    tags = json.load(open(tags_path, encoding='utf-8')).get('tags', {}) if os.path.exists(tags_path) else {}
+    tags = json.load(open(tags_path, encoding='utf-8-sig')).get('tags', {}) if os.path.exists(tags_path) else {}
     done = []
     for ptr in res.objects[cat[key]].read().m_PackedSprites:
         try:
@@ -311,7 +311,7 @@ def main():
     both = not a.icons and not a.backgrounds and not a.items and not a.buildings and not a.skills
     env = UnityPy.load(os.path.join(game_data(), 'resources.assets'))
     index_path = os.path.join(OUT, 'index.json')
-    index = json.load(open(index_path, encoding='utf-8')) if os.path.exists(index_path) else {'icons': [], 'backgrounds': []}
+    index = json.load(open(index_path, encoding='utf-8-sig')) if os.path.exists(index_path) else {'icons': [], 'backgrounds': []}
     if a.icons or both:
         index['icons'] = tmp_icons(env, os.path.join(OUT, 'TextIcons'), a.force)
     if a.backgrounds or both:

@@ -45,14 +45,15 @@ class JsonUtils:
             LocalTextData object or None if error
         """
         try:
-            with open(file_path, 'r', encoding=FILE_CONFIG['encoding']) as f:
+            # utf-8-sig: a file with or without a BOM (saved by Visual Studio / Notepad on Windows)
+            with open(file_path, 'r', encoding='utf-8-sig') as f:
                 content = f.read()
             
-            # Auto-fix format if needed
-            content = JsonUtils.fix_json_format(content)
-            
-            # Parse JSON
-            data = json.loads(content)
+            # Parse JSON; auto-fix the format only when it is not valid (the fixes would change texts like "'{0}': ...")
+            try:
+                data = json.loads(content)
+            except json.JSONDecodeError:
+                data = json.loads(JsonUtils.fix_json_format(content))
             
             return LocalTextData(data)
             
