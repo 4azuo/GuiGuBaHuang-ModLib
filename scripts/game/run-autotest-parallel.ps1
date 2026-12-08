@@ -39,10 +39,19 @@ param(
     [string]$Window = '1600x900',
     [switch]$Deploy,
     # the runs are not merged at the end (merge-parallel-run.ps1 -Batch <first>,<this one> merges several parallel runs)
-    [switch]$NoMerge
+    [switch]$NoMerge,
+    # the tool scenarios asked (kind "tool": TV-xx balance reports, TE-xx galleries...) run without asking (the user asked
+    # for them): passed to the games as AUTOTEST_CONFIRM_TOOLS=1
+    [switch]$ConfirmTools
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ConfirmTools) { $env:AUTOTEST_CONFIRM_TOOLS = '1' }
+# without Steam the games stop at their start (MelonLoader loaded, the mods never): nothing would run
+if (-not (Get-Process -Name steam -ErrorAction SilentlyContinue)) {
+    Write-Host 'Steam is not running: start it (logged in), then run again.' -ForegroundColor Red
+    exit 1
+}
 # The games run in the game slots 2..Slots+1 (new-game-slot.ps1): every slot has its own game data folder
 # (tools/SlotDataPath: ...\LocalLow\guigugame\guigubahuang-slot<n>); the normal game (slot 1) and its saves are not used
 # (docs/Known-Issues.md, "Games side by side lose saves").
@@ -62,6 +71,8 @@ if ($Failed) {
     if ($ids.Count -eq 0) { Write-Host 'No NG / NOT RUN scenario: nothing to run.'; exit 0 }
 }
 $chosen = if ($ids.Count -gt 0) { @($auto | Where-Object { $ids -contains $_.id }) } else { $auto }
+# the tool scenarios named in -Scenario (TV-xx balance reports...) when the user confirmed them (-ConfirmTools)
+if ($ConfirmTools -and $ids.Count -gt 0) { $chosen = @($chosen) + @($definitions | Where-Object { $_.kind -eq 'tool' -and $ids -contains $_.id }) }
 if ($chosen.Count -eq 0) { Write-Host 'No auto scenario selected.'; exit 0 }
 
 # last known duration of every scenario (the latest runs), 60 s when unknown
@@ -284,7 +295,8 @@ $summary = [ordered]@{
     results = $rows
 }
 [IO.File]::WriteAllText((Join-Path $work 'summary.json'), (ConvertTo-Json $summary -Depth 5), (New-Object Text.UTF8Encoding($false)))
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\..\test-viewer\update-data.ps1') -RepoRoot $repo | Out-Null
+$viewerOut = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\..\test-viewer\update-data.ps1') -RepoRoot $repo 2>&1
+if ($LASTEXITCODE -ne 0) { Write-ParallelLog $logFile "test viewer NOT updated (exit $LASTEXITCODE): $(@($viewerOut | Select-Object -Last 2) -join ' / ')" }
 Write-ParallelLog $logFile ("OK {0}  NG {1}  SKIP {2}  NOT RUN {3}" -f $summary.ok, $summary.ng, $summary.skip, $missing.Count)
 if ($ng.Count -gt 0) { Write-ParallelLog $logFile "NG: $(($ng | ForEach-Object { "$($_.id) ($($_.run))" }) -join ', ')"; $exitCode = 3 }
 if ($missing.Count -gt 0) { Write-ParallelLog $logFile "NOT RUN: $($missing -join ', ')"; if ($exitCode -eq 0) { $exitCode = 2 } }

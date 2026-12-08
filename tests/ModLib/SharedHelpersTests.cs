@@ -110,6 +110,8 @@ namespace UnitTests.ModLib
         public void BattlePower()
         {
             Check.Eq(10d * 3 + 5 * 10 + 100 + 20 * 3 + 4 * 5, BattlePowerHelper.Stats(10, 5, 100, 20, 4), 0.0001, "ATK x3 + DEF x10 + HP + MP x3 + SP x5");
+            Check.Eq(BattlePowerHelper.Stats(1000, 5, 100, 20, 4) + 1000 * 3 * 200 / 1000d, BattlePowerHelper.Stats(1000, 5, 100, 20, 4, 200), 0.0001, "the strongest basis: + ATK x3 x basis / 1000");
+            Check.Eq(BattlePowerHelper.Stats(1000, 5, 100, 20, 4), BattlePowerHelper.Stats(1000, 5, 100, 20, 4, -5), 0.0001, "no basis below 0");
             Check.Eq(System.Math.Pow(2, 3) * 10000 + System.Math.Pow(2, 2) * 2000, BattlePowerHelper.Artifact(3, 2), 0.0001, "artifact grade 3 level 2");
             Check.Eq(System.Math.Pow(3, 2) * 10000 + System.Math.Pow(3, 1) * 3000, BattlePowerHelper.OfMonster(1, 2), 0.0001, "monster of area 2, game level 1");
             Check.Eq(0.5, BattlePowerHelper.WinChance(100, 100), 0.0001, "equal: 50 %");

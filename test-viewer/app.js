@@ -49,7 +49,7 @@
   // ------------------------------------------------------------------ groups of scenarios (id prefix) and features
   const GROUPS = {
     TT: 'Title screen', TP: 'Pre-test (new character)', TG: 'Game features', TB: 'Battles', TX: 'Time (skips, reform, rebirth)',
-    TS: 'Storylines', TZ: 'End of the character', TE: 'Effect galleries (tool)', TI: 'Icons (tool)', TR: 'Promotion (tool)',
+    TS: 'Storylines', TZ: 'End of the character', TV: 'Balance reports (tool)', TE: 'Effect galleries (tool)', TI: 'Icons (tool)', TR: 'Promotion (tool)',
   };
   const groupOf = id => String(id || '').split('-')[0];
   /** Group + feature filters shared by the autotest and status tabs. */
@@ -109,7 +109,11 @@
     if (p.get('group')) state.group = p.get('group');
     if (p.get('feat')) state.feat = p.get('feat');
     if (p.get('sort')) state.sort = p.get('sort');
+    if (p.get('baltab')) balState.tab = p.get('baltab');
+    if (p.get('balvar')) balState.variant = p.get('balvar');
     if (p.get('logs')) state.logsOpen = true;
+    if (p.get('bal')) balState.tab = p.get('bal');
+    if (p.get('variant')) balState.variant = p.get('variant');
     if (p.get('sc') && p.get('img') != null) state.openImg = { sc: p.get('sc'), i: +p.get('img') };
   }
   function writeHash() {
@@ -336,6 +340,576 @@
     </details>`;
   }
 
+  // ------------------------------------------------------------------ evidence files (balance-report.md...)
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const cellsOf = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(x => x.trim().replace(/\\\|/g, '|'));
+  function mdHtml(text) {
+    const out = [];
+    const lines = String(text || '').replace(/\r/g, '').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^\s*\|/.test(l)) {
+        const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+        i--;
+        const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        const head = cellsOf(body.shift() || '');
+        out.push(`<div class="evtable"><table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${
+          body.map(r => `<tr>${cellsOf(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      } else if (/^#{1,6}\s/.test(l)) {
+        const n = Math.min(6, l.match(/^#+/)[0].length + 2);
+        out.push(`<h${n}>${inline(l.replace(/^#+\s*/, ''))}</h${n}>`);
+      } else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    }
+    return out.join('');
+  }
+  function parseCsv(text) {
+    return String(text || '').replace(/\r/g, '').split('\n').filter(x => x.trim())
+      .map(r => r.match(/("([^"]|"")*"|[^,]*)(,|$)/g).filter(x => x !== '').map(x => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')));
+  }
+  function csvHtml(text) {
+    const rows = parseCsv(text);
+    if (!rows.length) return '';
+    const head = rows.shift();
+    return `<div class="evtable"><table><thead><tr>${head.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+      rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  // ------------------------------------------------------------------ balance view (TB-25: balance-units.csv + balance-matrix.csv)
+  // hits to bring a target down, on a diverging scale: red = down too fast, grey = a fair fight, blue = too tough
+  const BAL_BANDS = [
+    { max: 1, cls: 'b-r3', label: '1 hit' }, { max: 2, cls: 'b-r2', label: '2' }, { max: 4, cls: 'b-r1', label: '3-4' },
+    { max: 9, cls: 'b-r0', label: '5-9' }, { max: 30, cls: 'b-n', label: '10-30' }, { max: 100, cls: 'b-b0', label: '31-100' },
+    { max: 1000, cls: 'b-b1', label: '101-1k' }, { max: Infinity, cls: 'b-b2', label: '> 1k' }];
+  const balBand = h => h == null ? 'b-none' : h === Infinity ? 'b-b3' : (BAL_BANDS.find(b => h <= b.max) || BAL_BANDS[BAL_BANDS.length - 1]).cls;
+  const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+  const short = v => v == null ? '-' : Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B' : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M'
+    : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : Math.round(v).toLocaleString('en-US');
+  const balState = {};
+  const BAL_UNITS = /^balance-units(-.+)?\.csv$/, BAL_MATRIX = /^balance-matrix(-.+)?\.csv$/;
+  /** The balance data of files ({name, text}): units and matrix rows, the kinds, realms, variants; hits(realm, a, d). */
+  function balDataOf(files) {
+    const rows = re => files.filter(f => re.test(f.name)).flatMap(f => {
+      const r = parseCsv(f.text), h = r.shift() || [];
+      return r.map(x => Object.assign({ variant: 'base' }, Object.fromEntries(h.map((k, i) => [k, x[i]])), f._run ? { _run: f._run } : {}));
+    });
+    const U = rows(BAL_UNITS), M = rows(BAL_MATRIX);
+    if (!U.length || !M.length) return null;
+    const kinds = ORDER_KINDS.filter(k => U.some(u => u.kind === k)).concat([...new Set(U.map(u => u.kind))].filter(k => !ORDER_KINDS.includes(k)));
+    const realms = [...new Set(U.map(u => +u.realm))].sort((a, b) => a - b);
+    const hits = (realm, a, d) => {
+      const c = M.find(x => +x.realm === realm && x.attacker === a && x.target === d);
+      if (!c) return null;
+      const dmg = num(c.damage);
+      return { dmg, raw: num(c.rawHit), hits: dmg != null && dmg <= 0 ? Infinity : num(c.hitsToKill) };
+    };
+    const diffOf = u => { const m = /^d(\d)-sm/.exec(u.variant || '') || /difficulty[^;]*\((\d)\)/.exec(u.settings || ''); return m ? +m[1] : 2; };
+    const diff = U.length ? diffOf(U[0]) : 2;
+    const T = balTargetsFor(diff);
+    // a measure of the reference monster (TV_Balance RefOnly: the only monster fought): it alone is judged, every
+    // other unit (its hits from the reference's through the damage pipeline) a reference
+    const hasRef = U.some(u => u.kind === 'RefMonster');
+    if (hasRef) Object.keys(T).forEach(k => { if (k !== 'RefMonster') T[k] = Object.assign({}, T[k], { cal: false, calOut: false }); });
+    // by: one attacker or several (the tortoise: the wave and the area monsters, as scripts/game/calibrate-balance.py),
+    // several: the geometric mean of their hits (never only when none of them hurts it)
+    const inHits = (realm, k) => {
+      const by = [].concat((T[k] || {}).by || 'Cultivator');
+      if (by.length === 1) return hits(realm, by[0], k);
+      const hs = by.map(a => hits(realm, a, k)).filter(Boolean);
+      if (!hs.length) return null;
+      const fin = hs.filter(h => h.hits !== Infinity && h.hits > 0);
+      if (!fin.length) return { dmg: 0, raw: null, hits: Infinity };
+      const g = f => Math.exp(fin.reduce((s, h) => s + Math.log(Math.max(1e-9, f(h))), 0) / fin.length);
+      return { dmg: g(h => h.dmg || 1e-9), raw: null, hits: g(h => h.hits) };
+    };
+    // the target of a monster by its kind of HpCalibration in the game (calKind: the wave monster of a realm is an elite
+    // from the realm 3 or 4), else by its row
+    const CAL_ROW = { Common: 'Monster', Elite: 'Elite', BOSS: 'Boss', Tortoise: 'Tortoise', Guardian: 'SectGuardian' };
+    const judgedAs = (k, r) => { if (k === 'RefMonster') return k; const u = U.find(x => +x.realm === r && x.kind === k); return (u && CAL_ROW[u.calKind]) || k; };
+    return { U, M, kinds, realms, hits, diff, T, inHits, judgedAs, hasRef, range: (k, dir, r) => {
+      // a monster judged as another kind at a realm (the wave monster: an elite from the realm 3) whose new kind has
+      // no target that way (the hits on the NPC: the commons only): not judged there (no band of a reference)
+      const j = judgedAs(k, r);
+      const has = x => !!(T[x] || {})[dir === 'in' ? 'grows' : 'growsOut'];
+      if (j !== k && has(k) && !has(j)) return null;
+      return balRange(T, j, dir, r);
+    } };
+  }
+  const ORDER_KINDS = ['Player', 'CultivatorBase', 'Cultivator', 'Copy', 'Minion', 'DocSummon', 'Pet', 'RefMonster', 'Monster', 'Elite', 'Boss', 'Tortoise', 'SectGuardian',
+    'AreaMonster', 'AreaElite', 'AreaBoss', 'FixedMonster', 'FixedElite', 'FixedBoss'];
+  /** Names of the kinds (TV-xx): the monsters of the realm's area of the base game, the same monsters at every realm. */
+  const KIND_NAMES = { RefMonster: 'Reference monster (Bambuki, the mean stats of the commons)', CultivatorBase: 'NPC before the variant', Monster: 'Wave monster (a common of the area)', Elite: 'Elite (first of the configs)', Boss: 'Boss (Taoist list)', AreaMonster: 'Area monster (game)',
+    AreaElite: 'Area elite (game)', AreaBoss: 'Area boss (game)', FixedMonster: 'Fixed monster (same at every realm)', FixedElite: 'Fixed elite (same at every realm)', FixedBoss: 'Fixed boss (same at every realm)' };
+  const kindName = k => KIND_NAMES[k] || ((m => m ? `Area monster ${m[1]} (game)` : k)(/^AreaMonster(\d)$/.exec(k)));
+  const _balData = {};
+  const balData = run => run.id in _balData ? _balData[run.id] : (_balData[run.id] = balDataOf((run.evidence || []).filter(f => BAL_UNITS.test(f.name) || BAL_MATRIX.test(f.name))));
+  /** The latest measure of every realm and variant over all runs (a later run of a realm replaces the older one). */
+  function balLatest(only) {
+    const byKey = {};
+    (DATA.autotest || []).slice().sort((a, b) => String(a.id).localeCompare(String(b.id))).forEach(r => {
+      const d = balData(r);
+      if (!d) return;
+      d.U.forEach(u => { if (!only || (u.variant || 'base') === only) byKey[`${u.variant || 'base'}|${u.realm}`] = r; });
+    });
+    const files = [];
+    Object.entries(byKey).forEach(([key, r]) => {
+      const [variant, realm] = key.split('|');
+      const keep = x => (x.variant || 'base') === variant && x.realm === realm;
+      const d = balData(r);
+      const q = v => /[",]/.test(String(v == null ? '' : v)) ? '"' + String(v).replace(/"/g, "'") + '"' : (v == null ? '' : v);
+      files.push({ name: 'balance-units.csv', _run: r.id, text: 'realm,kind,atk,def,hp,basis,rawHit,hitsMeasured,variant,name,settings,calKind,grade,hpBase,hpGrowth,atkMult\n' + d.U.filter(keep).map(u => [u.realm, u.kind, u.atk, u.def, u.hp, u.basis, u.rawHit, u.hitsMeasured, u.variant, q(u.name), q(u.settings), u.calKind || '', u.grade || '', u.hpBase || '', u.hpGrowth || '', u.atkMult || ''].join(',')).join('\n') });
+      files.push({ name: 'balance-matrix.csv', _run: r.id, text: 'realm,attacker,target,rawHit,damage,hitsToKill,variant\n' + d.M.filter(keep).map(m => [m.realm, m.attacker, m.target, m.rawHit, m.damage, m.hitsToKill, m.variant].join(',')).join('\n') });
+    });
+    return { files, runs: byKey };
+  }
+  /** balLatest of a variant, read once (the overview reads 55 of them: built and parsed again on every click, slow). */
+  const _balLatestD = {};
+  const balLatestData = v => v in _balLatestD ? _balLatestD[v] : (_balLatestD[v] = (L => ({ L, D: balDataOf(L.files) }))(balLatest(v)));
+  // ------------------------------------------------------------------ targets: what a good balance is
+  /** The hits a fight should take against the NPC cultivator of the same realm, by kind of unit (TV-xx):
+   *  in = the NPC brings it down in [lo, hi] hits; out = it brings the NPC down in [lo, hi] hits (null: not judged). */
+  const BAL_TARGETS_BASE = {
+    Copy: { in: [10, 30], out: [10, 30], why: 'a copy of its owner: an even fight' },
+    Minion: { in: [3, 8], out: [30, 60], why: 'a weak helper: falls fast, hits lightly' },
+    DocSummon: { in: [8, 20], out: [30, 60], why: 'a summon of Dao of Creation: sturdier than a minion, hits lightly' },
+    Pet: { in: [3, 10], out: [30, 60], why: "the player's pet: a helper" },
+    Monster: { in: [3, 6], out: [15, 30], why: 'a monster of a town raid: many of them, each weak' },
+    AreaMonster: { in: [3, 6], out: [15, 30], why: 'a common monster of the map' },
+    FixedMonster: { in: [3, 6], out: [15, 30], why: 'the same common monster at every realm' },
+    Elite: { in: [15, 30], out: [8, 15], why: 'an elite: a real fight' },
+    AreaElite: { in: [15, 30], out: [8, 15], why: 'an elite of the map' },
+    FixedElite: { in: [15, 30], out: [8, 15], why: 'the same elite at every realm' },
+    Boss: { in: [60, 150], out: [3, 6], why: 'a boss: long, dangerous' },
+    AreaBoss: { in: [60, 150], out: [3, 6], why: 'a boss of the map' },
+    FixedBoss: { in: [60, 150], out: [3, 6], why: 'the same boss at every realm' },
+    Tortoise: { in: [100, 300], out: null, why: 'a venerable tortoise: does not move, a wall of HP' },
+    FixedMonster: { in: null, out: null, why: 'the monster of realm 1 at every realm: not judged (how one monster grows)' },
+    FixedElite: { in: null, out: null, why: 'the same elite at every realm: not judged' },
+    FixedBoss: { in: null, out: null, why: 'the same boss at every realm: not judged' },
+    SectGuardian: { in: [15, 40], out: [5, 15], why: 'the guardian of a sect: an elite of the sect' },
+  };
+  /** The hits the standard cultivator (the bare NPCs of the realm at p40) should need by game difficulty
+   *  (monst_stronger_configs.json BalanceTargets, S&M Level 2): a common monster 5 / 10 / 20 / 32 / 45 at the realm 1,
+   *  an elite x4, a boss x15, a sect guardian x30; the tortoise by the hits of the monsters on it (500 / 300 / 200 /
+   *  120 / 60); the other way (BalanceTargetsOut) a common monster brings it down in 30 / 25 / 20 / 10 / 5 hits;
+   *  +- BAL_TOLERANCE (for now 40 %; scripts/game/calibrate-balance.py TOLERANCE). */
+  const BAL_TOLERANCE = 0.4;
+  /** The common monsters: the wave monster and the 8 commons of the realm's area (TV_Balance AREA_COMMONS). */
+  const BAL_COMMONS = ['RefMonster', 'Monster', 'AreaMonster', 'AreaMonster2', 'AreaMonster3', 'AreaMonster4', 'AreaMonster5', 'AreaMonster6', 'AreaMonster7', 'AreaMonster8'];
+  const BAL_BAND = v => [Math.round(v * (1 - BAL_TOLERANCE)), Math.round(v * (1 + BAL_TOLERANCE))];
+  const BAL_COMMON = [5, 10, 20, 32, 45].map(BAL_BAND), BAL_TORTOISE = [500, 300, 200, 120, 60], BAL_OUT_T = [30, 25, 20, 10, 5], BAL_OUT = BAL_OUT_T.map(BAL_BAND);
+  // the hits of an elite / a boss on the NPC: half / a fifth of those of a common monster (BalanceTargetsOut)
+  const BAL_OUT_ELITE = BAL_OUT_T.map(v => BAL_BAND(v / 2)), BAL_OUT_BOSS = BAL_OUT_T.map(v => BAL_BAND(v / 5));
+  function balTargetsFor(diff) {
+    const d = Math.max(1, Math.min(5, diff || 2)) - 1, c = BAL_COMMON[d], x = (r, f) => [r[0] * f, r[1] * f];
+    const t = Object.assign({}, BAL_TARGETS_BASE);
+    const lvl = `difficulty ${d + 1}`;
+    BAL_COMMONS.forEach(k => t[k] =Object.assign({}, t[k], { in: c, out: BAL_OUT[d], calOut: true, why: `a common monster: ${c[0]}-${c[1]} hits at ${lvl} at the realm 1; it brings the NPC down in ${BAL_OUT[d][0]}-${BAL_OUT[d][1]}` }));
+    ['Elite', 'AreaElite'].forEach(k => t[k] = Object.assign({}, t[k], { in: x(c, 4), out: BAL_OUT_ELITE[d], calOut: true, why: `an elite: 4x a common monster at ${lvl}; it brings the NPC down in half the hits of one` }));
+    ['Boss', 'AreaBoss'].forEach(k => t[k] = Object.assign({}, t[k], { in: x(c, 15), out: BAL_OUT_BOSS[d], calOut: true, why: `a boss: 15x a common monster at ${lvl}; it brings the NPC down in a fifth of the hits of one` }));
+    t.SectGuardian = Object.assign({}, t.SectGuardian, { in: x(c, 30), why: `the guardian of a sect: 30x a common monster at ${lvl} (twice a boss: a sect war)` });
+    const tt = BAL_TORTOISE[d];
+    t.Tortoise = { in: BAL_BAND(tt), out: null, by: ['Monster', 'AreaMonster'], why: `a venerable tortoise: the hits of a monster on it, ~${tt} at ${lvl}` };
+    // the standard: the hits to bring the monsters down (their HP is calibrated on it, HpCalibration); every other
+    // target (the summons, the hits of the monsters on the NPC) is a reference, shown but not in the score
+    // grows / growsOut: the band goes up realm by realm (a monster with a formula), judged or a reference alike
+    Object.keys(t).forEach(k => { t[k] = Object.assign({}, t[k], { cal: BAL_CALIBRATED.includes(k), grows: BAL_CALIBRATED.includes(k), growsOut: !!t[k].calOut }); });
+    return t;
+  }
+  /** The targets are those of the realm 1; each realm after it takes 20 % to 40 % more hits than the one before it
+   *  (scripts/game/calibrate-balance.py GROW_MIN, GROW_MAX). */
+  const BAL_GROW_MIN = 1.2, BAL_GROW_MAX = 1.4;
+  /** The other way (a monster brings the NPC down): 10 % to 20 % more a realm (GROW_OUT_MIN, GROW_OUT_MAX). */
+  const BAL_GROW_OUT_MIN = 1.1, BAL_GROW_OUT_MAX = 1.2;
+  /** The target of a kind in a direction at a realm: the monsters calibrated (not the tortoise) go up realm by realm. */
+  function balRange(T, k, dir, r) {
+    const range = (T[k] || {})[dir];
+    if (!range || !(dir === 'in' ? (T[k] || {}).grows : (T[k] || {}).growsOut) || k === 'Tortoise' || !(r > 1)) return range;
+    const [lo, hi] = dir === 'in' ? [BAL_GROW_MIN, BAL_GROW_MAX] : [BAL_GROW_OUT_MIN, BAL_GROW_OUT_MAX];
+    const round = v => v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
+    return [round(range[0] * Math.pow(lo, r - 1)), round(range[1] * Math.pow(hi, r - 1))];
+  }
+  const BAL_CALIBRATED = BAL_COMMONS.concat(['Elite','AreaElite', 'Boss', 'AreaBoss', 'Tortoise', 'SectGuardian']);
+  /** Is this target part of the standard (calibrated: the NPC brings a monster down)? */
+  const balIsStd = (T, k, dir) => dir === 'in' ? !!(T[k] || {}).cal : !!(T[k] || {}).calOut;
+  /** The geometric mean of the hits of the monsters judged as one of the kinds (D.judgedAs: by their type in the game)
+   *  over the realms (never: left out, counted apart). */
+  const BAL_MONSTER_ROWS = BAL_COMMONS.concat(['Elite', 'AreaElite', 'Boss', 'AreaBoss', 'Tortoise']);
+  function balMeanHits(D, kinds) {
+    const hs = [];
+    const at = [];
+    // never (no damage at all): a bug, listed; a monster down in one hit is judged by its band like any other (an
+    // easy difficulty / S&M Level can have it)
+    D.realms.forEach(r => BAL_MONSTER_ROWS.filter(k => kinds.includes(D.judgedAs ? D.judgedAs(k, r) : k)).forEach(k => {
+      const h = (D.inHits(r, k) || {}).hits;
+      if (h === Infinity) at.push(`R${r} ${k} never`);
+      else if (h > 0) hs.push(h);
+    }));
+    return { mean: hs.length ? Math.exp(hs.reduce((s, h) => s + Math.log(h), 0) / hs.length) : null, never: at.length, at };
+  }
+  /** The yellow zone: past either end of a band by 20 % at the realm 1, wider realm by realm up to 50 % at the realm
+   *  10 (the higher realms: more features add stats). */
+  const BAL_NEAR_R1 = 0.2, BAL_NEAR_R10 = 0.5;
+  const balNear = r => BAL_NEAR_R1 + (BAL_NEAR_R10 - BAL_NEAR_R1) * (Math.max(1, Math.min(10, r || 1)) - 1) / 9;
+  /** ok / near (past the band by balNear(realm) at most) / far / never / none, and the direction: 'many' (more hits than the target) or 'few'. */
+  function balVerdict(h, range, realm) {
+    const near = balNear(realm);
+    if (!range || h == null) return { level: 'none' };
+    if (h === Infinity) return { level: 'far', dir: 'many', text: 'never' };
+    if (h < range[0]) return { level: h >= range[0] * (1 - near) ? 'near' : 'far', dir: 'few' };
+    if (h > range[1]) return { level: h <= range[1] * (1 + near) ? 'near' : 'far', dir: 'many' };
+    return { level: 'ok' };
+  }
+  const VERDICT_MARK = { ok: '✓', near: '~', far: '✗', none: '' };
+  function balTargetCell(h, range, title, realm) {
+    const v = h == null ? null : h.hits, vd = balVerdict(v, range, realm);
+    const arrow = vd.dir === 'many' ? '▲' : vd.dir === 'few' ? '▼' : '';
+    const tip = title + (range ? ` · target ${range[0]}-${range[1]} hits: ${vd.level === 'ok' ? 'good' : vd.dir === 'many' ? 'too many hits' : 'too few hits'}` : '');
+    return `<td class="bcell bv-${vd.level}" title="${esc(tip)}">${v == null ? '' : (v === Infinity ? '&infin;' : short(v)) + (arrow ? ` <span class="barrow">${arrow}</span>` : '')}</td>`;
+  }
+  function balVerdictLegend() {
+    return `<div class="blegend"><span class="bkey bv-ok">✓ in the target</span><span class="bkey bv-near">~ up to 20 % (realm 1) to 50 % (realm 10) past the target</span><span class="bkey bv-far">✗ far off</span>
+      <span class="bnote">▲ more hits than the target (too tough / too weak a hitter) · ▼ fewer (falls / kills too fast)</span></div>`;
+  }
+
+  function balCell(h, title) {
+    const v = h == null ? null : h.hits;
+    return `<td class="bcell ${balBand(v)}" title="${esc(title)}">${v == null ? '' : v === Infinity ? '&infin;' : short(v)}</td>`;
+  }
+  function balLegend() {
+    return `<div class="blegend"><span>hits to bring down:</span>${BAL_BANDS.map(b => `<span class="bkey ${b.cls}">${b.label}</span>`).join('')}<span class="bkey b-b3">never</span>
+      <span class="bnote">red: down too fast · grey: a fair fight · blue: too tough</span></div>`;
+  }
+  /** only: 'all' the overview alone (no buttons), 'realm' the realms alone; none: both (the evidence of a run). */
+  function renderBalance(key, D, only) {
+    if (!D) return '';
+    let st = balState[key] || (D.realms.length === 1 ? String(D.realms[0]) : 'all');
+    if (only === 'all') st = 'all';
+    if (only === 'realm' && st === 'all') st = String(D.realms[0]);
+    const tabs = only === 'all' ? '' : `<div class="btabs">${D.realms.length > 1 && only !== 'realm' ? `<button data-bal="${esc(key)}" data-bal-v="all" class="${st === 'all' ? 'on' : ''}">Overview</button>` : ''}${
+      D.realms.map(r => `<button data-bal="${esc(key)}" data-bal-v="${r}" class="${st == r ? 'on' : ''}">Realm ${r}</button>`).join('')}</div>`;
+    let body;
+    const ref = 'Cultivator';
+    if (st === 'all') {
+      const others = D.kinds.filter(k => k !== ref);
+      const grid = (title, sub, fn) => `<div class="bblock"><h4>${esc(title)}</h4><div class="bsub">${esc(sub)}</div>
+        <div class="evtable"><table class="bheat"><thead><tr><th>Unit</th>${D.realms.map(r => `<th>R${r}</th>`).join('')}</tr></thead><tbody>${
+        others.map(k => `<tr><th>${esc(k)}</th>${D.realms.map(r => fn(k, r)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+      body = '<div class="bpair">' + grid('How fast the NPC cultivator of the realm brings each one down', 'hits of the NPC to bring it down (its average hit through the damage pipeline)',
+          (k, r) => { const h = D.inHits(r, k); return balTargetCell(h, D.range(k, 'in', r), h ? `R${r}: NPC -> ${k}: ${short(h.dmg)} a hit, ${h.hits === Infinity ? 'never' : short(h.hits) + ' hits'}` : 'not measured', r); })
+        + grid('How fast each one brings the NPC cultivator down', 'its hits to bring the NPC of the realm down (the player only takes hits in the test)',
+          (k, r) => { const h = D.hits(r, k, ref); return balTargetCell(h, D.range(k, 'out', r), h ? `R${r}: ${k} -> NPC: ${short(h.dmg)} a hit, ${h.hits === Infinity ? 'never' : short(h.hits) + ' hits'}` : 'does not attack / not measured', r); }) + '</div>';
+    } else {
+      const r = +st, us = D.U.filter(u => +u.realm === r), npc = us.find(u => u.kind === ref);
+      const x = (v, b) => { const a = num(v), c = num(b); return a == null || c == null || c === 0 ? '' : `<span class="bx">${(a / c) >= 10 ? Math.round(a / c) : (a / c).toFixed(a / c >= 1 ? 1 : 2)}×</span>`; };
+      const stats = `<div class="bblock"><h4>Realm ${r}: the units</h4><div class="bsub">value, then × the NPC cultivator of the realm</div><div class="evtable"><table class="bstats"><thead><tr><th>Unit</th><th>Attack</th><th>Defense</th><th>Max HP</th><th>Highest basis</th><th>Raw hit</th></tr></thead><tbody>${
+        us.map(u => `<tr><th title="${esc(u.name || '')}">${esc(kindName(u.kind))}${u.name ? `<div class="bsub">${esc(u.name)}</div>` : ''}</th><td>${short(num(u.atk))} ${x(u.atk, npc && npc.atk)}</td><td>${short(num(u.def))} ${x(u.def, npc && npc.def)}</td><td>${short(num(u.hp))} ${x(u.hp, npc && npc.hp)}</td><td>${esc(u.basis)}</td><td>${short(num(u.rawHit))} ${x(u.rawHit, npc && npc.rawHit)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      const atk = us.filter(u => D.M.some(m => +m.realm === r && m.attacker === u.kind));
+      const matrix = `<div class="bblock"><h4>Realm ${r}: who brings whom down</h4><div class="bsub">rows attack, columns are hit; a cell: hits to bring the target down (hover: damage a hit)</div><div class="evtable"><table class="bheat"><thead><tr><th>Attacker → target</th>${
+        us.map(u => `<th>${esc(u.kind)}</th>`).join('')}</tr></thead><tbody>${
+        atk.map(a => `<tr><th>${esc(a.kind)}</th>${us.map(d => a.kind === d.kind ? '<td class="bcell b-self"></td>' : (h => balCell(h, h ? `${a.kind} -> ${d.kind}: ${short(h.dmg)} a hit (raw ${short(h.raw)}), ${h.hits === Infinity ? 'never' : short(h.hits) + ' hits'}` : 'not measured'))(D.hits(r, a.kind, d.kind))).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+      body = stats + matrix;
+    }
+    return `<div class="balance" data-bal-run="${esc(key)}" data-bal-only="${esc(only || '')}">${tabs}${st === 'all' ? balVerdictLegend() : balLegend()}${body}</div>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-bal]');
+    if (!b) return;
+    const key = b.dataset.bal;
+    balState[key] = b.dataset.balV;
+    const box = document.querySelector(`.balance[data-bal-run="${CSS.escape(key)}"]`);
+    if (!box) return;
+    const run = (DATA.autotest || []).find(r => r.id === key);
+    box.outerHTML = renderBalance(key, key === 'latest' ? balLatestData(balState.variant || 'base').D : run && balData(run), box.dataset.balOnly || undefined);
+  });
+  function renderEvidence(s, run) {
+    const said = (s.checks || []).map(c => c.message || '').join('\n');
+    const files = ((run && run.evidence) || []).filter(f => said.includes(f.name));
+    const bal = files.some(f => BAL_UNITS.test(f.name)) ? renderBalance(run.id, balData(run)) : '';
+    return bal + files.map(f => `<details class="sclog evidence"${/\.md$/i.test(f.name) && !bal ? ' open' : ''}><summary>${esc(f.name)}</summary>
+      <div class="evbody">${/\.md$/i.test(f.name) ? mdHtml(f.text) : csvHtml(f.text)}</div></details>`).join('');
+  }
+
+  // ------------------------------------------------------------------ Balance tab (the TV-xx reports, latest of every realm)
+  const TARGET_LOGMAX = 4; // the verdict charts: up to 10k hits
+  /** Stats × the NPC of the realm: one panel a stat, a bar a unit, diverging from 1× on a log scale (left weaker, right stronger). */
+  const STATS = [['atk', 'Attack'], ['def', 'Defense'], ['hp', 'Max HP'], ['rawHit', 'Raw hit']];
+  const RATIO_MAX = 3; // 10^±3: the ends of the axis (beyond: cut, the value in the label)
+  function balStatsChart(D, realm) {
+    const us = D.U.filter(u => +u.realm === realm), npc = us.find(u => u.kind === 'Cultivator');
+    const rows = ORDER_KINDS.filter(k => k !== 'Cultivator' && us.some(u => u.kind === k));
+    if (!npc || !rows.length) return '<p class="bsub">No NPC cultivator measured for this realm.</p>';
+    const W = 340, rowH = 22, T = 22, B = 22, L = 92, R = 12, pw = W - L - R, H = T + rows.length * rowH + B;
+    const x = v => L + ((Math.max(-RATIO_MAX, Math.min(RATIO_MAX, v)) + RATIO_MAX) / (2 * RATIO_MAX)) * pw;
+    const ticks = [-3, -2, -1, 0, 1, 2, 3].map(e => `<line class="bgrid${e === 0 ? ' bzero' : ''}" x1="${x(e)}" x2="${x(e)}" y1="${T - 4}" y2="${H - B}"/><text class="baxis" x="${x(e)}" y="${H - 8}" text-anchor="middle">${e === 0 ? '1×' : e < 0 ? '1/' + Math.pow(10, -e) : Math.pow(10, e) + '×'}</text>`).join('');
+    const panel = ([key, label]) => {
+      const bars = rows.map((k, i) => {
+        const u = us.find(z => z.kind === k), a = num(u[key]), b = num(npc[key]);
+        const y = T + i * rowH;
+        const name = `<text class="blabel" x="${L - 6}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(k)}</text>`;
+        if (a == null || b == null || b <= 0) return name + `<text class="baxis" x="${x(0) + 4}" y="${y + rowH / 2 + 4}">-</text>`;
+        if (a <= 0) return name + `<text class="baxis" x="${x(0) - 4}" y="${y + rowH / 2 + 4}" text-anchor="end">0</text>`;
+        const lr = Math.log10(a / b), x0 = x(0), x1 = x(lr), w = Math.max(2, Math.abs(x1 - x0));
+        const ratio = a / b, txt = ratio >= 10 ? Math.round(ratio) + '×' : ratio >= 1 ? ratio.toFixed(1) + '×' : ratio >= 0.1 ? ratio.toFixed(2) + '×' : ratio.toExponential(0) + '×';
+        const right = lr >= 0;
+        return name + `<rect class="${right ? 'bbar-up' : 'bbar-dn'}" x="${right ? x0 : x0 - w}" y="${y + 4}" width="${w}" height="${rowH - 8}" rx="3"><title>${esc(`${k}: ${label} ${short(a)} = ${txt} the NPC (${short(b)})`)}</title></rect>`
+          + `<text class="bval" x="${right ? Math.min(W - R, x0 + w + 4) : Math.max(L, x0 - w - 4)}" y="${y + rowH / 2 + 4}" text-anchor="${right ? 'start' : 'end'}">${txt}</text>`;
+      }).join('');
+      return `<div class="bchart"><div class="bchart-t">${esc(label)}</div><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)} × the NPC, realm ${realm}">${ticks}${bars}</svg></div>`;
+    };
+    return `<div class="bcharts bstatcharts">${STATS.map(panel).join('')}</div>`;
+  }
+  const BAL_TABS = [['grid', 'Overview: difficulty × S&M Level'], ['hits', 'Summary: hits to bring down'], ['trend', 'Trend: hits by realm'], ['stats', 'Stats × NPC'], ['heat', 'Heat maps'], ['realm', 'By realm']];
+  /** The variants measured (base: the save as it is; gear, taoist...: TV-11.., TV-21..). */
+  let _balVariants = null;
+  function balVariants() { return _balVariants || (_balVariants = balVariantsOf()); }
+  function balVariantsOf() {
+    const v = new Set();
+    (DATA.autotest || []).forEach(r => { const d = balData(r); if (d) d.U.forEach(u => v.add(u.variant || 'base')); });
+    const all = ['base'].concat([...v].filter(x => x !== 'base').sort()).filter(x => v.has(x) || x === 'base');
+    // the grid measured (TW-xx: the standard settings): "base" (the test save as it is, not the standard) is left out
+    return all.some(x => /^d\d-sm\d+$/.test(x)) ? all.filter(x => x !== 'base') : all;
+  }
+  /** The hits a measured point would have at the formulas of the mod now (DATA.balanceFormula: HpFormula, AtkFormula,
+   *  GuardianHp), from the multiplier the monster had in the measure: HP, the hits go with it (hp / (hpBase x hpGrowth),
+   *  the guardian its hp); attack, by the damage formula of the game, max(A - D, 0.3 A) with D the defense of the NPC
+   *  (scripts/game/calibrate-balance.py atk_scale, --optimize). null: no formula for it (its attack is the game's). */
+  function balPredict(D, kind, dir, r, h) {
+    const F = DATA && DATA.balanceFormula;
+    if (!F || h == null || h === Infinity || !(h > 0)) return null;
+    const u = D.U.find(x => +x.realm === r && x.kind === kind);
+    const ck = u && (u.calKind || (kind === 'SectGuardian' ? 'Guardian' : ''));
+    if (!ck) return null;
+    const g = Math.max(1, Math.min(10, num(u.grade) || r));
+    const val = f => { if (!f || !(f.A > 0)) return null; const dd = (f.D || [])[Math.min(D.diff, (f.D || []).length) - 1]; return f.A * Math.pow(f.Q || 1, g - 1) * (dd > 0 ? dd : 1); };
+    if (dir === 'in') {
+      const hp = num(u.hp), base = num(u.hpBase), gr = num(u.hpGrowth);
+      const v = val(ck === 'Guardian' ? F.GuardianHp : (F.HpFormula || {})[ck]);
+      const old = ck === 'Guardian' ? hp : (hp && base && gr ? hp / (base * gr) : null);
+      return v && old ? h * v / old : null;
+    }
+    const v = val((F.AtkFormula || {})[ck]), am = num(u.atkMult), a = num(u.atk);
+    if (!v || !am || !a) return null;
+    const npc = D.U.find(x => +x.realm === r && x.kind === 'Cultivator'), dn = Math.max(0, num(npc && npc.def) || 0);
+    const dmg = x => Math.max(x - dn, 0.3 * x);
+    return h * dmg(a) / dmg(a * v / am);
+  }
+  /** One direction of a kind across the realms: the target band in green, each point marked by its verdict. */
+  function balTargetChart(kind, dir, D) {
+    const range = (D.T[kind] || {})[dir];
+    const W = 420, H = 200, L = 38, R = 10, T = 30, B = 24, pw = W - L - R, ph = H - T - B;
+    const xs = D.realms, x = r => L + (xs.length < 2 ? pw / 2 : (xs.indexOf(r) / (xs.length - 1)) * pw);
+    // up to 10k hits (even difficulty 5 + S&M Level 10 is about 1k): more, drawn at the top
+    const y = h => h === Infinity ? T - 18 : T + ph - (Math.min(TARGET_LOGMAX, Math.log10(Math.max(1, h))) / TARGET_LOGMAX) * ph;
+    const pts = xs.map(r => ({ r, h: (dir === 'in' ? D.inHits(r, kind) : D.hits(r, kind, 'Cultivator')) || {} })).map(p => ({ r: p.r, h: p.h.hits, dmg: p.h.dmg })).filter(p => p.h != null);
+    const grid = [0, 1, 2, 3, 4].map(e => `<line class="bgrid" x1="${L}" x2="${W - R}" y1="${y(Math.pow(10, e))}" y2="${y(Math.pow(10, e))}"/><text class="baxis" x="${L - 4}" y="${y(Math.pow(10, e)) + 3}" text-anchor="end">${['1', '10', '100', '1k', '10k'][e]}</text>`).join('');
+    // the band of each realm (the monsters calibrated: wider upwards realm by realm)
+    const rr = r => D.range(kind, dir, r);
+    // the band (green) and the yellow zone around it (up to balNear(realm) past either end): k, the share past them
+    // the realms with a band: judged there (a target for its kind) and measured (the tortoise: the realm 3 alone; a
+    // monster with no hit that way: none); runs of realms next to each other, each drawn on its own, half a step past
+    // its ends (a single realm: a strip of a step)
+    const banded = xs.filter(r => rr(r) && pts.some(p => p.r === r));
+    const runs = banded.reduce((a, r) => { const l = a[a.length - 1]; if (l && xs.indexOf(r) === xs.indexOf(l[l.length - 1]) + 1) l.push(r); else a.push([r]); return a; }, []);
+    const half = xs.length < 2 ? pw / 2 : pw / (xs.length - 1) / 2;
+    const poly = (k, cls, title) => runs.map(bx => {
+      const at = r => [rr(r)[0] * (1 - k(r)), rr(r)[1] * (1 + k(r))], first = at(bx[0]), last = at(bx[bx.length - 1]);
+      const x0 = Math.max(L, x(bx[0]) - half).toFixed(1), x1 = Math.min(W - R, x(bx[bx.length - 1]) + half).toFixed(1);
+      const top = bx.map(r => `${x(r).toFixed(1)},${y(at(r)[1]).toFixed(1)}`), bottom = bx.slice().reverse().map(r => `${x(r).toFixed(1)},${y(at(r)[0]).toFixed(1)}`);
+      const pad = [`${x0},${y(first[1]).toFixed(1)}`].concat(top, [`${x1},${y(last[1]).toFixed(1)}`, `${x1},${y(last[0]).toFixed(1)}`], bottom, [`${x0},${y(first[0]).toFixed(1)}`]).join(' ');
+      return `<polygon class="${cls}" points="${pad}"><title>${esc(title)}</title></polygon>`;
+    }).join('');
+    const lastR = xs[xs.length - 1], grows = range && xs.length && rr(lastR) && rr(lastR)[1] !== range[1];
+    const unjudged = xs.filter(r => !rr(r));
+    const band = range && xs.length ? poly(balNear, 'bnear', `near: up to ${BAL_NEAR_R1 * 100} % past the target at realm 1, ${BAL_NEAR_R10 * 100} % at realm 10`)
+      + poly(() => 0, 'btarget', `target: ${range[0]}-${range[1]} hits at realm 1${grows ? `, up to ${rr(xs[xs.length - 1])[1]} at realm ${xs[xs.length - 1]} (${dir === 'in' ? '+20 % to +40 %' : '+10 % to +20 %'} a realm)` : ''}`) : '';
+    const xl = xs.map(r => `<text class="baxis" x="${x(r)}" y="${H - 6}" text-anchor="middle">R${r}</text>`).join('');
+    const line = pts.length ? `<path class="bline ${dir === 'in' ? 'bl-in' : 'bl-out'}" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.r).toFixed(1)},${y(p.h).toFixed(1)}`).join('')}"/>` : '';
+    // the trend: log(hits) by realm, least squares over the realms measured (a monster with damage): what the formula
+    // A x Q ^ (realm - 1) should follow; grey dashes
+    const fin = pts.filter(p => p.h !== Infinity && p.h > 0);
+    const trend = fin.length >= 3 ? (() => {
+      const n = fin.length, mx = fin.reduce((s, p) => s + p.r, 0) / n, my = fin.reduce((s, p) => s + Math.log(p.h), 0) / n;
+      const sxx = fin.reduce((s, p) => s + (p.r - mx) * (p.r - mx), 0), b = sxx ? fin.reduce((s, p) => s + (p.r - mx) * (Math.log(p.h) - my), 0) / sxx : 0;
+      const at = r => Math.exp(my + b * (r - mx));
+      return `<path class="btrend" d="M${x(xs[0]).toFixed(1)},${y(at(xs[0])).toFixed(1)}L${x(xs[xs.length - 1]).toFixed(1)},${y(at(xs[xs.length - 1])).toFixed(1)}"><title>${esc(`trend: ${short(at(xs[0]))} hits at realm ${xs[0]}, x${Math.exp(b).toFixed(2)} a realm, ${short(at(xs[xs.length - 1]))} at realm ${xs[xs.length - 1]}`)}</title></path>`;
+    })() : '';
+    const dots = pts.map(p => {
+      const pr = rr(p.r), vd = balVerdict(p.h, pr, p.r);
+      const tip = `realm ${p.r}: ${p.h === Infinity ? 'never' : short(p.h) + ' hits'} (${short(p.dmg)} a hit)` + (pr ? ` · target ${pr[0]}-${pr[1]}: ${vd.level === 'ok' ? 'good' : vd.dir === 'many' ? 'too many hits' : 'too few hits'}` : '');
+      const mark = vd.level === 'ok' ? '✓' : vd.dir === 'many' ? '▲' : vd.dir === 'few' ? '▼' : '';
+      return `<g><circle class="bdot bv-${vd.level}" cx="${x(p.r).toFixed(1)}" cy="${y(p.h).toFixed(1)}" r="6"><title>${esc(tip)}</title></circle><text class="bmark" x="${x(p.r).toFixed(1)}" y="${(y(p.h) + 3.5).toFixed(1)}" text-anchor="middle">${mark}</text></g>`;
+    }).join('');
+    const ok = pts.filter(p => balVerdict(p.h, rr(p.r), p.r).level === 'ok').length, judged = pts.filter(p => rr(p.r)).length;
+    // the predicted line: the same measure at the formulas of the mod now (purple; hollow dots, green edge in the band)
+    const pre = pts.map(p => ({ r: p.r, h: balPredict(D, kind, dir, p.r, p.h) })).filter(p => p.h != null);
+    const pok = pre.filter(p => balVerdict(p.h, rr(p.r), p.r).level === 'ok').length, pjudged = pre.filter(p => rr(p.r)).length;
+    const yc = h => Math.max(T - 12, y(h));
+    const pred = pre.length ? `<path class="bpred" d="${pre.map((p, i) => `${i ? 'L' : 'M'}${x(p.r).toFixed(1)},${yc(p.h).toFixed(1)}`).join('')}"/>` + pre.map(p => {
+      const vd = balVerdict(p.h, rr(p.r), p.r);
+      return `<circle class="bpred-dot bp-${vd.level}" cx="${x(p.r).toFixed(1)}" cy="${yc(p.h).toFixed(1)}" r="3.5"><title>${esc(`realm ${p.r}, predicted at the formula now (${DATA.balanceFormula.file || 'the config'}): ${short(p.h)} hits · ${vd.level === 'ok' ? 'good' : vd.dir === 'many' ? 'too many hits' : 'too few hits'}`)}</title></circle>`;
+    }).join('') : '';
+    const head = dir === 'in' ? `the NPC brings it down` : `it brings the NPC down`;
+    return `<div class="bchart"><div class="bchart-t">${esc(head)} <span class="bsub">${!pts.length ? 'not measured' : range ? `${balIsStd(D.T, kind, dir) ? '' : 'reference '}target ${range[0]}-${range[1]} hits${grows ? ` at realm 1, ${dir === 'in' ? '+20 % to +40 %' : '+10 % to +20 %'} a realm` : ''} · <b>${ok}/${judged}</b> realms good${pjudged ? ` · <span class="bpred-t">predicted <b>${pok}/${pjudged}</b></span>` : ''}${range && unjudged.length ? ` · not judged at ${unjudged.map(r => 'R' + r).join(', ')} (another kind there)` : ''}` : 'not judged'}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(kindName(kind) + ': ' + head)}">${band}${grid}${xl}<text class="baxis" x="${L - 4}" y="${T - 15}" text-anchor="end">never</text>${trend}${line}${dots}${pred}</svg></div>`;
+  }
+  /** One line a kind: its role, the targets, what was measured, how many realms are good, in words. */
+  function balScorecard(D, kinds) {
+    const sum = (k, dir) => {
+      const range = (D.T[k] || {})[dir];
+      const hs = D.realms.map(r => ((dir === 'in' ? D.inHits(r, k) : D.hits(r, k, 'Cultivator')) || {}).hits).filter(h => h != null);
+      if (!hs.length) return { cell: '<td class="bsc-na">not measured</td>', ok: null };
+      if (!range) {
+        // no target (the fixed monsters: one monster at every realm, how it grows): the measure alone
+        const fin0 = hs.filter(h => h !== Infinity);
+        const never0 = hs.length - fin0.length;
+        return { cell: `<td class="bsc-na">not judged · measured ${fin0.length ? `${short(Math.min(...fin0))}-${short(Math.max(...fin0))}` : '-'}${never0 ? ` <b class="bnever">never ×${never0}</b>` : ''}<div class="bsub">${D.realms.map(r => { const h = ((dir === 'in' ? D.inHits(r, k) : D.hits(r, k, 'Cultivator')) || {}).hits; return h == null ? '' : `R${r} ${h === Infinity ? '∞' : short(h)}`; }).filter(Boolean).join(' · ')}</div></td>`, ok: null };
+      }
+      // the realms judged (not those where the monster is of another kind with no target that way)
+      const vds = D.realms.map(r => ({ r, h: ((dir === 'in' ? D.inHits(r, k) : D.hits(r, k, 'Cultivator')) || {}).hits })).filter(x => x.h != null && D.range(k, dir, x.r)).map(x => balVerdict(x.h, D.range(k, dir, x.r), x.r));
+      if (!vds.length) return { cell: '<td class="bsc-na">not judged at the realms measured</td>', ok: null };
+      const ok = vds.filter(v => v.level === 'ok').length, many = vds.filter(v => v.dir === 'many').length, few = vds.filter(v => v.dir === 'few').length;
+      const fin = hs.filter(h => h !== Infinity);
+      const span = fin.length ? `${short(Math.min(...fin))}-${short(Math.max(...fin))}` : '';
+      const word = ok === vds.length ? 'good' : many >= few ? (dir === 'in' ? 'too tough' : 'hits too lightly') : (dir === 'in' ? 'falls too fast' : 'kills too fast');
+      const std = balIsStd(D.T, k, dir);
+      const level = !std ? 'ref' : ok === vds.length ? 'ok' : ok >= vds.length / 2 ? 'near' : 'far';
+      return { cell: `<td class="bsc bv-${level}"><b>${ok}/${vds.length}</b> ${esc(word)}${std ? '' : ' <span class="bref">reference, not calibrated</span>'}<div class="bsub">measured ${span}${hs.includes(Infinity) ? ', never at times' : ''} · target ${range[0]}-${range[1]}${D.realms.length && (D.range(k, dir, D.realms[D.realms.length - 1]) || range)[1] !== range[1] ? ` at realm 1, ${dir === 'in' ? '+20 % to +40 %' : '+10 % to +20 %'} a realm` : ''}</div></td>`, ok };
+    };
+    return `<div class="evtable"><table class="bscore"><thead><tr><th>Unit</th><th>Role</th><th>The NPC brings it down</th><th>It brings the NPC down</th></tr></thead><tbody>${
+      kinds.map(k => { const a = sum(k, 'in'), b = sum(k, 'out'); return `<tr><th>${esc(kindName(k))}</th><td class="bsub">${esc((D.T[k] || {}).why || '')}</td>${a.cell}${b.cell}</tr>`; }).join('')}</tbody></table></div>`;
+  }
+
+  /** The share of the standard met by a variant: the calibrated targets (the NPC brings each monster down), every realm. */
+  function balScore(D) {
+    let ok = 0, many = 0, few = 0, n = 0;
+    Object.keys(D.T).forEach(k => ['in', 'out'].forEach(dir => {
+      const range = D.T[k][dir];
+      if (!range || !balIsStd(D.T, k, dir)) return;
+      D.realms.forEach(r => {
+        const h = ((dir === 'in' ? D.inHits(r, k) : D.hits(r, k, 'Cultivator')) || {}).hits;
+        const rg = D.range(k, dir, r);
+        if (h == null || !rg) return;
+        const v = balVerdict(h, rg, r); n++;
+        if (v.level === 'ok') ok++; else if (v.dir === 'many') many++; else few++;
+      });
+    }));
+    return { ok, many, few, n, share: n ? ok / n : null };
+  }
+  /** The grid of the TW-xx reports: game difficulty 1-5 (rows) x S&M Level 0-10 (columns), each cell the share of the
+   *  targets met (click: that variant). The standard is difficulty 2, Level 2. */
+  function balGrid(variants) {
+    const cells = {};
+    variants.forEach(v => { const m = /^d(\d)-sm(\d+)$/.exec(v); if (m) cells[`${m[1]}|${+m[2]}`] = v; });
+    if (!Object.keys(cells).length) return '<p class="bsub">No grid yet: run the TW-xx scenarios (55, every difficulty x S&M Level) with -ConfirmTools.</p>';
+    const levels = [...Array(11).keys()];
+    const row = d => `<tr><th>Difficulty ${d}</th>${levels.map(l => {
+      const v = cells[`${d}|${l}`];
+      if (!v) return '<td class="bgcell"></td>';
+      const D = balLatestData(v).D;
+      if (!D) return '<td class="bgcell"></td>';
+      const s = balScore(D);
+      const m = ks => balMeanHits(D, ks);
+      // by the type of the monster in the game (the wave monster: an elite from the realm 3 or 4)
+      const c = m(['Monster', 'AreaMonster']), e = m(['Elite', 'AreaElite']), b = m(['Boss', 'AreaBoss']), t = m(['Tortoise']);
+      const tc = (D.T.Monster || {}).in;
+      // the S&M Level 2 column is judged: the averages of the four groups against their targets (ok: all in,
+      // near: all within the yellow zone); one realm alone is noisy (the NPCs differ from world to world): the % of the
+      // realms in the target is shown beside it. The other Levels leave the standard on purpose
+      const mr = D.realms.reduce((s, r) => s + r, 0) / Math.max(1, D.realms.length);
+      // the reference monster (a measure of it): its means both ways judged alone, the others references
+      const ref = D.hasRef ? m(['RefMonster']) : null;
+      const refOut = D.hasRef ? (hs => hs.length ? Math.exp(hs.reduce((a, h) => a + Math.log(h), 0) / hs.length) : null)(D.realms.map(r => (D.hits(r, 'RefMonster', 'Cultivator') || {}).hits).filter(h => h > 0 && h !== Infinity)) : null;
+      const vds = D.hasRef ? [[ref.mean, 'in'], [refOut, 'out']].filter(([x]) => x != null).map(([x, dir]) => balVerdict(x, D.range('RefMonster', dir, mr), mr).level)
+        : [[c, 'Monster'], [e, 'Elite'], [b, 'Boss'], [t, 'Tortoise']].filter(([x]) => x.mean != null).map(([x, k]) => balVerdict(x.mean, D.range(k, 'in', mr), mr).level);
+      const nv = c.never + e.never + b.never + t.never + (ref ? ref.never : 0);
+      // never (no damage at all): a bug, red in every column
+      const lv = nv ? 'far' : l !== 2 ? 'ref' : !vds.length ? 'none' : vds.every(x => x === 'ok') ? 'ok' : vds.every(x => x !== 'far') ? 'near' : 'far';
+      const arrow = c.mean == null || !tc ? '' : c.mean > tc[1] ? ' ▲' : c.mean < tc[0] ? ' ▼' : '';
+      const std = d === 2 && l === 2 ? ' bstd' : '';
+      const f = x => x.mean == null ? '-' : short(x.mean);
+      // the other Levels: blue, darker the more hits a common monster takes (log scale, 1 to 300 hits)
+      const shade = lv === 'ref' && c.mean != null ? ` style="background: color-mix(in oklab, #2f7fd8 ${Math.round(8 + 42 * Math.min(1, Math.log10(Math.max(1, c.mean)) / Math.log10(300)))}%, var(--panel))"` : '';
+      return `<td class="bgcell bv-${lv}${std}"${shade} data-balvar="${esc(v)}" data-baltab="hits" title="${esc(`difficulty ${d}, S&M Level ${l}: hits of the cultivator to bring down a common monster ${f(c)} (target at Level 2: ${tc ? tc[0] + '-' + tc[1] : '-'}), an elite ${f(e)}, a boss ${f(b)}; hits of a monster on the tortoise ${f(t)}${nv ? ` · NO DAMAGE (never): ${c.at.concat(e.at, b.at, t.at).join(', ')}` : ''} · standard met: ${s.ok}/${s.n} · click: the details`)}">
+        <b>${ref ? `${f(ref)} / ${refOut == null ? '-' : short(refOut)}` : f(c)}${ref ? '' : arrow}</b>${ref ? `<div class="bsub">common ${f(c)}</div>` : ''}<div class="bsub">E ${f(e)} · B ${f(b)}</div><div class="bsub">T ${f(t)}${l === 2 && s.share != null ? ` · ${Math.round(s.share * 100)}%` : ''}${nv ? ` · <b class="bnever">∞${nv}</b>` : ''}</div></td>`;
+    }).join('')}</tr>`;
+    return `<p class="bexplain">Each cell: one game difficulty with one S&M Level preset, every realm measured. <b>A measure of the reference monster</b> (Bambuki with the mean stats of the commons of the realm, the only monster fought): the big number is its hits to bring down / its hits to bring the NPC down, and it alone is judged; every other unit (its hits from the reference's through the damage pipeline) is a reference. <b>Big number: the hits of a cultivator</b> (the standard: four bare NPCs of the realm at p40, the median of their hits) <b>to bring down a common monster</b>; E an elite, B a boss; T the hits of a monster on the venerable tortoise (geometric means over the realms). The standard (monst_stronger_configs.json BalanceTargets, the HP of the monsters is calibrated on it at <b>S&M Level 2</b>): a common monster ~5 hits at difficulty 1, 10 at 2, 20 at 3, 32 at 4, 45 at 5 at the realm 1 (+-40 % for now; each realm after it takes 20 % to 40 % more than the one before; the other way a common monster brings the NPC down in 30 / 25 / 20 / 10 / 5 hits at the realm 1, 10 % to 20 % more a realm; an elite in half, a boss in a fifth), an elite 4×, a boss 15×, the tortoise ~500 / 300 / 200 / 120 / 60 (measured at the realm 3 only: the Spiritlock Circles of the game). Only the <b>S&M Level 2</b> column is judged (color: the four averages against their targets, green all in, yellow all within the yellow zone (20 % past the target at realm 1, up to 50 % at realm 10); %: the realms in the target, one realm alone is noisy; <b>difficulty 2, Level 2</b> framed); the other Levels move away from it on purpose: to the left weaker monsters (▼), to the right tougher (▲); not judged, blue: darker = more hits; a cell shows the latest measure of its variant, of the measure and the formulas of its day (an old grid run until the grid runs again). <b>Red ∞N in any column: N measures where the attacker did no damage at all (a bug to look at, hover for the realms).</b> A monster down in one hit is judged by its band like any other. Click a cell for its details.</p>
+      ${balVerdictLegend()}
+      <div class="evtable"><table class="bgrid-t"><thead><tr><th></th>${levels.map(l => `<th>S&M Level ${l}</th>`).join('')}</tr></thead><tbody>${[1, 2, 3, 4, 5].map(row).join('')}</tbody></table></div>`;
+  }
+
+  function renderBalanceTab() {
+    const variants = balVariants();
+    // default: the standard (difficulty 2, S&M Level 2) when the grid is measured, else the save as it is
+    const variant = variants.includes(balState.variant) ? balState.variant : variants.includes('d2-sm02') ? 'd2-sm02' : 'base';
+    balState.variant = variant;
+    const { L, D } = balLatestData(variant);
+    if (!D) return `<section class="card balance-tab"><h3>Balance</h3><p>No balance report yet: run <code>run-autotest-parallel.ps1 -Scenario TV-01,TV-02,TV-03,TV-04,TV-05,TV-06,TV-07,TV-08,TV-09,TV-10 -ConfirmTools</code> (TV-xx: one realm a scenario, side by side), then update the viewer.</p></section>`;
+    const src = Object.entries(L.runs).map(([k, r]) => `R${k.split('|')[1]}${k.split('|')[0] !== 'base' ? ' (' + esc(k.split('|')[0]) + ')' : ''}: ${esc(r.id)}`).join(' · ');
+    const hasGrid = variants.some(v => /^d\d-sm\d+$/.test(v));
+    const sub = balState.tab || (hasGrid ? 'grid' : 'hits');
+    const realm = +(balState.statsRealm || D.realms[0]);
+    const kinds = D.kinds.filter(k => k !== 'Cultivator' && k !== 'Player');
+    const VNAME = { base: 'Base (the save as it is)', gear: 'Gear (ring, outfit, artifact of the realm)', taoist: 'Taoist paths (body, heart, sense, karma)', difficulty2: 'Difficulty 2 (instead of the save: CrueltyShura)', hardest: 'Hardest (difficulty 5, S&M Level 10, long game, boss rage)' };
+    const vname = v => { const m = /^d(\d)-sm(\d+)$/.exec(v); return m ? `Difficulty ${m[1]} · S&M Level ${+m[2]}` : (VNAME[v] || v); };
+    // two levels: the views (tabs); under every view but the overview (the whole grid at once) the variant it shows,
+    // in one box with what it was measured with and where from
+    const views = `<nav class="bviews">${BAL_TABS.map(([k, l]) => `<button data-baltab="${k}" class="${sub === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</nav>`;
+    const grid = variants.filter(v => /^d\d-sm\d+$/.test(v)), other = variants.filter(v => !/^d\d-sm\d+$/.test(v));
+    const opt = v => `<option value="${esc(v)}"${v === variant ? ' selected' : ''}>${esc(vname(v))}${v === 'd2-sm02' ? ' (the standard)' : ''}</option>`;
+    const settings = [...new Set(D.U.map(u => u.settings).filter(Boolean))];
+    // prev / next: the variants in the order of the list (the grid, then the other measures); also the keys left / right
+    const order = grid.concat(other), at = order.indexOf(variant);
+    const step = (k, label, title) => `<button class="bctx-step" ${order[at + k] ? `data-balvar="${esc(order[at + k])}"` : 'disabled'} title="${esc(title + (order[at + k] ? ': ' + vname(order[at + k]) : ''))} (key ${k < 0 ? 'left' : 'right'})">${label}</button>`;
+    const ctx = sub === 'grid' ? '' : `<div class="bctx">
+      ${step(-1, '◀', 'Previous')}<label class="bctx-pick"><b>Variant</b> <select data-balvar-select>${grid.length ? `<optgroup label="The grid (TW-xx: difficulty × S&M Level)">${grid.map(opt).join('')}</optgroup>` : ''}${other.length ? `<optgroup label="Other measures (TV-xx)">${other.map(opt).join('')}</optgroup>` : ''}</select></label>${step(1, '▶', 'Next')}
+      ${variant !== 'd2-sm02' && grid.includes('d2-sm02') ? '<button class="bctx-std" data-balvar="d2-sm02">Back to the standard</button>' : ''}
+      <div class="bctx-info"><b>Measured with:</b> ${settings.length ? settings.map(esc).join('<br>') : 'not recorded (a report older than the settings column)'}</div>
+      <details class="bctx-src"><summary>Sources (the run of each realm)</summary>${src}</details>
+    </div>`;
+    const subtabs = views + ctx;
+    let body = '';
+    if (sub === 'grid') body = balGrid(variants);
+    else if (sub === 'hits') body = `<p class="bexplain">Every kind of unit is set against the NPC cultivator of its realm: how many hits the NPC needs to bring it down, how many it needs to bring the NPC down. Each kind has a target (its role: a minion should fall fast, a boss should last and hit hard). <b>Green: in the target. ▲ more hits than the target</b> (it is too tough, or it hits too lightly). <b>▼ fewer</b> (it falls too fast, or it kills too fast).</p>
+      ${balVerdictLegend()}
+      ${balScorecard(D, kinds)}`;
+    else if (sub === 'trend') body = `<div class="bsub">left: the NPC brings it down · right: it brings the NPC down · green band: the target · y: hits, log scale · top: never · grey dots: the trend${DATA.balanceFormula ? ` · <span class="bpred-t">purple: predicted, the same measure at the formulas now (${esc(DATA.balanceFormula.file || 'the config')}; HP: the hits go with the multiplier, attack: max(A - D, 0.3 A))</span>` : ''}</div>
+      ${kinds.map(k => `<div class="bkind"><div class="bkind-t">${esc(kindName(k))} <span class="bsub">${esc((D.T[k] || {}).why || '')}</span></div><div class="bcharts bpair2">${balTargetChart(k, 'in', D)}${balTargetChart(k, 'out', D)}</div></div>`).join('')}`;
+    else if (sub === 'stats') body = `<div class="btabs">${D.realms.map(r => `<button data-balstat="${r}" class="${realm === r ? 'on' : ''}">Realm ${r}</button>`).join('')}</div>
+      <div class="blegend2"><span><span class="bkey2 bbar-up"></span> stronger than the NPC cultivator of the realm</span><span><span class="bkey2 bbar-dn"></span> weaker</span><span>log scale, 1× = the NPC</span></div>
+      ${balStatsChart(D, realm)}`;
+    else if (sub === 'heat') body = renderBalance('latest', D, 'all');
+    else body = renderBalance('latest', D, 'realm');
+    return `<section class="card balance-tab">
+      <h3>Balance</h3>
+      <div class="bsub">How many hits the standard NPC cultivator of each realm needs to bring the monsters down, and they it (the latest measure of every realm; TW-xx: every realm, one difficulty × S&M Level a scenario; TV-xx: one realm a scenario).</div>
+      ${subtabs}<div class="bview-body">${body}</div>
+    </section>`;
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-baltab],[data-balstat],[data-balvar]');
+    if (!t) return;
+    if (t.dataset.balvar) balState.variant = t.dataset.balvar;
+    if (t.dataset.baltab) balState.tab = t.dataset.baltab;
+    if (t.dataset.balstat) balState.statsRealm = t.dataset.balstat;
+    const sec = document.querySelector('.balance-tab');
+    if (sec) sec.outerHTML = renderBalanceTab();
+  });
+  // the keys left / right: the previous / next variant (the balance tab, no image open, not typing)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || !$('#modal').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    const b = document.querySelectorAll('.balance-tab .bctx-step')[e.key === 'ArrowLeft' ? 0 : 1];
+    if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  });
+  document.addEventListener('change', e => {
+    const s = e.target.closest('[data-balvar-select]');
+    if (!s) return;
+    balState.variant = s.value;
+    const sec = document.querySelector('.balance-tab');
+    if (sec) sec.outerHTML = renderBalanceTab();
+  });
+
   function renderScenarioDetail(s) {
     const r = currentRun('auto');
     const checkLi = c => `<li><span class="cid">${esc(c.id || '')}</span><span>${badge(c.status)}</span>
@@ -368,6 +942,7 @@
       ${renderWhat(defOf(s.id))}
       ${rest.length ? `<ul class="checks cols">${rest.map(checkLi).join('')}</ul>` : ''}
       ${s.error ? `<div class="err">${esc(s.error)}</div>` : ''}
+      ${renderEvidence(s, src)}
       ${cards ? `<div class="shot-grid">${cards}</div>` : '<div class="noshot">No screenshot.</div>'}
       <details class="sclog"><summary>Mod log during the scenario <span class="feat">(${log.length} lines${logErr ? `, <span style="color:var(--ng)">${logErr} errors</span>` : ''})</span></summary>
         <div class="logview">${logHtml(log)}</div></details>
@@ -514,7 +1089,7 @@
     if (!DATA) { $('#empty').hidden = false; $('#view').innerHTML = ''; return; }
     $('#generated').textContent = 'Data generated ' + fmtTime(DATA.generatedAt);
     renderRunPicker();
-    $('#view').innerHTML = state.tab === 'unit' ? renderUnit() : state.tab === 'status' ? renderStatus() : state.tab === 'modlog' ? renderModLogs() : renderAuto();
+    $('#view').innerHTML = state.tab === 'unit' ? renderUnit() : state.tab === 'status' ? renderStatus() : state.tab === 'modlog' ? renderModLogs() : state.tab === 'balance' ? renderBalanceTab() : renderAuto();
     stickyOffsets();
     writeHash();
   }

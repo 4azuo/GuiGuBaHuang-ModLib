@@ -93,6 +93,10 @@ foreach ($d in $dirs) {
     $rf = Join-Path $dir 'results.json'
     if (-not (Test-Path -LiteralPath $rf)) { Write-Host "missing: $runId" -ForegroundColor Yellow; continue }
     $parts += $dir
+    # the evidence files of the scenarios (balance-table.md, summon-balance.csv...): kept, a later run's replaces one
+    foreach ($ev in @(Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Extension -in '.csv', '.md' })) {
+        Copy-Item -LiteralPath $ev.FullName -Destination (Join-Path $out $ev.Name) -Force
+    }
     $res = Get-Content -LiteralPath $rf -Raw -Encoding UTF8 | ConvertFrom-Json
     if (-not $first) { $first = $res }
     $last = $res
@@ -161,5 +165,11 @@ if (-not $KeepParts) {
 }
 $pinNote = if ($Note) { $Note } else { "parallel run ${stamp}: $($merged.summary.pass) OK, $($merged.summary.fail + $merged.summary.error) NG, $($merged.summary.skip) SKIP" }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\pin-test-run.ps1') -Run $stamp -Note $pinNote | Out-Host
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\..\test-viewer\update-data.ps1') -RepoRoot $repo | Out-Null
-Write-Host "test viewer updated: one run $stamp"
+# the output is hidden, not the failure: an update that failed (out of memory with the games still open...) said
+# "updated" and the viewer kept its old data
+$viewerOut = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\..\test-viewer\update-data.ps1') -RepoRoot $repo 2>&1
+if ($LASTEXITCODE -eq 0) { Write-Host "test viewer updated: one run $stamp" }
+else {
+    $viewerOut | Select-Object -Last 5 | Out-Host
+    Write-Host "test viewer NOT updated (exit $LASTEXITCODE): run GuiGuBaHuang-ModLib\test-viewer\update-data.ps1" -ForegroundColor Yellow
+}

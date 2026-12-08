@@ -380,7 +380,8 @@ function Confirm-ToolRun([string[]]$Ids, [switch]$Confirmed) {
 }
 
 $toolIds = @($definitions | Where-Object { $_.kind -eq 'tool' -and @($Scenario | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToUpper() }) -contains $_.id } | ForEach-Object { $_.id })
-if (-not $ListScenarios -and -not $ReportFrom -and -not (Confirm-ToolRun $toolIds -Confirmed:$ConfirmTools)) { exit 0 }
+# run-autotest-parallel.ps1 -ConfirmTools passes the user's confirmation to its games (AUTOTEST_CONFIRM_TOOLS=1)
+if (-not $ListScenarios -and -not $ReportFrom -and -not (Confirm-ToolRun $toolIds -Confirmed:($ConfirmTools -or $env:AUTOTEST_CONFIRM_TOOLS -eq '1'))) { exit 0 }
 
 if ($ListScenarios) {
     $st = Read-ScenarioStatus $paths.Repo

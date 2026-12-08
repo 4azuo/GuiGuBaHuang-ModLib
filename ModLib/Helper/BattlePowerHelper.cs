@@ -27,24 +27,53 @@ namespace ModLib.Helper
             }
         }
 
-        /// <summary>The game part: ATK x 3 + DEF x 10 + max HP + max MP x 3 + max SP x 5 + each equipped artifact
-        /// 2^grade x 10000 + 2^level x 2000.</summary>
+        /// <summary>The weight of the basis: its strongest basis adds ATK x 3 x basis / BASIS_SCALE (a skill of that
+        /// basis hits that much harder: Taoist adds ATK x basis / 1000 to a hit).</summary>
+        public const double BASIS_SCALE = 1000d;
+
+        /// <summary>The basis of the game (the 6 physical, the 6 magic ones).</summary>
+        public static UnitDynPropertyEnum[] AllBasis => WUnitHelper.ALL_PHYSIC_BASISES.Concat(WUnitHelper.ALL_MAGIC_BASISES).ToArray();
+
+        /// <summary>The standard power (the game part): the stats with every bonus in (the DynInt values: the items and
+        /// the features of every mod), the strongest basis, each equipped artifact 2^grade x 10000 + 2^level x 2000.</summary>
         public static double BaseOf(WorldUnitBase w)
         {
             if (w == null) return 0;
-            return Stats(w.GetDynProperty(UnitDynPropertyEnum.Attack).value, w.GetDynProperty(UnitDynPropertyEnum.Defense).value,
-                    w.GetDynProperty(UnitDynPropertyEnum.HpMax).value, w.GetDynProperty(UnitDynPropertyEnum.MpMax).value,
-                    w.GetDynProperty(UnitDynPropertyEnum.SpMax).value)
-                + w.GetEquippedArtifacts().Sum(a => Artifact(a.propsInfoBase.grade, a.propsInfoBase.level));
+            return StatsOf(w) + w.GetEquippedArtifacts().Sum(a => Artifact(a.propsInfoBase.grade, a.propsInfoBase.level));
         }
 
-        /// <summary>Weights of the stats (no game object: unit tests).</summary>
+        /// <summary>The stats part of the standard power: ATK, DEF, HP, MP, SP and the strongest basis, every bonus in
+        /// (the DynInt values).</summary>
+        public static double StatsOf(WorldUnitBase w)
+        {
+            if (w == null) return 0;
+            double V(UnitDynPropertyEnum p) => w.GetDynProperty(p).value;
+            return Stats(V(UnitDynPropertyEnum.Attack), V(UnitDynPropertyEnum.Defense), V(UnitDynPropertyEnum.HpMax), V(UnitDynPropertyEnum.MpMax),
+                V(UnitDynPropertyEnum.SpMax), AllBasis.Max(V));
+        }
+
+        /// <summary>The bare power: the same stats and basis, their base values only (the DynInt base: no item, no
+        /// bonus of a feature of any mod), no artifact, no contributor. To compare units by what they are themselves
+        /// (the standard of Taoist's balance: bare NPCs).</summary>
+        public static double BareOf(WorldUnitBase w)
+        {
+            if (w == null) return 0;
+            double B(UnitDynPropertyEnum p) => w.GetDynProperty(p).baseValue;
+            return Stats(B(UnitDynPropertyEnum.Attack), B(UnitDynPropertyEnum.Defense), B(UnitDynPropertyEnum.HpMax), B(UnitDynPropertyEnum.MpMax),
+                B(UnitDynPropertyEnum.SpMax), AllBasis.Max(B));
+        }
+
+        /// <summary>Weights of the stats (no game object: unit tests): ATK x 3 + DEF x 10 + max HP + max MP x 3 + max SP x 5.</summary>
         public static double Stats(double atk, double def, double hpMax, double mpMax, double spMax) => atk * 3 + def * 10 + hpMax + mpMax * 3 + spMax * 5;
+
+        /// <summary>The stats with the strongest basis: + ATK x 3 x basis / BASIS_SCALE.</summary>
+        public static double Stats(double atk, double def, double hpMax, double mpMax, double spMax, double basis) =>
+            Stats(atk, def, hpMax, mpMax, spMax) + atk * 3 * Math.Max(0, basis) / BASIS_SCALE;
 
         /// <summary>An equipped artifact: 2^grade x 10000 + 2^level x 2000.</summary>
         public static double Artifact(int grade, int level) => Math.Pow(2, grade) * 10000 + Math.Pow(2, level) * 2000;
 
-        /// <summary>The power of a unit: the game part and every contributor.</summary>
+        /// <summary>The standard power of a unit: the game part (BaseOf) and every contributor.</summary>
         public static double Of(WorldUnitBase w)
         {
             if (w == null) return 0;

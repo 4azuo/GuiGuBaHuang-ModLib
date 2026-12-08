@@ -189,8 +189,11 @@ namespace ModLib.AutoTest
         public override void OnLoadClass(bool isNew, string modId, CacheAttribute attr)
         {
             base.OnLoadClass(isNew, modId, attr);
-            Instance = this;
             _request = ReadActiveRequest(GetAutoTestFolder(modId));
+            // several mods have a runner (Taoist, Dao of Creation...): the one with a request keeps Instance (the runner of
+            // another mod loaded after it took it: OutDir was empty, the evidence files of the scenarios not written)
+            if (_request != null || Instance?._request == null)
+                Instance = this;
             if (_request == null)
                 return;
             OnNewCharacterRequested(_request.NewCharacter);

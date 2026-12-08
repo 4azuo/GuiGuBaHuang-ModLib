@@ -45,10 +45,14 @@ namespace ModLib.Helper
             return btn;
         }
 
+        /// <summary>Width of a place in the corner at least (the buttons are at least 160 wide).</summary>
+        private const float MIN_STACK_STEP = 160f;
+
         /// <summary>
         /// A button in the bottom-right corner of the title screen (not in the row of the mods): under the column of the
         /// game's buttons on the right (Change Theme...), at the height of the row (BOTTOM_SHARE); the frame of those
-        /// buttons, white text. stack: the place in the corner (0 the lowest, 1 above it...: several corner buttons). Null
+        /// buttons, white text. stack: the place in the corner (0 the rightmost, 1 left of it...: several corner buttons side by
+        /// side, at the same height: above the lowest one sit the game's buttons, FAQ...). Null
         /// when the title screen is not open.
         /// </summary>
         public static UIItemButton AddCornerButton(string text, Action onClick, int fontSize = 18, float minWidth = 160f, int stack = 0)
@@ -75,7 +79,9 @@ namespace ModLib.Helper
             var column = ui.UI.btnPaperChange;
             if (column != null && column.gameObject.activeInHierarchy)
                 x = Math.Min(x, column.transform.position.x);
-            var y = point.y + stack * rt.rect.height * rt.lossyScale.y * 1.25f;
+            // the next ones left of it, in the same row (a button above it ran over the game's FAQ)
+            x -= stack * Math.Max(width, MIN_STACK_STEP * rt.lossyScale.x) * 1.08f;
+            var y = point.y;
             rt.position = new Vector3(x, y, rt.position.z);
             DebugHelper.WriteLine($"Title corner button: {text} at {x:0.##},{y:0.##} w {rt.rect.width:0}");
             return btn;
