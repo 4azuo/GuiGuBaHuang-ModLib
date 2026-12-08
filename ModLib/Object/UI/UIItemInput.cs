@@ -67,6 +67,27 @@ namespace ModLib.Object
         }
 
         /// <summary>
+        /// The text and the placeholder fill the box (padding inside, on one line): the sample's own fixed sizes wrapped a
+        /// placeholder longer than them out of a wider box (fluent).
+        /// </summary>
+        public UIItemInput FillBox(float padding = 8f)
+        {
+            foreach (var g in new[] { Item.textComponent, Item.placeholder })
+            {
+                var rt = g?.GetComponent<RectTransform>();
+                if (rt == null) continue;
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.offsetMin = new Vector2(padding, 2f);
+                rt.offsetMax = new Vector2(-padding, -2f);
+                var t = g.TryCast<Text>();
+                if (t != null) t.Align(TextAnchor.MiddleLeft, VerticalWrapMode.Truncate, HorizontalWrapMode.Wrap);
+            }
+            return this;
+        }
+
+        /// <summary>
         /// Sets text alignment and wrap modes (fluent).
         /// </summary>
         public UIItemInput Align(TextAnchor tanchor = TextAnchor.MiddleLeft, VerticalWrapMode vMode = VerticalWrapMode.Overflow, HorizontalWrapMode hMode = HorizontalWrapMode.Overflow)

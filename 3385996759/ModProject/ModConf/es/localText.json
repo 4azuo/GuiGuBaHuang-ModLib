@@ -468,5 +468,20 @@
 		"id": "999990093",
 		"key": "libtxt999990093",
 		"en|ch|tc|kr": "Logro: {0}"
+	},
+	{
+		"id": "999990094",
+		"key": "libtxt999990094",
+		"en|ch|tc|kr": "Página {0} / {1}"
+	},
+	{
+		"id": "999990095",
+		"key": "libtxt999990095",
+		"en|ch|tc|kr": "Buscar: nombre, condición, bonificación (Intro)"
+	},
+	{
+		"id": "999990096",
+		"key": "libtxt999990096",
+		"en|ch|tc|kr": "Encontrados: {0}"
 	}
 ]

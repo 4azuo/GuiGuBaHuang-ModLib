@@ -1,4 +1,4 @@
-using ModLib.Object;
+﻿using ModLib.Object;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,6 +55,8 @@ namespace ModLib.Helper
 
         /// <summary>The page shown (index in Pages; tests).</summary>
         public static int Page { get; private set; }
+        /// <summary>The search box (tests).</summary>
+        public static UIItemInput SearchBox { get; private set; }
         /// <summary>The page buttons (tests): mod id -> its button.</summary>
         public static readonly Dictionary<string, UIItemButton> PageButtons = new Dictionary<string, UIItemButton>();
 
@@ -64,24 +66,55 @@ namespace ModLib.Helper
         public static UICustom1 Create(bool toggle = false, Action onChange = null, Func<string> subtitle = null, int page = 0)
         {
             AchievementHelper.CheckAll();
+            Query = string.Empty;
             var ui = Window = new UICustom1(GameTool.LS("libtxt999990082"));
             Build(ui, toggle, onChange, subtitle, page);
             return ui;
         }
 
-        /// <summary>Shows another page of the open window (tests: as a click on its button).</summary>
-        public static void ShowPage(int page)
+        /// <summary>Shows another page of the open window (tests: as a click on its button); its first part.</summary>
+        public static void ShowPage(int page) => ShowPart(page, 0);
+
+        /// <summary>The cards a part of a page (2.4.0: a mod with hundreds of achievements, built a part at a time).</summary>
+        public const int PART_SIZE = 40;
+        /// <summary>The part of the page shown (index; tests).</summary>
+        public static int Part { get; private set; }
+        /// <summary>The parts of the page shown.</summary>
+        public static int Parts { get; private set; }
+
+        /// <summary>Shows a part of a page of the open window (the buttons under the cards).</summary>
+        public static void ShowPart(int page, int part)
         {
             if (Window == null) return;
             Window.Clear();
-            Build(Window, _toggle, _onChange, _subtitle, page);
+            Build(Window, _toggle, _onChange, _subtitle, page, part);
         }
 
         private static bool _toggle;
         private static Action _onChange;
         private static Func<string> _subtitle;
 
-        private static void Build(UICustom1 ui, bool toggle, Action onChange, Func<string> subtitle, int page)
+        /// <summary>The search of the window (2.4.0): the cards of the page whose name, condition or bonus has it (case
+        /// ignored); empty: every card. Kept from page to page.</summary>
+        public static string Query { get; private set; } = string.Empty;
+
+        /// <summary>Searches the page shown (as Enter in the search box; tests): its first part.</summary>
+        public static void Search(string query)
+        {
+            Query = (query ?? string.Empty).Trim();
+            ShowPart(Page, 0);
+        }
+
+        /// <summary>Whether an achievement matches a search: its name, how to get it or what it gives has every word of it.</summary>
+        public static bool Matches(AchievementDef d, string query)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return true;
+            var text = string.Join("\n", AchievementHelper.Text(d.Name), AchievementHelper.Text(d.Condition), AchievementHelper.DescribeOf(d) ?? string.Empty);
+            return query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        private static void Build(UICustom1 ui, bool toggle, Action onChange, Func<string> subtitle, int page, int part = 0)
         {
             _toggle = toggle; _onChange = onChange; _subtitle = subtitle;
             var all = AchievementHelper.All();
@@ -119,8 +152,42 @@ namespace ModLib.Helper
                 ui.IsAutoUpdate = true;
                 tabRow++;
             }
-            var shown = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page]).ToList();
-            float top = ui.Rows[tabRow + 1], bottom = ui.Rows[ui.LastRow - 1], h = top - bottom;
+            // the search: a box in the middle under the pages (Enter searches; the button on its right clears it), the count
+            // found on the right of the row; a little below the row of the pages (the box is taller than a text)
+            var searchY = ui.Rows[tabRow] - dy * 0.3f;
+            var mid = ui.Columns[ui.MidCol];
+            var sw = Math.Min(520f, w * 0.5f);
+            var input = ui.AddInput(mid, searchY, Query).Size(sw, 32f).Format(Color.black, 14).FillBox();
+            input.Item.onEndEdit.AddListener(ActionHelper.TracedUnityAction<string>(q => { if ((q ?? string.Empty).Trim() != Query) Search(q); }));
+            // the hint inside the box while it is empty (the placeholder of the game's input sample had its own text)
+            var hint = input.Item.placeholder?.TryCast<UnityEngine.UI.Text>();
+            if (hint != null)
+            {
+                hint.text = GameTool.LS("libtxt999990095");
+                hint.Format(GREY, 13, FontStyle.Italic);
+            }
+            if (!string.IsNullOrEmpty(Query))
+                ui.AddButton(mid + sw / 2f + 30f, searchY, () => Search(string.Empty), "✕").Size(40f, 32f).Align(TextAnchor.MiddleCenter);
+            SearchBox = input;
+            tabRow++;
+            var shown = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Matches(x, Query)).ToList();
+            if (!string.IsNullOrEmpty(Query))
+                ui.AddText(ui.Columns[ui.LastCol], searchY, string.Format(GameTool.LS("libtxt999990096"), shown.Count)).Format(HEADER, 13, FontStyle.Bold).Align(TextAnchor.MiddleRight);
+            // a part of the page at a time (PART_SIZE cards): the buttons of the parts under the cards
+            Parts = Math.Max(1, (shown.Count + PART_SIZE - 1) / PART_SIZE);
+            Part = Math.Max(0, Math.Min(part, Parts - 1));
+            shown = shown.Skip(Part * PART_SIZE).Take(PART_SIZE).ToList();
+            float top = ui.Rows[tabRow + 1] - dy * 0.3f, bottom = ui.Rows[ui.LastRow - 1], h = top - bottom;
+            if (Parts > 1)
+            {
+                var py = ui.Rows[ui.LastRow - 1];
+                bottom = py + dy * 0.75f;
+                h = top - bottom;
+                var p0 = Page;
+                ui.AddText(mid, py, string.Format(GameTool.LS("libtxt999990094"), Part + 1, Parts)).Format(HEADER, 15, FontStyle.Bold);
+                if (Part > 0) ui.AddButton(mid - 150f, py, () => ShowPart(p0, Part - 1), "◀").Size(80f, 30f).Align(TextAnchor.MiddleCenter);
+                if (Part < Parts - 1) ui.AddButton(mid + 150f, py, () => ShowPart(p0, Part + 1), "▶").Size(80f, 30f).Align(TextAnchor.MiddleCenter);
+            }
             var scroll = ui.AddScroll(ui.MidCol, (top + bottom) / 2f, w, h, PANEL);
             if (shown.Count == 0)
             {

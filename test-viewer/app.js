@@ -670,30 +670,6 @@
     // the grid measured (TW-xx: the standard settings): "base" (the test save as it is, not the standard) is left out
     return all.some(x => /^d\d-sm\d+$/.test(x)) ? all.filter(x => x !== 'base') : all;
   }
-  /** The hits a measured point would have at the formulas of the mod now (DATA.balanceFormula: HpFormula, AtkFormula,
-   *  GuardianHp), from the multiplier the monster had in the measure: HP, the hits go with it (hp / (hpBase x hpGrowth),
-   *  the guardian its hp); attack, by the damage formula of the game, max(A - D, 0.3 A) with D the defense of the NPC
-   *  (scripts/game/calibrate-balance.py atk_scale, --optimize). null: no formula for it (its attack is the game's). */
-  function balPredict(D, kind, dir, r, h) {
-    const F = DATA && DATA.balanceFormula;
-    if (!F || h == null || h === Infinity || !(h > 0)) return null;
-    const u = D.U.find(x => +x.realm === r && x.kind === kind);
-    const ck = u && (u.calKind || (kind === 'SectGuardian' ? 'Guardian' : ''));
-    if (!ck) return null;
-    const g = Math.max(1, Math.min(10, num(u.grade) || r));
-    const val = f => { if (!f || !(f.A > 0)) return null; const dd = (f.D || [])[Math.min(D.diff, (f.D || []).length) - 1]; return f.A * Math.pow(f.Q || 1, g - 1) * (dd > 0 ? dd : 1); };
-    if (dir === 'in') {
-      const hp = num(u.hp), base = num(u.hpBase), gr = num(u.hpGrowth);
-      const v = val(ck === 'Guardian' ? F.GuardianHp : (F.HpFormula || {})[ck]);
-      const old = ck === 'Guardian' ? hp : (hp && base && gr ? hp / (base * gr) : null);
-      return v && old ? h * v / old : null;
-    }
-    const v = val((F.AtkFormula || {})[ck]), am = num(u.atkMult), a = num(u.atk);
-    if (!v || !am || !a) return null;
-    const npc = D.U.find(x => +x.realm === r && x.kind === 'Cultivator'), dn = Math.max(0, num(npc && npc.def) || 0);
-    const dmg = x => Math.max(x - dn, 0.3 * x);
-    return h * dmg(a) / dmg(a * v / am);
-  }
   /** One direction of a kind across the realms: the target band in green, each point marked by its verdict. */
   function balTargetChart(kind, dir, D) {
     const range = (D.T[kind] || {})[dir];
@@ -742,16 +718,9 @@
     }).join('');
     const ok = pts.filter(p => balVerdict(p.h, rr(p.r), p.r).level === 'ok').length, judged = pts.filter(p => rr(p.r)).length;
     // the predicted line: the same measure at the formulas of the mod now (purple; hollow dots, green edge in the band)
-    const pre = pts.map(p => ({ r: p.r, h: balPredict(D, kind, dir, p.r, p.h) })).filter(p => p.h != null);
-    const pok = pre.filter(p => balVerdict(p.h, rr(p.r), p.r).level === 'ok').length, pjudged = pre.filter(p => rr(p.r)).length;
-    const yc = h => Math.max(T - 12, y(h));
-    const pred = pre.length ? `<path class="bpred" d="${pre.map((p, i) => `${i ? 'L' : 'M'}${x(p.r).toFixed(1)},${yc(p.h).toFixed(1)}`).join('')}"/>` + pre.map(p => {
-      const vd = balVerdict(p.h, rr(p.r), p.r);
-      return `<circle class="bpred-dot bp-${vd.level}" cx="${x(p.r).toFixed(1)}" cy="${yc(p.h).toFixed(1)}" r="3.5"><title>${esc(`realm ${p.r}, predicted at the formula now (${DATA.balanceFormula.file || 'the config'}): ${short(p.h)} hits · ${vd.level === 'ok' ? 'good' : vd.dir === 'many' ? 'too many hits' : 'too few hits'}`)}</title></circle>`;
-    }).join('') : '';
     const head = dir === 'in' ? `the NPC brings it down` : `it brings the NPC down`;
-    return `<div class="bchart"><div class="bchart-t">${esc(head)} <span class="bsub">${!pts.length ? 'not measured' : range ? `${balIsStd(D.T, kind, dir) ? '' : 'reference '}target ${range[0]}-${range[1]} hits${grows ? ` at realm 1, ${dir === 'in' ? '+20 % to +40 %' : '+10 % to +20 %'} a realm` : ''} · <b>${ok}/${judged}</b> realms good${pjudged ? ` · <span class="bpred-t">predicted <b>${pok}/${pjudged}</b></span>` : ''}${range && unjudged.length ? ` · not judged at ${unjudged.map(r => 'R' + r).join(', ')} (another kind there)` : ''}` : 'not judged'}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(kindName(kind) + ': ' + head)}">${band}${grid}${xl}<text class="baxis" x="${L - 4}" y="${T - 15}" text-anchor="end">never</text>${trend}${line}${dots}${pred}</svg></div>`;
+    return `<div class="bchart"><div class="bchart-t">${esc(head)} <span class="bsub">${!pts.length ? 'not measured' : range ? `${balIsStd(D.T, kind, dir) ? '' : 'reference '}target ${range[0]}-${range[1]} hits${grows ? ` at realm 1, ${dir === 'in' ? '+20 % to +40 %' : '+10 % to +20 %'} a realm` : ''} · <b>${ok}/${judged}</b> realms good${range && unjudged.length ? ` · not judged at ${unjudged.map(r => 'R' + r).join(', ')} (another kind there)` : ''}` : 'not judged'}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(kindName(kind) + ': ' + head)}">${band}${grid}${xl}<text class="baxis" x="${L - 4}" y="${T - 15}" text-anchor="end">never</text>${trend}${line}${dots}</svg></div>`;
   }
   /** One line a kind: its role, the targets, what was measured, how many realms are good, in words. */
   function balScorecard(D, kinds) {
@@ -873,7 +842,7 @@
     else if (sub === 'hits') body = `<p class="bexplain">Every kind of unit is set against the NPC cultivator of its realm: how many hits the NPC needs to bring it down, how many it needs to bring the NPC down. Each kind has a target (its role: a minion should fall fast, a boss should last and hit hard). <b>Green: in the target. ▲ more hits than the target</b> (it is too tough, or it hits too lightly). <b>▼ fewer</b> (it falls too fast, or it kills too fast).</p>
       ${balVerdictLegend()}
       ${balScorecard(D, kinds)}`;
-    else if (sub === 'trend') body = `<div class="bsub">left: the NPC brings it down · right: it brings the NPC down · green band: the target · y: hits, log scale · top: never · grey dots: the trend${DATA.balanceFormula ? ` · <span class="bpred-t">purple: predicted, the same measure at the formulas now (${esc(DATA.balanceFormula.file || 'the config')}; HP: the hits go with the multiplier, attack: max(A - D, 0.3 A))</span>` : ''}</div>
+    else if (sub === 'trend') body = `<div class="bsub">left: the NPC brings it down · right: it brings the NPC down · green band: the target · y: hits, log scale · top: never · grey dots: the trend</div>
       ${kinds.map(k => `<div class="bkind"><div class="bkind-t">${esc(kindName(k))} <span class="bsub">${esc((D.T[k] || {}).why || '')}</span></div><div class="bcharts bpair2">${balTargetChart(k, 'in', D)}${balTargetChart(k, 'out', D)}</div></div>`).join('')}`;
     else if (sub === 'stats') body = `<div class="btabs">${D.realms.map(r => `<button data-balstat="${r}" class="${realm === r ? 'on' : ''}">Realm ${r}</button>`).join('')}</div>
       <div class="blegend2"><span><span class="bkey2 bbar-up"></span> stronger than the NPC cultivator of the realm</span><span><span class="bkey2 bbar-dn"></span> weaker</span><span>log scale, 1× = the NPC</span></div>

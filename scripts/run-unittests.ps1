@@ -22,6 +22,8 @@ param(
     [string]$RepoRoot
 )
 $ErrorActionPreference = 'Stop'
+# a terminal of VS Code (C# Dev Kit) sets these: msbuild then loads its targets, built for .NET 10, and fails (MSB4062)
+Remove-Item Env:CustomAfterMicrosoftCommonTargets, Env:CustomAfterMicrosoftCommonCrossTargetingTargets -ErrorAction SilentlyContinue
 if (-not $RepoRoot) {
     $RepoRoot = (git rev-parse --show-toplevel 2>$null)
     if (-not $RepoRoot) { throw 'Not in a git repository: run from the repository, or pass -RepoRoot' }

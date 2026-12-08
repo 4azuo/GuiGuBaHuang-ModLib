@@ -468,5 +468,20 @@
 		"id": "999990093",
 		"key": "libtxt999990093",
 		"en|ch|tc|kr": "Res gesta: {0}"
+	},
+	{
+		"id": "999990094",
+		"key": "libtxt999990094",
+		"en|ch|tc|kr": "Pagina {0} / {1}"
+	},
+	{
+		"id": "999990095",
+		"key": "libtxt999990095",
+		"en|ch|tc|kr": "Quaere: nomen, condicio, praemium (Enter)"
+	},
+	{
+		"id": "999990096",
+		"key": "libtxt999990096",
+		"en|ch|tc|kr": "Inventa: {0}"
 	}
 ]

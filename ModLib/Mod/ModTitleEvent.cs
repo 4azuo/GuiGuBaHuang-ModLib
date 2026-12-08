@@ -105,6 +105,10 @@ namespace ModLib.Mod
             }
             if (e.uiType.uiName == UIType.Login.uiName)
                 OnLoginOpen(0);
+            //the achievements of the mods (AchievementHelper, 2.4.0): a button in the game's own Achievements window, once its
+            //items are made (InitData, after the opening)
+            if (e.uiType.uiName == UIType.Achievement.uiName)
+                g.timer.Frame(ActionHelper.TracedIl2Action(AddAchievementButton), 1, false);
         }
 
         /// <summary>
@@ -191,9 +195,6 @@ namespace ModLib.Mod
                 LicenseHelper.AddTitleButtons();
                 //the support pages of the mods: one "Support" button (SupportHelper)
                 SupportHelper.AddTitleButton();
-                //the achievements of every mod (AchievementHelper, 2.4.0): a corner button above the support one
-                AddAchievementButton();
-
                 //the mod wallpaper of the session (startup draw of the packs, first title screen) or chosen by the player
                 //(WallpaperHelper), after the game's own one
                 WallpaperHelper.ShowStartupWallpaper();
@@ -217,20 +218,38 @@ namespace ModLib.Mod
             }
         }
 
-        /// <summary>The "Achievements" button of the title screen (null: no achievement declared). Tests.</summary>
+        /// <summary>The button "Mod achievements" of the game's Achievements window (null: none declared, or not open). Tests.</summary>
         public static UIItemButton AchievementButton { get; private set; }
 
-        /// <summary>Title screen: the achievements of the mods (a page a mod), when one declared some.</summary>
+        /// <summary>
+        /// The game's Achievements window: a button in the middle of its bottom row opening the achievements of the mods (AchievementWindow:
+        /// the game's, then a page a mod). The game's button of the title screen stays the only one (2.4.0: ModLib added its
+        /// own above "Enter World", the menu had two "Achievements").
+        /// </summary>
         private static void AddAchievementButton()
         {
             AchievementButton = null;
             try
             {
-                if (AchievementHelper.All().Count == 0) return;
-                AchievementButton = TitleModHelper.AddCornerButton(GameTool.LS("libtxt999990082"),
-                    () => UICustom1.WhenFree(() => AchievementWindow.Create()), stack: SupportHelper.TitleButton != null ? 1 : 0);
+                if (AchievementHelper.All().Count == 0 || !g.ui.HasUI(UIType.Achievement)) return;
+                var game = g.ui.GetUI<UIAchievement>(UIType.Achievement);
+                var ui = new UICover<UIAchievement>(UIType.Achievement);
+                AchievementButton = (UIItemButton)ui.AddButton(ui.MidCol, ui.LastRow, () => UICustom1.WhenFree(() => AchievementWindow.Create()), GameTool.LS("libtxt999990097"))
+                    .Size(240f, 40f).Format(Color.black, 18).Align(TextAnchor.MiddleCenter);
+                // in the middle of the bottom row of the window, the row of its count ("Unlocked: x/y")
+                // (the game's fields of these texts are not in the interop: found by the names of their objects)
+                Transform Named(string name) => game?.GetComponentsInChildren<Text>(true).FirstOrDefault(x => x.name == name)?.transform;
+                var count = Named("G:textGetNum");
+                var title = Named("G:textTitle");
+                if (count == null)
+                    DebugHelper.WriteLine("Achievements window: its count (G:textGetNum) not found, the mod button left in the corner");
+                else
+                {
+                    var t = ((Component)AchievementButton.Component).transform;
+                    t.position = new Vector3(title != null ? title.position.x : t.position.x, count.position.y, t.position.z);
+                }
             }
-            catch (System.Exception ex) { DebugHelper.WriteLine($"Title achievements button: {ex.Message}"); }
+            catch (System.Exception ex) { DebugHelper.WriteLine($"Achievements window: the mod button: {ex.Message}"); }
         }
 
         /// <summary>The toggle "hide the game's title on mod wallpapers" of the Change Theme window (tests).</summary>

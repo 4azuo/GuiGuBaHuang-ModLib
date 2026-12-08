@@ -10,7 +10,6 @@
       logs\autotest\<run>\summary.json, game-run\summary.json
       logs\unittests\<run>\unittests.trx                  unit test runs
       <modProject>\tests\scenarios.json, scenario-status.json  definitions and latest OK/NG per id
-      <modProject>\ModProject\ModConf\*.json with HpFormula  the balance formulas now (the predicted line of the balance tab)
     Output: <repo>\logs\test-viewer\index.html (from the template: loads app.js/style.css of ModLib) and
     <repo>\logs\test-viewer\data\runs.js (window.TEST_DATA = {...}), git-ignored with logs\. Open logs\test-viewer\index.html
     (works from file://). Called automatically by run-autotest.ps1 and run-unittests.ps1.
@@ -219,28 +218,11 @@ function To-Plain($o) {
     if ($o -is [Collections.IEnumerable]) { return ,@(foreach ($x in $o) { To-Plain $x }) }
     return [string]$o
 }
-# the balance formulas of the mod now (a config of ModProject\ModConf with HpFormula: Taoist monst_stronger_configs.json):
-# the balance tab draws what the latest measure would be at them (its predicted line)
-$balanceFormula = 'null'
-if ($modProject) {
-    $confDir = Join-Path $repo "$modProject\ModProject\ModConf"
-    if (Test-Path $confDir) {
-        foreach ($f in @(Get-ChildItem -Path $confDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
-            $text = [IO.File]::ReadAllText($f.FullName)
-            if ($text -notmatch '"HpFormula"') { continue }
-            try { $c = $text | ConvertFrom-Json } catch { continue }
-            if (-not $c.HpFormula) { continue }
-            $balanceFormula = ConvertTo-Json -InputObject ([ordered]@{ file = $f.Name; HpFormula = $c.HpFormula; AtkFormula = $c.AtkFormula; GuardianHp = $c.GuardianHp }) -Depth 6 -Compress
-            break
-        }
-    }
-}
 $generatedAt = (Get-Date).ToString('s')
 $parts = @(
     ('"generatedAt":"' + $generatedAt + '"')
     ('"modName":' + $ser.Serialize($modName))
     ('"modProject":' + $ser.Serialize($modProject))
-    ('"balanceFormula":' + $balanceFormula)
     '"autotest":' + $ser.Serialize((To-Plain $autotest))
     '"unittest":' + $ser.Serialize((To-Plain $unittest))
     '"modLogs":' + $ser.Serialize((To-Plain $modLogs))
