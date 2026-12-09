@@ -67,6 +67,7 @@ namespace ModLib.Helper
         {
             AchievementHelper.CheckAll();
             Query = string.Empty;
+            Filter = AchievementFilter.All;
             var ui = Window = new UICustom1(GameTool.LS("libtxt999990082"));
             Build(ui, toggle, onChange, subtitle, page);
             return ui;
@@ -102,6 +103,27 @@ namespace ModLib.Helper
             Query = (query ?? string.Empty).Trim();
             ShowPage(Page);
         }
+
+        /// <summary>The filter of the window (2.4.0): every card, the achieved ones only or the ones not achieved yet. Kept
+        /// from page to page, with the search.</summary>
+        public static AchievementFilter Filter { get; private set; } = AchievementFilter.All;
+
+        /// <summary>Shows the cards of a filter (as a click on the filter button; tests).</summary>
+        public static void SetFilter(AchievementFilter filter)
+        {
+            Filter = filter;
+            ShowPage(Page);
+        }
+
+        /// <summary>The next filter (the filter button: all -> achieved -> not achieved -> all).</summary>
+        public static AchievementFilter NextFilter(AchievementFilter f) => (AchievementFilter)(((int)f + 1) % 3);
+
+        /// <summary>Whether an achievement passes a filter.</summary>
+        public static bool Passes(AchievementDef d, AchievementFilter filter) =>
+            filter == AchievementFilter.All || AchievementHelper.IsUnlocked(d.Id) == (filter == AchievementFilter.Achieved);
+
+        /// <summary>The filter button (tests).</summary>
+        public static UIItemButton FilterButton { get; private set; }
 
         /// <summary>Whether an achievement matches a search: its name, how to get it or what it gives has every word of it.</summary>
         public static bool Matches(AchievementDef d, string query)
@@ -172,9 +194,14 @@ namespace ModLib.Helper
             if (!string.IsNullOrEmpty(Query))
                 ui.AddButton(btnX + BTN_W / 2f + 30f, searchY, () => Search(string.Empty), "✕").Size(40f, 32f).Align(TextAnchor.MiddleCenter);
             SearchBox = input;
+            // the filter on the left of the row: a click shows all -> the achieved ones -> the ones not achieved yet
+            const float FILTER_W = 170f;
+            FilterButton = (UIItemButton)ui.AddButton(left + FILTER_W / 2f, searchY, () => SetFilter(NextFilter(Filter)), FilterLabel(Filter))
+                .Size(FILTER_W, 32f).Align(TextAnchor.MiddleCenter);
+            if (Filter != AchievementFilter.All) FilterButton.Format(HEADER, 14, FontStyle.Bold);
             tabRow++;
-            _list = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Matches(x, Query)).ToList();
-            if (!string.IsNullOrEmpty(Query))
+            _list = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Passes(x, Filter) && Matches(x, Query)).ToList();
+            if (!string.IsNullOrEmpty(Query) || Filter != AchievementFilter.All)
                 ui.AddText(ui.Columns[ui.LastCol], searchY, string.Format(GameTool.LS("libtxt999990096"), _list.Count)).Format(HEADER, 13, FontStyle.Bold).Align(TextAnchor.MiddleRight);
             float top = ui.Rows[tabRow + 1] - dy * 0.3f, bottom = ui.Rows[ui.LastRow - 1], h = top - bottom;
             var scroll = _scroll = ui.AddScroll(ui.MidCol, (top + bottom) / 2f, w, h, PANEL);
@@ -204,6 +231,10 @@ namespace ModLib.Helper
             scroll.OnNearEnd = () => LoadMore();
             scroll.CheckNearEnd();
         }
+
+        /// <summary>The label of the filter button.</summary>
+        public static string FilterLabel(AchievementFilter f) =>
+            GameTool.LS(f == AchievementFilter.Achieved ? "libtxt999990100" : f == AchievementFilter.NotAchieved ? "libtxt999990101" : "libtxt999990099");
 
         private const int COLS = 2;
         private const float GAP = 10f;
@@ -323,5 +354,13 @@ namespace ModLib.Helper
             if (Toggles.TryGetValue(id, out var t))
                 t.Set(GameTool.LS(AchievementHelper.IsOff(id) ? "libtxt999990087" : "libtxt999990086"));
         }
+    }
+
+    /// <summary>The cards shown by the achievements window (its filter button).</summary>
+    public enum AchievementFilter
+    {
+        All,
+        Achieved,
+        NotAchieved,
     }
 }
