@@ -38,10 +38,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="AutoTest\AutoTestContext.cs" />
+    <Compile Include="AutoTest\AutoTestHelper.cs" />
     <Compile Include="AutoTest\AutoTestRunner.cs" />
     <Compile Include="AutoTest\AutoTestRunner.KeepAlive.cs" />
     <Compile Include="AutoTest\MockBugSplatServer.cs" />
     <Compile Include="AutoTest\ScenarioRegistry.cs" />
+    <Compile Include="AutoTest\TownTestHelper.cs" />
     <Compile Include="AutoTest\Scenarios\EffectGallery.cs" />
     <Compile Include="Attribute\EventCatIgnAttribute.cs" />
     <Compile Include="Attribute\ActionCatIgnAttribute.cs" />

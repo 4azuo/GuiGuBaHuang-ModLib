@@ -50,14 +50,21 @@ As a submodule, use the tasks of the mod repository: they offer the ModLib proje
 
 The runner is ModLib's: `ModLib/AutoTest/` (`AutoTestRunner`: request, phases, steps, screenshots, game slots, the player
 put back between scenarios; `AutoTestContext` / `Scenario` / `AutoTestRequest`; `ScenarioRegistry`; `MockBugSplatServer`;
-`Scenarios/EffectGallery.cs`: the effect galleries TE-01..03, tools run only when asked by id). A mod adds:
+`Scenarios/EffectGallery.cs`: the effect galleries TE-01..03, tools run only when asked by id; the shortcuts of the
+scenario files, 2.4.2: `AutoTestHelper` - dramas, screen texts and buttons, `Player`, `Npcs`, `AnyTown`, `Store` (the
+ParameterStore of the mod under test), `FeatureEvent` / `RaiseOpenUIEnd`, `FindButtons`, `WindowTexts` - and
+`TownTestHelper` - towns, building UIs, battles: `StartRealDuel`, `ProtectPlayer`, `StartBattle`, `PlayerHit` / `PlayerKill`,
+`EndBattle`, `LeaveBattle` -, imported with `using static ModLib.AutoTest.AutoTestHelper` / `TownTestHelper`; taken from
+the AutoTest folder of Taoist). A mod adds:
 
 - its runner, a subclass with a Cache attribute (`[Cache("AutoTestEvent", CacheType = CacheAttribute.CType.Global, WorkOn =
   CacheAttribute.WType.All)] public class AutoTestEvent : AutoTestRunner`) and its hooks: `ModVersion`, `OnRequestLoaded`,
   `OnNewCharacterRequested`, `CaptureModState` / `RestoreModState` (its data put back between scenarios), `ModBusyReason` (work of the mod still running, e.g. a time skip: a game scenario starts once the game is idle - no loading window, no such work - 120 s at most), `CanFightInTests`;
 - its scenarios: `IScenarioDefinition` classes of its assembly (`CreateScenarios` finds them with ModLib's), their ids in
   `<modProject>/tests/scenarios.json` (the TE-xx ids too when the mod checks that every scenario class has an entry);
-- `modId` in `scripts/settings.json` (the folder of the requests: `<game data>\mod\<modId>\autotest\`).
+- `modId` in `scripts/settings.json` (the folder of the requests: `<game data>\mod\<modId>\autotest\`);
+- only its own shortcuts, in a class of another name than `AutoTestHelper` / `TownTestHelper` (both imported with
+  `using static`, the same names would be ambiguous), e.g. the lost battles of Taoist.
 
 Dramas: the runner closes a drama left open for `DramaTimeoutSec` (5 s). A drama the mod opens by itself (a battle second,
 a timer) pauses the game, so no step can answer it: a step calls `AutoTestRunner.AnswerDramas(label, ...)` before, the
