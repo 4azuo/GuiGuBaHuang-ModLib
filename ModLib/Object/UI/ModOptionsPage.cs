@@ -18,11 +18,23 @@ namespace ModLib.Object
     {
         public static Color TitleColor { get; set; } = new Color(0.45f, 0.12f, 0.08f);
 
+        /// <summary>Space kept between a description and what is on its right (px).</summary>
+        public const float HINT_GAP = 12f;
+
+        /// <summary>
+        /// The pages of the options of a mod. hintRight (2.4.3): the x a description of the last column must end before
+        /// (the buttons on the right of a window, read once every page is built: onPage may add them), null or 0: the last
+        /// column of the window. A description longer than its room
+        /// (up to the labels of the next column, or hintRight) is cut at a word with "…" and a "?" button after it
+        /// shows it whole. sliderValueW: room kept before the description of a slider for a value the window shows there.
+        /// </summary>
         public static Func<Dictionary<string, object>> AddPages(UICustomBase ui, string modId, ModOptions schema, IDictionary<string, object> values,
-            int[] columns = null, Action<UICustomBase> onPage = null)
+            int[] columns = null, Action<UICustomBase> onPage = null, Func<float> hintRight = null, float sliderValueW = 0f)
         {
             values = values ?? new Dictionary<string, object>();
             var rows = new List<KeyValuePair<ModOption, UIItemComposite>>();
+            // where each item is (its page, its column): the room of the descriptions, measured once every page is built
+            var placed = new List<(UIItemPage page, int ci, UIItemComposite comp, UIItemText text, string type, string hint)>();
             if (ui == null || schema == null) return () => new Dictionary<string, object>(values);
             columns = (columns ?? new[] { 2, 16 }).Where(c => c >= 0 && c < ui.Columns.Count).DefaultIfEmpty(0).ToArray();
             int ci = 0, row = 0;
@@ -50,12 +62,12 @@ namespace ModLib.Object
             if (!string.IsNullOrEmpty(schema.Title))
             {
                 row0 = Next();
-                ui.AddText(columns[ci], row0, GameTool.LS(schema.Title)).Format(TitleColor, 20, FontStyle.Bold).Align(TextAnchor.MiddleRight);
+                placed.Add((ui.CurrentPage, ci, null, ui.AddText(columns[ci], row0, GameTool.LS(schema.Title)).Format(TitleColor, 20, FontStyle.Bold).Align(TextAnchor.MiddleRight), null, null));
             }
             if (!string.IsNullOrEmpty(schema.Note))
             {
                 row0 = Next();
-                ui.AddText(columns[ci], row0, GameTool.LS(schema.Note)).Format(Color.black, 14).Align(TextAnchor.MiddleRight);
+                placed.Add((ui.CurrentPage, ci, null, ui.AddText(columns[ci], row0, GameTool.LS(schema.Note)).Format(Color.black, 14).Align(TextAnchor.MiddleRight), null, null));
             }
             string group = null;
             foreach (var o in schema.Options.Where(x => x?.Key != null))
@@ -66,7 +78,7 @@ namespace ModLib.Object
                     {
                         group = o.Group;
                         var gr = Next();
-                        ui.AddText(columns[ci], gr, GameTool.LS(group)).Format(TitleColor, 17, FontStyle.Bold).Align(TextAnchor.MiddleRight);
+                        placed.Add((ui.CurrentPage, ci, null, ui.AddText(columns[ci], gr, GameTool.LS(group)).Format(TitleColor, 17, FontStyle.Bold).Align(TextAnchor.MiddleRight), null, null));
                     }
                     var v = ModOptionsHelper.Clamp(o, values.TryGetValue(o.Key, out var raw) ? raw : null);
                     var label = string.IsNullOrEmpty(o.Label) ? o.Key : GameTool.LS(o.Label);
@@ -86,9 +98,12 @@ namespace ModLib.Object
                             break;
                     }
                     rows.Add(new KeyValuePair<ModOption, UIItemComposite>(o, c));
+                    placed.Add((ui.CurrentPage, ci, c, null, (o.Type ?? "float").ToLowerInvariant(), hint));
                 }
                 catch (Exception ex) { DebugHelper.WriteLine($"Mod option {modId} {o.Key}: {ex.Message}"); }
             }
+            try { FitHints(ui, columns, placed, hintRight?.Invoke() ?? 0f, sliderValueW); }
+            catch (Exception ex) { DebugHelper.WriteLine($"Mod options {modId}: descriptions not fitted: {ex.Message}"); }
             return () =>
             {
                 var rs = new Dictionary<string, object>(values);
@@ -99,6 +114,60 @@ namespace ModLib.Object
                 }
                 return rs;
             };
+        }
+
+        /// <summary>Cuts the descriptions longer than their room (up to the labels of the next column of their page, or
+        /// hintRight in the last column) at a word with "…", a "?" button after it showing it whole.</summary>
+        private static void FitHints(UICustomBase ui, int[] columns, List<(UIItemPage page, int ci, UIItemComposite comp, UIItemText text, string type, string hint)> placed, float hintRight, float sliderValueW)
+        {
+            foreach (var x in placed.Where(p => p.comp?.Postfix != null && !string.IsNullOrEmpty(p.hint)))
+            {
+                var t = x.comp.Postfix.Item;
+                var left = TextLeft(t) + (x.type == "bool" || x.type == "select" ? 0f : sliderValueW);
+                // the room: up to the left edge of the labels of the next column of the same page
+                float right;
+                if (x.ci + 1 < columns.Length)
+                {
+                    var lefts = placed.Where(p => p.page == x.page && p.ci == x.ci + 1)
+                        .Select(p => (p.comp?.Prefix ?? p.text)?.Item).Where(l => l != null && !string.IsNullOrEmpty(l.text))
+                        .Select(TextLeft).ToList();
+                    right = lefts.Count > 0 ? lefts.Min() : ui.Columns[columns[x.ci + 1]];
+                }
+                else right = hintRight > 0f ? hintRight : ui.Columns[ui.LastCol];
+                var room = right - HINT_GAP - left;
+                if (room <= 0f || t.preferredWidth <= room) continue;
+                // cut at a word, "…" and room for the "?" button
+                const float BTN = 26f;
+                var words = x.hint.Split(' ').ToList();
+                while (words.Count > 1)
+                {
+                    words.RemoveAt(words.Count - 1);
+                    x.comp.Postfix.SetFormat(string.Join(" ", words).TrimEnd(',', ';', ':', '.') + "…");
+                    if (t.preferredWidth <= room - BTN - 4f) break;
+                }
+                // the button on the page of its option, on the row of the description
+                var current = ui.CurrentPage;
+                ui.CurrentPage = x.page;
+                try
+                {
+                    ui.AddToolTipButton(left + t.preferredWidth + 4f + BTN / 2f, t.rectTransform.anchoredPosition.y, x.hint).Size(BTN, BTN);
+                }
+                finally { ui.CurrentPage = current; }
+            }
+        }
+
+        /// <summary>The left edge of the text shown (its rect is centred on its position; the text aligned in it).</summary>
+        public static float TextLeft(UnityEngine.UI.Text t)
+        {
+            var rt = t.rectTransform;
+            var x0 = rt.anchoredPosition.x - rt.rect.width * rt.pivot.x;
+            var free = rt.rect.width - t.preferredWidth;
+            switch (t.alignment)
+            {
+                case TextAnchor.UpperRight: case TextAnchor.MiddleRight: case TextAnchor.LowerRight: return x0 + free;
+                case TextAnchor.UpperCenter: case TextAnchor.MiddleCenter: case TextAnchor.LowerCenter: return x0 + free / 2f;
+                default: return x0;
+            }
         }
     }
 }

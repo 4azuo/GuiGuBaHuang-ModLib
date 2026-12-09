@@ -214,8 +214,19 @@ namespace ModLib.Helper
             FilterNotAchieved = FilterBox(ui, ref fx, searchY, false);
             tabRow++;
             _list = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Passes(x, Filter) && Matches(x, Query)).ToList();
+            // the new save screen: "All on" / "All off" on the right of the row (the achieved cards shown: this page, its
+            // search and filter), the count found before them
+            var countX = ui.Columns[ui.LastCol];
+            AllOn = AllOff = null;
+            if (toggle && _list.Any(x => AchievementHelper.IsUnlocked(x.Id)))
+            {
+                const float ALL_W = 110f;
+                AllOff = (UIItemButton)ui.AddButton(countX - ALL_W / 2f, searchY, () => SetAllOff(true), GameTool.LS("libtxt999990102")).Size(ALL_W, 32f).Align(TextAnchor.MiddleCenter);
+                AllOn = (UIItemButton)ui.AddButton(countX - ALL_W * 1.5f - 8f, searchY, () => SetAllOff(false), GameTool.LS("libtxt999990101")).Size(ALL_W, 32f).Align(TextAnchor.MiddleCenter);
+                countX -= ALL_W * 2f + 20f;
+            }
             if (!string.IsNullOrEmpty(Query) || Filter != AchievementFilter.All)
-                ui.AddText(ui.Columns[ui.LastCol], searchY, string.Format(GameTool.LS("libtxt999990096"), _list.Count)).Format(HEADER, 13, FontStyle.Bold).Align(TextAnchor.MiddleRight);
+                ui.AddText(countX, searchY, string.Format(GameTool.LS("libtxt999990096"), _list.Count)).Format(HEADER, 13, FontStyle.Bold).Align(TextAnchor.MiddleRight);
             float top = ui.Rows[tabRow + 1] - dy * 0.3f, bottom = ui.Rows[ui.LastRow - 1], h = top - bottom;
             var scroll = _scroll = ui.AddScroll(ui.MidCol, (top + bottom) / 2f, w, h, PANEL);
             Loaded = 0;
@@ -375,6 +386,28 @@ namespace ModLib.Helper
             foreach (var img in btn.Item.GetComponentsInChildren<UnityEngine.UI.Image>(true))
                 img.color = new Color(1f, 1f, 1f, 0f);
             scroll.Attach(btn, cx, top + ch / 2f);
+        }
+
+        /// <summary>The "All on" / "All off" buttons of the new save screen (null elsewhere, or no achieved card shown).</summary>
+        public static UIItemButton AllOn { get; private set; }
+        public static UIItemButton AllOff { get; private set; }
+
+        /// <summary>Turns every achieved card shown (the page, its search and filter) on (off false) or off, as the "All
+        /// on" / "All off" buttons (2.4.3); the cards shown again. The number changed.</summary>
+        public static int SetAllOff(bool off)
+        {
+            var n = 0;
+            foreach (var d in (_list ?? new List<AchievementDef>()).Where(x => AchievementHelper.IsUnlocked(x.Id) && AchievementHelper.IsOff(x.Id) != off))
+            {
+                AchievementHelper.SetOff(d.Id, off);
+                n++;
+            }
+            if (n > 0)
+            {
+                _onChange?.Invoke();
+                ShowPage(Page);
+            }
+            return n;
         }
 
         /// <summary>Turns an achievement on / off like a click on its card (tests).</summary>
