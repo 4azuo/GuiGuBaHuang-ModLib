@@ -67,6 +67,9 @@ list.ScrollToTop();
   (a list filtered again: hide the others with `Active(false)`, move the shown ones, set `ContentHeight`).
 * `ScrollToTop()`, `ScrolledShare` (0 top .. 1 bottom), `Scroll` (the `ScrollRect`), `Content`, `Thumb`, `THUMB_W` (keep
   that strip of the frame free on the right).
+* `OnNearEnd`: an endless list - called when the view comes within half a frame of the bottom (or the content does not
+  fill the frame; `CheckNearEnd()` checks it now), once per height of the content: add the next items there and grow
+  `ContentHeight` (the view stays where it is). Used by `AchievementWindow` (20 cards at a time).
 * Used by Taoist's destiny picker (every destiny in one list, no pages).
 
 ## Windows of a mod (2.4.0)

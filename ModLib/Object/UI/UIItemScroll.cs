@@ -57,7 +57,7 @@ namespace ModLib.Object
             Thumb.Item.color = new Color(0.35f, 0.25f, 0.12f, 0.55f);
             Thumb.Item.raycastTarget = false;
             Thumb.Size(THUMB_W, h);
-            Scroll.onValueChanged.AddListener(ActionHelper.TracedUnityAction<Vector2>(_ => UpdateThumb()));
+            Scroll.onValueChanged.AddListener(ActionHelper.TracedUnityAction<Vector2>(_ => { UpdateThumb(); CheckNearEnd(); }));
             UpdateThumb();
         }
 
@@ -94,6 +94,25 @@ namespace ModLib.Object
         {
             var rt = item?.Component?.GetComponent<RectTransform>();
             if (rt != null) rt.anchoredPosition = new Vector2(x, -yFromTop);
+        }
+
+        /// <summary>
+        /// Called when the view comes near the bottom of the content (less than half a frame left, or a content that does
+        /// not fill the frame): an endless list adds its next items there (2.4.0). Once per height of the content: the
+        /// content must grow before it is called again.
+        /// </summary>
+        public Action OnNearEnd { get; set; }
+        private float _nearEndAt = -1f;
+
+        /// <summary>Calls OnNearEnd when the view is near the bottom (after a scroll; and after the content was filled).</summary>
+        public void CheckNearEnd()
+        {
+            if (OnNearEnd == null) return;
+            var ch = ContentHeight;
+            var left = ch <= Height ? 0f : (ch - Height) * Mathf.Clamp01(Scroll.verticalNormalizedPosition);
+            if (left > Height * 0.5f || Math.Abs(_nearEndAt - ch) < 0.5f) return;
+            _nearEndAt = ch;
+            OnNearEnd();
         }
 
         /// <summary>Back to the top of the content.</summary>

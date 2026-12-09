@@ -26,6 +26,9 @@ namespace ModLib.Object
         /// <summary>Checked in a game (every month and when the window opens): true = achieved now (kept for every game).
         /// Null: achieved only by AchievementHelper.Unlock.</summary>
         public Func<bool> IsMet { get; set; }
+        /// <summary>Its condition reads data of every game, not of a save (the game's own achievements, kept by the game
+        /// for all its saves): checked out of a game too (the title screen, the window opened there).</summary>
+        public bool OutOfGame { get; set; }
         /// <summary>What it gives, by stat name (meaning given by the mod that applies them).</summary>
         public Dictionary<string, double> Stats { get; set; } = new Dictionary<string, double>();
         /// <summary>The text of what it gives (the window); default: the Stats as "name +value".</summary>

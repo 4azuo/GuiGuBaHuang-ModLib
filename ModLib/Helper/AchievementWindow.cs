@@ -72,23 +72,21 @@ namespace ModLib.Helper
             return ui;
         }
 
-        /// <summary>Shows another page of the open window (tests: as a click on its button); its first part.</summary>
-        public static void ShowPage(int page) => ShowPart(page, 0);
-
-        /// <summary>The cards a part of a page (2.4.0: a mod with hundreds of achievements, built a part at a time).</summary>
-        public const int PART_SIZE = 40;
-        /// <summary>The part of the page shown (index; tests).</summary>
-        public static int Part { get; private set; }
-        /// <summary>The parts of the page shown.</summary>
-        public static int Parts { get; private set; }
-
-        /// <summary>Shows a part of a page of the open window (the buttons under the cards).</summary>
-        public static void ShowPart(int page, int part)
+        /// <summary>Shows another page of the open window (tests: as a click on its button).</summary>
+        public static void ShowPage(int page)
         {
             if (Window == null) return;
             Window.Clear();
-            Build(Window, _toggle, _onChange, _subtitle, page, part);
+            Build(Window, _toggle, _onChange, _subtitle, page);
         }
+
+        /// <summary>The cards built at a time (2.4.0: a mod with hundreds of achievements): the first ones, then the next
+        /// ones each time the list is scrolled near its end (an endless list).</summary>
+        public const int BATCH_SIZE = 20;
+        /// <summary>The cards of the page shown (its search applied; tests).</summary>
+        public static int Total => _list?.Count ?? 0;
+        /// <summary>The cards built so far (tests).</summary>
+        public static int Loaded { get; private set; }
 
         private static bool _toggle;
         private static Action _onChange;
@@ -98,11 +96,11 @@ namespace ModLib.Helper
         /// ignored); empty: every card. Kept from page to page.</summary>
         public static string Query { get; private set; } = string.Empty;
 
-        /// <summary>Searches the page shown (as Enter in the search box; tests): its first part.</summary>
+        /// <summary>Searches the page shown (as the Search button or Enter in the search box; tests).</summary>
         public static void Search(string query)
         {
             Query = (query ?? string.Empty).Trim();
-            ShowPart(Page, 0);
+            ShowPage(Page);
         }
 
         /// <summary>Whether an achievement matches a search: its name, how to get it or what it gives has every word of it.</summary>
@@ -114,7 +112,7 @@ namespace ModLib.Helper
                 .All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
-        private static void Build(UICustom1 ui, bool toggle, Action onChange, Func<string> subtitle, int page, int part = 0)
+        private static void Build(UICustom1 ui, bool toggle, Action onChange, Func<string> subtitle, int page)
         {
             _toggle = toggle; _onChange = onChange; _subtitle = subtitle;
             var all = AchievementHelper.All();
@@ -152,12 +150,15 @@ namespace ModLib.Helper
                 ui.IsAutoUpdate = true;
                 tabRow++;
             }
-            // the search: a box in the middle under the pages (Enter searches; the button on its right clears it), the count
-            // found on the right of the row; a little below the row of the pages (the box is taller than a text)
-            var searchY = ui.Rows[tabRow] - dy * 0.3f;
+            // the search: a box in the middle under the pages, a little lower than their row (the box is taller than a
+            // text), the Search button on its right (Enter searches too), the clear button after it; the count found on the
+            // right of the row
+            var searchY = ui.Rows[tabRow] - dy * 0.55f;
             var mid = ui.Columns[ui.MidCol];
-            var sw = Math.Min(520f, w * 0.5f);
-            var input = ui.AddInput(mid, searchY, Query).Size(sw, 32f).Format(Color.black, 14).FillBox();
+            var sw = Math.Min(480f, w * 0.45f);
+            const float BTN_W = 100f;
+            var boxX = mid - (BTN_W + 10f) / 2f;
+            var input = ui.AddInput(boxX, searchY, Query).Size(sw, 32f).Format(Color.black, 14).FillBox();
             input.Item.onEndEdit.AddListener(ActionHelper.TracedUnityAction<string>(q => { if ((q ?? string.Empty).Trim() != Query) Search(q); }));
             // the hint inside the box while it is empty (the placeholder of the game's input sample had its own text)
             var hint = input.Item.placeholder?.TryCast<UnityEngine.UI.Text>();
@@ -166,64 +167,99 @@ namespace ModLib.Helper
                 hint.text = GameTool.LS("libtxt999990095");
                 hint.Format(GREY, 13, FontStyle.Italic);
             }
+            var btnX = boxX + sw / 2f + 10f + BTN_W / 2f;
+            ui.AddButton(btnX, searchY, () => Search(input.Item.text), GameTool.LS("libtxt999990098")).Size(BTN_W, 32f).Align(TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(Query))
-                ui.AddButton(mid + sw / 2f + 30f, searchY, () => Search(string.Empty), "✕").Size(40f, 32f).Align(TextAnchor.MiddleCenter);
+                ui.AddButton(btnX + BTN_W / 2f + 30f, searchY, () => Search(string.Empty), "✕").Size(40f, 32f).Align(TextAnchor.MiddleCenter);
             SearchBox = input;
             tabRow++;
-            var shown = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Matches(x, Query)).ToList();
+            _list = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Matches(x, Query)).ToList();
             if (!string.IsNullOrEmpty(Query))
-                ui.AddText(ui.Columns[ui.LastCol], searchY, string.Format(GameTool.LS("libtxt999990096"), shown.Count)).Format(HEADER, 13, FontStyle.Bold).Align(TextAnchor.MiddleRight);
-            // a part of the page at a time (PART_SIZE cards): the buttons of the parts under the cards
-            Parts = Math.Max(1, (shown.Count + PART_SIZE - 1) / PART_SIZE);
-            Part = Math.Max(0, Math.Min(part, Parts - 1));
-            shown = shown.Skip(Part * PART_SIZE).Take(PART_SIZE).ToList();
+                ui.AddText(ui.Columns[ui.LastCol], searchY, string.Format(GameTool.LS("libtxt999990096"), _list.Count)).Format(HEADER, 13, FontStyle.Bold).Align(TextAnchor.MiddleRight);
             float top = ui.Rows[tabRow + 1] - dy * 0.3f, bottom = ui.Rows[ui.LastRow - 1], h = top - bottom;
-            if (Parts > 1)
-            {
-                var py = ui.Rows[ui.LastRow - 1];
-                bottom = py + dy * 0.75f;
-                h = top - bottom;
-                var p0 = Page;
-                ui.AddText(mid, py, string.Format(GameTool.LS("libtxt999990094"), Part + 1, Parts)).Format(HEADER, 15, FontStyle.Bold);
-                if (Part > 0) ui.AddButton(mid - 150f, py, () => ShowPart(p0, Part - 1), "◀").Size(80f, 30f).Align(TextAnchor.MiddleCenter);
-                if (Part < Parts - 1) ui.AddButton(mid + 150f, py, () => ShowPart(p0, Part + 1), "▶").Size(80f, 30f).Align(TextAnchor.MiddleCenter);
-            }
-            var scroll = ui.AddScroll(ui.MidCol, (top + bottom) / 2f, w, h, PANEL);
-            if (shown.Count == 0)
+            var scroll = _scroll = ui.AddScroll(ui.MidCol, (top + bottom) / 2f, w, h, PANEL);
+            Loaded = 0;
+            if (_list.Count == 0)
             {
                 scroll.Attach(ui.AddText(0f, 0f, GameTool.LS("libtxt999990090")).Format(GREY, 15, FontStyle.Italic), 0f, dy);
                 return;
             }
-            var inner = w - UIItemScroll.THUMB_W - 20f;
-            const int COLS = 2;
-            const float GAP = 10f;
-            var cw = (inner - GAP * (COLS - 1)) / COLS;
-            var lineH = dy * 0.62f;
-            var ch = lineH * 5.2f;
-            var y = 6f;
-            foreach (var group in shown.GroupBy(x => x.Group))
+            _ui = ui;
+            _inner = w - UIItemScroll.THUMB_W - 20f;
+            _cw = (_inner - GAP * (COLS - 1)) / COLS;
+            _lineH = dy * 0.62f;
+            _ch = _lineH * 5.2f;
+            _y = 6f;
+            _group = null;
+            _col = 0;
+            _changed = () =>
             {
-                var name = group.Key == AchievementHelper.GAME ? GameTool.LS("libtxt999990089") : group.Key;
-                var hdr = ui.AddText(0f, 0f, $"{name} ({group.Count(x => AchievementHelper.IsUnlocked(x.Id))} / {group.Count()})").Format(HEADER, 15, FontStyle.Bold).Align(TextAnchor.MiddleLeft);
-                scroll.Attach(hdr, -inner / 2f + hdr.Item.rectTransform.rect.width / 2f - UIItemScroll.THUMB_W / 2f, y + lineH / 2f);
-                y += lineH * 1.2f;
-                var i = 0;
-                foreach (var d in group)
-                {
-                    var col = i % COLS;
-                    if (col == 0 && i > 0) y += ch + GAP;
-                    var cx = -inner / 2f + cw / 2f + col * (cw + GAP) - UIItemScroll.THUMB_W / 2f;
-                    Card(ui, scroll, d, cx, y, cw, ch, lineH, toggle, () =>
-                    {
-                        onChange?.Invoke();
-                        if (sub != null && subtitle != null) sub.Set((toggle ? GameTool.LS("libtxt999990088") : string.Empty) + "  " + subtitle());
-                    });
-                    i++;
-                }
-                y += ch + GAP * 2f;
-            }
-            scroll.ContentHeight = y;
+                onChange?.Invoke();
+                if (sub != null && subtitle != null) sub.Set((toggle ? GameTool.LS("libtxt999990088") : string.Empty) + "  " + subtitle());
+            };
+            // a header a group only when the page has several (the counts are on the page buttons)
+            _headers = _list.Select(x => x.Group ?? string.Empty).Distinct().Count() > 1;
+            LoadMore();
             scroll.ScrollToTop();
+            scroll.OnNearEnd = () => LoadMore();
+            scroll.CheckNearEnd();
+        }
+
+        private const int COLS = 2;
+        private const float GAP = 10f;
+        private static List<AchievementDef> _list;
+        private static UICustom1 _ui;
+        private static UIItemScroll _scroll;
+        private static float _inner, _cw, _lineH, _ch, _y;
+        private static string _group;
+        private static int _col;
+        private static Action _changed;
+        private static bool _headers;
+
+        /// <summary>Builds the next BATCH_SIZE cards of the page shown, under the others (as a scroll near the end of the
+        /// list; tests). False when every card is built.</summary>
+        public static bool LoadMore()
+        {
+            if (_list == null || _scroll == null || _ui == null || Loaded >= _list.Count || _loading) return false;
+            _loading = true;
+            try { Append(); }
+            finally { _loading = false; }
+            return true;
+        }
+
+        private static bool _loading;
+
+        private static void Append()
+        {
+            var end = Math.Min(_list.Count, Loaded + BATCH_SIZE);
+            for (var k = Loaded; k < end; k++)
+            {
+                var d = _list[k];
+                var key = d.Group ?? string.Empty;
+                if (key != _group)
+                {
+                    // a new group: the row of the cards before it closed, its header
+                    if (_group != null) _y += _ch + GAP * 2f;
+                    _group = key;
+                    _col = 0;
+                    if (_headers)
+                    {
+                        var name = key == AchievementHelper.GAME ? GameTool.LS("libtxt999990089") : key;
+                        var hdr = _ui.AddText(0f, 0f, name).Format(HEADER, 15, FontStyle.Bold).Align(TextAnchor.MiddleLeft);
+                        _scroll.Attach(hdr, -_inner / 2f + hdr.Item.rectTransform.rect.width / 2f - UIItemScroll.THUMB_W / 2f, _y + _lineH / 2f);
+                        _y += _lineH * 1.2f;
+                    }
+                }
+                else if (_col == 0)
+                    _y += _ch + GAP;
+                var cx = -_inner / 2f + _cw / 2f + _col * (_cw + GAP) - UIItemScroll.THUMB_W / 2f;
+                Card(_ui, _scroll, d, cx, _y, _cw, _ch, _lineH, _toggle, _changed);
+                _col = (_col + 1) % COLS;
+            }
+            Loaded = end;
+            // the content down to the last row of cards
+            _scroll.ContentHeight = _y + _ch + GAP * 2f;
+            _scroll.UpdateThumb();
         }
 
         private static void Card(UICustom1 ui, UIItemScroll scroll, AchievementDef d, float cx, float top, float cw, float ch, float lineH, bool toggle, Action changed)

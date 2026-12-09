@@ -122,12 +122,13 @@ namespace ModLib.Helper
             CacheHelper.SaveGlobalCache(ev);
         }
 
-        /// <summary>The conditions of the achievements not achieved yet, checked now (in a game). Returns the new ones.</summary>
+        /// <summary>The conditions of the achievements not achieved yet, checked now (in a game; out of one, only the ones
+        /// marked OutOfGame: the game's achievements claimed before any save was loaded). Returns the new ones.</summary>
         public static List<AchievementDef> CheckAll()
         {
             var rs = new List<AchievementDef>();
-            if (!GameHelper.IsInGame()) return rs;
-            foreach (var d in All().Where(x => x.IsMet != null && !IsUnlocked(x.Id)))
+            var inGame = GameHelper.IsInGame();
+            foreach (var d in All().Where(x => x.IsMet != null && (inGame || x.OutOfGame) && !IsUnlocked(x.Id)))
             {
                 bool met;
                 try { met = d.IsMet(); }
