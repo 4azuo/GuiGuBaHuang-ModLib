@@ -717,7 +717,6 @@
       return `<g><circle class="bdot bv-${vd.level}" cx="${x(p.r).toFixed(1)}" cy="${y(p.h).toFixed(1)}" r="6"><title>${esc(tip)}</title></circle><text class="bmark" x="${x(p.r).toFixed(1)}" y="${(y(p.h) + 3.5).toFixed(1)}" text-anchor="middle">${mark}</text></g>`;
     }).join('');
     const ok = pts.filter(p => balVerdict(p.h, rr(p.r), p.r).level === 'ok').length, judged = pts.filter(p => rr(p.r)).length;
-    // the predicted line: the same measure at the formulas of the mod now (purple; hollow dots, green edge in the band)
     const head = dir === 'in' ? `the NPC brings it down` : `it brings the NPC down`;
     return `<div class="bchart"><div class="bchart-t">${esc(head)} <span class="bsub">${!pts.length ? 'not measured' : range ? `${balIsStd(D.T, kind, dir) ? '' : 'reference '}target ${range[0]}-${range[1]} hits${grows ? ` at realm 1, ${dir === 'in' ? '+20 % to +40 %' : '+10 % to +20 %'} a realm` : ''} · <b>${ok}/${judged}</b> realms good${range && unjudged.length ? ` · not judged at ${unjudged.map(r => 'R' + r).join(', ')} (another kind there)` : ''}` : 'not judged'}</span></div>
       <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(kindName(kind) + ': ' + head)}">${band}${grid}${xl}<text class="baxis" x="${L - 4}" y="${T - 15}" text-anchor="end">never</text>${trend}${line}${dots}</svg></div>`;
