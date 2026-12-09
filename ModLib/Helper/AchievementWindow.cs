@@ -104,8 +104,8 @@ namespace ModLib.Helper
             ShowPage(Page);
         }
 
-        /// <summary>The filter of the window (2.4.0): every card, the achieved ones only or the ones not achieved yet. Kept
-        /// from page to page, with the search.</summary>
+        /// <summary>The filter of the window (2.4.0, two checkboxes "Achieved" / "Not achieved" on the left of the search
+        /// row): both checked: every card; one: those only. Kept from page to page, with the search.</summary>
         public static AchievementFilter Filter { get; private set; } = AchievementFilter.All;
 
         /// <summary>Shows the cards of a filter (as a click on the filter button; tests).</summary>
@@ -115,15 +115,29 @@ namespace ModLib.Helper
             ShowPage(Page);
         }
 
-        /// <summary>The next filter (the filter button: all -> achieved -> not achieved -> all).</summary>
+        /// <summary>The next filter (all -> achieved -> not achieved -> all; tests).</summary>
         public static AchievementFilter NextFilter(AchievementFilter f) => (AchievementFilter)(((int)f + 1) % 3);
 
         /// <summary>Whether an achievement passes a filter.</summary>
         public static bool Passes(AchievementDef d, AchievementFilter filter) =>
             filter == AchievementFilter.All || AchievementHelper.IsUnlocked(d.Id) == (filter == AchievementFilter.Achieved);
 
-        /// <summary>The filter button (tests).</summary>
-        public static UIItemButton FilterButton { get; private set; }
+        /// <summary>The filter after a click on a checkbox (achieved: the "Achieved" one, else "Not achieved") that turns it
+        /// to on: unchecking the last checked one checks the other (never an empty filter).</summary>
+        public static AchievementFilter Toggle(AchievementFilter f, bool achieved, bool on)
+        {
+            bool a = f != AchievementFilter.NotAchieved, n = f != AchievementFilter.Achieved;
+            if (achieved) a = on; else n = on;
+            if (!a && !n) { a = !achieved; n = achieved; }
+            return a && n ? AchievementFilter.All : a ? AchievementFilter.Achieved : AchievementFilter.NotAchieved;
+        }
+
+        /// <summary>The checkboxes of the filter (tests): "Achieved", "Not achieved".</summary>
+        public static UIItemComposite FilterAchieved { get; private set; }
+        public static UIItemComposite FilterNotAchieved { get; private set; }
+
+        /// <summary>A click on a checkbox of the filter (as the player; tests).</summary>
+        public static void ClickFilter(bool achieved, bool on) => SetFilter(Toggle(Filter, achieved, on));
 
         /// <summary>Whether an achievement matches a search: its name, how to get it or what it gives has every word of it.</summary>
         public static bool Matches(AchievementDef d, string query)
@@ -194,11 +208,10 @@ namespace ModLib.Helper
             if (!string.IsNullOrEmpty(Query))
                 ui.AddButton(btnX + BTN_W / 2f + 30f, searchY, () => Search(string.Empty), "✕").Size(40f, 32f).Align(TextAnchor.MiddleCenter);
             SearchBox = input;
-            // the filter on the left of the row: a click shows all -> the achieved ones -> the ones not achieved yet
-            const float FILTER_W = 170f;
-            FilterButton = (UIItemButton)ui.AddButton(left + FILTER_W / 2f, searchY, () => SetFilter(NextFilter(Filter)), FilterLabel(Filter))
-                .Size(FILTER_W, 32f).Align(TextAnchor.MiddleCenter);
-            if (Filter != AchievementFilter.All) FilterButton.Format(HEADER, 14, FontStyle.Bold);
+            // the filter on the left of the row: two checkboxes, "Achieved" and "Not achieved" (both: every card)
+            var fx = left + 4f;
+            FilterAchieved = FilterBox(ui, ref fx, searchY, true);
+            FilterNotAchieved = FilterBox(ui, ref fx, searchY, false);
             tabRow++;
             _list = pages.Count == 0 ? new List<AchievementDef>() : all.Where(x => (x.ModId ?? string.Empty) == pages[Page] && Passes(x, Filter) && Matches(x, Query)).ToList();
             if (!string.IsNullOrEmpty(Query) || Filter != AchievementFilter.All)
@@ -232,9 +245,27 @@ namespace ModLib.Helper
             scroll.CheckNearEnd();
         }
 
-        /// <summary>The label of the filter button.</summary>
-        public static string FilterLabel(AchievementFilter f) =>
-            GameTool.LS(f == AchievementFilter.Achieved ? "libtxt999990100" : f == AchievementFilter.NotAchieved ? "libtxt999990101" : "libtxt999990099");
+        /// <summary>A checkbox of the filter, its box at x then its label; x moved after it.</summary>
+        private static UIItemComposite FilterBox(UICustom1 ui, ref float x, float y, bool achieved)
+        {
+            var on = achieved ? Filter != AchievementFilter.NotAchieved : Filter != AchievementFilter.Achieved;
+            var comp = ui.AddCompositeToggle(x, y, string.Empty, on, GameTool.LS(achieved ? "libtxt999990099" : "libtxt999990100"));
+            // the visible box is the toggle's target graphic (not always centered on the toggle)
+            var toggle = (comp.MainComponent as UIItemToggle).Item;
+            var box = toggle.targetGraphic != null ? toggle.targetGraphic.rectTransform : toggle.GetComponent<RectTransform>();
+            var boxW = box.rect.width * box.localScale.x;
+            var boxOffset = box == toggle.transform ? 0f : box.localPosition.x;
+            comp.MainComponent.Pos(x + boxW / 2f - boxOffset, y);
+            comp.Postfix.Format(HEADER, 14, FontStyle.Bold).Align(TextAnchor.MiddleLeft);
+            var lw = comp.Postfix.Item.rectTransform.rect.width;
+            comp.Postfix.Pos(x + boxW + 6f + lw / 2f, y);
+            x += boxW + 6f + comp.Postfix.Item.preferredWidth + 18f;
+            comp.SetWork(new UIItemWork
+            {
+                ChangeAct = ActionHelper.WTracedAction<UIItemBase, object>((s, v) => ClickFilter(achieved, v.Parse<bool>()))
+            });
+            return comp;
+        }
 
         private const int COLS = 2;
         private const float GAP = 10f;
