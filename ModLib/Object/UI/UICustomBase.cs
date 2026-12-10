@@ -32,6 +32,13 @@ namespace ModLib.Object
         public List<UIItemPage> Pages { get; } = new List<UIItemPage>();
         public UIItemPage CurrentPage { get; set; }
         public int CurrentPageIndex => Pages.IndexOf(CurrentPage);
+        /// <summary>A page shown (2.4.4): its index, after it is active (a click, the Prev / Next buttons, code).</summary>
+        public event Action<int> PageChanged;
+        internal void RaisePageChanged()
+        {
+            try { PageChanged?.Invoke(CurrentPageIndex); }
+            catch (Exception ex) { DebugHelper.WriteLine($"PageChanged: {ex.Message}"); }
+        }
         public UIItemBase PrevButton { get; set; }
         public UIItemBase NextButton { get; set; }
         public UICustomWork UIWork { get; set; }

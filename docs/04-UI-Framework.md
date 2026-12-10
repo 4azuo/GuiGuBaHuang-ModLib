@@ -72,6 +72,31 @@ list.ScrollToTop();
   `ContentHeight` (the view stays where it is). Used by `AchievementWindow` (20 cards at a time).
 * Used by Taoist's destiny picker (every destiny in one list, no pages).
 
+## Rail beside a window (2.4.4)
+
+`UISideRail` is a dark panel just left of the parchment of a `UITextInfoLong` (`UICustom1`), in the look of the panels of
+the world map and of the battle: a title, a row an entry (its name, a line under it), the chosen row in gold with a bar
+on its left, scrolled with the mouse wheel when it is higher than the window. It is a child of the canvas of the window
+(it closes with it) and not an item of a page: `Clear()` of the window keeps it.
+
+```csharp
+// a row a page of the window: a click shows the page, the row of the page shown chosen (Prev / Next too)
+UISideRail.ForPages(ui, GameTool.LS("mymod_pages"), new[] { "General", "Battle", "World" });
+// any entries: a click runs the action
+var rail = UISideRail.Attach(ui, GameTool.LS("mymod_lines"), 250f);
+rail.SetItems(lines.Select(l => new UISideRail.Entry(l.Name, l.State, l.Open ? (Color?)Color.cyan : null)).ToList(), i => Show(i));
+rail.Select(0);
+```
+
+* `Attach(ui, title, width)`: placed left of the parchment (`FRAME_RATE` of the half width of its 16:9 box), its top
+  level with it (`TOP_RATE`), narrower when the room left of the window is short (at least `MIN_WIDTH`); `MaxHeight`.
+* `SetItems(entries, onClick)` makes the rows again (the chosen one kept); `Select(i)` chooses one (scrolled into view,
+  no action), `Click(i)` as the mouse; `Rows` (`Button`, `Name`, `Sub`), `Selected`, `Names`, `ScrollPosition`,
+  `IsAlive`, `Destroy()`. Names: icon tokens dropped and a trailing ":" trimmed (`Plain`), cut with "…" to the width.
+* `ForPages(ui, title, names)` listens to `UICustomBase.PageChanged` (2.4.4: raised after a page is shown, with its
+  index).
+* Used by Taoist: S&M Configs and the trainer (their pages), the Stories window (the storylines met).
+
 ## Windows of a mod (2.4.0)
 
 * `ModWindows` (an instance a mod, e.g. a static field): `Open1(fill)` / `Open2(fill)` open a `UICustom1` / `UICustom2`;

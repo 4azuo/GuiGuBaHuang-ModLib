@@ -63,6 +63,7 @@ namespace ModLib.Object
             Parent.PrevButton?.Active(Parent.IsShowNavigationButtons && Parent.CurrentPageIndex > 0);
             Parent.NextButton?.Active(Parent.IsShowNavigationButtons && Parent.CurrentPageIndex < Parent.Pages.Count - 1);
             Parent.UpdateUI();
+            Parent.RaisePageChanged();
         }
     }
 }
