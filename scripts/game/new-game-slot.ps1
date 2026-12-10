@@ -64,6 +64,10 @@ Copy-GgmNoSingleInstance (Join-Path $src 'guigubahuang_Data\globalgamemanagers')
 # its own game data folder: the SlotDataPath plugin (tools/SlotDataPath), in a Plugins folder of the slot only
 $plugin = Join-Path $paths.ModLib 'tools\SlotDataPath\bin\SlotDataPath.dll'
 if (-not (Test-Path -LiteralPath $plugin)) {
+    # without the MSBuild hooks of the C# Dev Kit of VS Code (MSB4062 in a build from a VS Code terminal / task)
+    foreach ($v in 'CustomAfterMicrosoftCommonTargets', 'CustomAfterMicrosoftCommonCrossTargetingTargets', 'EnableProjectDataOnBuild') {
+        Remove-Item -Path "Env:$v" -ErrorAction SilentlyContinue
+    }
     & dotnet build (Join-Path $paths.ModLib 'tools\SlotDataPath\SlotDataPath.csproj') -c Release | Out-Null
     if (-not (Test-Path -LiteralPath $plugin)) { throw "SlotDataPath plugin not built ($plugin)" }
 }

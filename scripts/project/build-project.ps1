@@ -28,6 +28,11 @@ if ($ResourcesOnly) {
     $global:LASTEXITCODE = 0
 } else {
     Write-Host "Building solution..." -ForegroundColor Yellow
+    # without the MSBuild hooks of the C# Dev Kit of VS Code (terminals / tasks of VS Code): its tasks need the .NET of
+    # the extension and fail with MSB4062 in a build from a terminal
+    foreach ($v in 'CustomAfterMicrosoftCommonTargets', 'CustomAfterMicrosoftCommonCrossTargetingTargets', 'EnableProjectDataOnBuild') {
+        Remove-Item -Path "Env:$v" -ErrorAction SilentlyContinue
+    }
     dotnet build "$projectId/ModProject/ModCode/ModMain/ModMain.sln" --configuration Release
 }
 

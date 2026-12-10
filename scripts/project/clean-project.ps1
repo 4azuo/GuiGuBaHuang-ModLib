@@ -22,6 +22,10 @@ $rootDir = Split-Path (Split-Path $ProjectScripts -Parent) -Parent
 Push-Location $rootDir
 
 Write-Host "Cleaning solution..." -ForegroundColor Yellow
+# without the MSBuild hooks of the C# Dev Kit of VS Code (as build-project.ps1)
+foreach ($v in 'CustomAfterMicrosoftCommonTargets', 'CustomAfterMicrosoftCommonCrossTargetingTargets', 'EnableProjectDataOnBuild') {
+    Remove-Item -Path "Env:$v" -ErrorAction SilentlyContinue
+}
 dotnet clean "$projectId/ModProject/ModCode/ModMain/ModMain.sln" --configuration Release
 
 Pop-Location
