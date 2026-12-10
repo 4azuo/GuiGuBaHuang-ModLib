@@ -68,7 +68,7 @@ namespace ModLib.Helper
             var reserved = buttons.Length > 0 ? 2 : 0;
             // the small window (UITextInfo) while the text fits; a longer one opens the big window (UITextInfoLong):
             // nothing cut (the mortal house of the estate: 12 lines), its title wide enough for "<town> - plots"
-            var smallRows = (int)Math.Floor(UIHelper.GetUIScreenHeight() * 0.2f / UIHelper.GetUIDeltaY()) + 1;
+            var smallRows = (int)Math.Floor(UIHelper.GetUIBoxHeight() * 0.2f / UIHelper.GetUIDeltaY()) + 1;
             var big = forceBig || paras.Sum(x => TextWrapHelper.WrapChars(x, WRAP_CHARS).Count) > smallRows - reserved;
             UICustomBase shown = null;
             void Open()

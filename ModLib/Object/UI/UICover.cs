@@ -10,10 +10,11 @@ namespace ModLib.Object
     {
         public UIType.UITypeBase UITypeBase { get; private set; }
         public override string UITypeName => UITypeBase.uiName;
-        public override float MinWidth => -(UIHelper.GetUIScreenWidth() / 2);
-        public override float MaxWidth => +(UIHelper.GetUIScreenWidth() / 2);
-        public override float MinHeight => +(UIHelper.GetUIScreenHeight() / 2);
-        public override float MaxHeight => -(UIHelper.GetUIScreenHeight() / 2);
+        // the grid in the 16:9 box of the canvas (2.4.5): the same place on the panels of the game at any window shape
+        public override float MinWidth => -(UIHelper.GetUIBoxWidth() / 2);
+        public override float MaxWidth => +(UIHelper.GetUIBoxWidth() / 2);
+        public override float MinHeight => +(UIHelper.GetUIBoxHeight() / 2);
+        public override float MaxHeight => -(UIHelper.GetUIBoxHeight() / 2);
 
         public T UI { get; private set; }
 
@@ -75,8 +76,8 @@ namespace ModLib.Object
 
         public override float MinWidth => -(UIHelper.GetTextDialogGridWidth() / 2) * 0.630f;
         public override float MaxWidth => +(UIHelper.GetTextDialogGridWidth() / 2) * 0.660f;
-        public override float MinHeight => +(UIHelper.GetUIScreenHeight() / 2) * 0.640f;
-        public override float MaxHeight => -(UIHelper.GetUIScreenHeight() / 2) * 0.660f;
+        public override float MinHeight => +(UIHelper.GetUIBoxHeight() / 2) * 0.640f;
+        public override float MaxHeight => -(UIHelper.GetUIBoxHeight() / 2) * 0.660f;
 
         /// <summary>Covers the opened UITextInfoLong.</summary>
         public UICoverTextInfoLong(UIBase ui) : base(ui) { }

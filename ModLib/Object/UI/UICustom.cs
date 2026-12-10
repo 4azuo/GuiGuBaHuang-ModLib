@@ -140,11 +140,11 @@ namespace ModLib.Object
         /// <summary>
         /// Gets the minimum height, in pixels, that the UI element can occupy.
         /// </summary>
-        public override float MinHeight => +(UIHelper.GetUIScreenHeight() / 2) * 0.640f;
+        public override float MinHeight => +(UIHelper.GetUIBoxHeight() / 2) * 0.640f;
         /// <summary>
         /// Gets the maximum vertical position, in pixels, that the UI element can occupy relative to the screen center.
         /// </summary>
-        public override float MaxHeight => -(UIHelper.GetUIScreenHeight() / 2) * 0.660f;
+        public override float MaxHeight => -(UIHelper.GetUIBoxHeight() / 2) * 0.660f;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="UICustom1"/> class with the specified title, button text, and
@@ -199,11 +199,11 @@ namespace ModLib.Object
         /// <summary>
         /// Gets the minimum height, in pixels, for the UI element.
         /// </summary>
-        public override float MinHeight => +(UIHelper.GetUIScreenHeight() / 2) * 0.200f;
+        public override float MinHeight => +(UIHelper.GetUIBoxHeight() / 2) * 0.200f;
         /// <summary>
         /// Gets the maximum allowable height for the UI element, relative to the screen size.
         /// </summary>
-        public override float MaxHeight => -(UIHelper.GetUIScreenHeight() / 2) * 0.200f;
+        public override float MaxHeight => -(UIHelper.GetUIBoxHeight() / 2) * 0.200f;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="UICustom2"/> class with the specified title, button text, and

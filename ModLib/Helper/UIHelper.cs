@@ -108,11 +108,17 @@ namespace ModLib.Helper
             return Mathf.Abs(size.x - expected.x) > 1f || Mathf.Abs(size.y - expected.y) > 1f;
         }
 
-        internal static float GetTextDialogGridWidth()
-        {
-            // The parchment is designed for a 16:9 layout; surplus canvas width is outside it.
-            return Mathf.Min(GetUIScreenWidth(), GetUIScreenHeight() * (16f / 9f));
-        }
+        /// <summary>
+        /// Width of the 16:9 box of the canvas (2.4.5), in its middle: the panels of the game keep this box on a window of
+        /// another shape (16:10, 21:9...), the rest of the canvas is outside them. The grids of ModLib (UICover,
+        /// UICustom1 / 2) and the steps GetUIDeltaX / Y are measured in it, so an item keeps its place on a panel.
+        /// </summary>
+        public static float GetUIBoxWidth() => Mathf.Min(GetUIScreenWidth(), GetUIScreenHeight() * (16f / 9f));
+
+        /// <summary>Height of the 16:9 box of the canvas (2.4.5; GetUIBoxWidth).</summary>
+        public static float GetUIBoxHeight() => Mathf.Min(GetUIScreenHeight(), GetUIScreenWidth() * (9f / 16f));
+
+        internal static float GetTextDialogGridWidth() => GetUIBoxWidth();
 
         internal static float GetUIDeltaX(float gridWidth) => gridWidth * UI_DELTA_X_RATE;
 
@@ -122,7 +128,8 @@ namespace ModLib.Helper
         /// <returns>Delta X</returns>
         public static float GetUIDeltaX()
         {
-            return GetUIDeltaX(GetUIScreenWidth());
+            // a step of the 16:9 box (2.4.5; was of the canvas: the columns spread out on a wide window)
+            return GetUIDeltaX(GetUIBoxWidth());
         }
 
         /// <summary>
@@ -131,7 +138,8 @@ namespace ModLib.Helper
         /// <returns>Delta Y</returns>
         public static float GetUIDeltaY()
         {
-            return GetUIScreenHeight() * UI_DELTA_Y_RATE;
+            // a step of the 16:9 box (2.4.5; was of the canvas: the rows spread out on a high window)
+            return GetUIBoxHeight() * UI_DELTA_Y_RATE;
         }
 
         /// <summary>

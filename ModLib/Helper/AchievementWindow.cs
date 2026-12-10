@@ -57,8 +57,13 @@ namespace ModLib.Helper
         public static int Page { get; private set; }
         /// <summary>The search box (tests).</summary>
         public static UIItemInput SearchBox { get; private set; }
-        /// <summary>The page buttons (tests): mod id -> its button.</summary>
+        /// <summary>The page buttons before 2.4.5 (mod id -> its button); empty since the pages are on the rail (Rail).</summary>
         public static readonly Dictionary<string, UIItemButton> PageButtons = new Dictionary<string, UIItemButton>();
+        /// <summary>The rail of the pages beside the window (2.4.5: a row a page, its name and "achieved / all"; null with
+        /// one page; tests).</summary>
+        public static UISideRail Rail { get; private set; }
+        /// <summary>Width of the rail of the pages.</summary>
+        public const float RAIL_W = 230f;
 
         /// <summary>Builds the window (inside the mod's window helper; on the title screen: ModTitleEvent). toggle: the new
         /// save screen (achieved ones turn on / off on a click); onChange after a click; subtitle: a line under the title
@@ -165,26 +170,24 @@ namespace ModLib.Helper
             UIItemText sub = null;
             if (toggle || subtitle != null)
                 sub = ui.AddText(ui.MidCol, ui.Rows[2], (toggle ? GameTool.LS("libtxt999990088") : string.Empty) + (subtitle != null ? "  " + subtitle() : string.Empty)).Format(HEADER, 13, FontStyle.Italic);
-            // the pages: a button a mod ("name  achieved / all"), the chosen one framed
+            // the pages on a rail beside the window (2.4.5; were buttons above the search): a row a mod, its name and
+            // "achieved / all", the page shown chosen; the rail stays when the window is built again (ShowPage)
             var tabRow = toggle || subtitle != null ? 3 : 2;
             if (pages.Count > 1)
             {
-                var bw = Math.Min(240f, (w - 10f * (pages.Count - 1)) / pages.Count);
-                var x0 = ui.Columns[ui.MidCol] - (bw * pages.Count + 10f * (pages.Count - 1)) / 2f + bw / 2f;
-                UIItemBase chosen = null;
-                for (var i = 0; i < pages.Count; i++)
+                if (Rail == null || !Rail.IsAlive || Rail.UI != ui)
+                    Rail = UISideRail.Attach(ui, GameTool.LS("libtxt999990103"), RAIL_W);
+                Rail.SetItems(pages.Select(p =>
                 {
-                    var k = i;
-                    var defs = all.Where(x => (x.ModId ?? string.Empty) == pages[k]).ToList();
-                    var label = $"{PageName(pages[k], all)}  {defs.Count(x => AchievementHelper.IsUnlocked(x.Id))}/{defs.Count}";
-                    var b = (UIItemButton)ui.AddButton(x0 + i * (bw + 10f), ui.Rows[tabRow], () => ShowPage(k), label).Size(bw, 34f).Align(TextAnchor.MiddleCenter);
-                    if (k == Page) { chosen = b; b.Format(HEADER, 15, FontStyle.Bold); }
-                    PageButtons[pages[k]] = b;
-                }
-                var glow = UIGlowHelper.Add(ui, bw, 34f);
-                UIGlowHelper.Place(glow, chosen);
-                ui.IsAutoUpdate = true;
-                tabRow++;
+                    var defs = all.Where(x => (x.ModId ?? string.Empty) == p).ToList();
+                    return new UISideRail.Entry(PageName(p, all), $"{defs.Count(x => AchievementHelper.IsUnlocked(x.Id))} / {defs.Count}");
+                }).ToList(), k => ShowPage(k));
+                Rail.Select(Page);
+            }
+            else if (Rail != null && Rail.IsAlive && Rail.UI == ui)
+            {
+                Rail.Destroy();
+                Rail = null;
             }
             // the search: a box in the middle under the pages, a little lower than their row (the box is taller than a
             // text), the Search button on its right (Enter searches too), the clear button after it; the count found on the

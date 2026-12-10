@@ -72,6 +72,15 @@ list.ScrollToTop();
   `ContentHeight` (the view stays where it is). Used by `AchievementWindow` (20 cards at a time).
 * Used by Taoist's destiny picker (every destiny in one list, no pages).
 
+## Windows of another shape than 16:9 (2.4.5)
+
+The panels of the game keep a 16:9 box in the middle of the canvas (on 16:10 the canvas is higher, on 21:9 wider).
+`UIHelper.GetUIBoxWidth()` / `GetUIBoxHeight()` give that box; the grids of `UICover` (the whole box) and of
+`UICustom1` / `UICustom2` / `UICoverTextInfoLong` (shares of it), and the steps `GetUIDeltaX()` / `GetUIDeltaY()`, are
+measured in it, so an item placed on the grid keeps its place on a panel at any window shape (before 2.4.5 the grids
+followed the canvas: their rows spread out on 16:10, their columns on 21:9). The canvas itself:
+`GetUIScreenWidth()` / `GetUIScreenHeight()` (an item at an edge of the screen).
+
 ## Rail beside a window (2.4.4)
 
 `UISideRail` is a dark panel just left of the parchment of a `UITextInfoLong` (`UICustom1`), in the look of the panels of

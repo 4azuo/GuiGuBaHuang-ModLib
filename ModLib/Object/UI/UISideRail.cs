@@ -49,7 +49,7 @@ namespace ModLib.Object
         public const float GAP = 12f;
         /// <summary>The left edge of the parchment of UITextInfoLong: this share of the half width of its 16:9 box.</summary>
         public const float FRAME_RATE = 0.705f;
-        /// <summary>The top of the rail: this share of the half height of the canvas (level with the top of the parchment);
+        /// <summary>The top of the rail: this share of the half height of the 16:9 box (level with the top of the parchment);
         /// its bottom at most as low.</summary>
         public const float TOP_RATE = 0.80f;
 
@@ -97,7 +97,8 @@ namespace ModLib.Object
             UI = ui;
             var gridW = UIHelper.GetTextDialogGridWidth();
             var screenW = UIHelper.GetUIScreenWidth();
-            var screenH = UIHelper.GetUIScreenHeight();
+            // the parchment keeps the 16:9 box: its top and height from the box (the canvas is higher at 16:10)
+            var screenH = UIHelper.GetUIBoxHeight();
             var frameLeft = -gridW / 2f * FRAME_RATE;
             // as wide as asked, narrower when the space left of the parchment is short (a narrow window)
             var room = frameLeft + screenW / 2f - 2f * GAP;
