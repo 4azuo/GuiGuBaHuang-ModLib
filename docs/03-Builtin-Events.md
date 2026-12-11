@@ -11,6 +11,7 @@ ModLib ships its own `ModEvent`s. They run before/among mod events according to 
 | `ModBattleEvent` | `$BATTLE$` | 100 | Local / Local | Battle state for everyone: `SceneBattle`, `PlayerUnit`, `BattleUnits`, `BattleMonsters`, `Town`/`School` at the player position, `AttackingUnit`/`HitUnit` (+ world units) of the current hit, `KillList`/`GetKiller`, battle/stay/room time, damage statistics |
 | `ModAchievementEvent` | `$ACHIEVEMENTS$` | 95 | Global / All | The achievements of every game (2.4.0, `AchievementHelper`): the achieved ones (`Records`: id, date, character) and the ones turned off on the new save screen for the next new game (`PendingOff`); the conditions checked at a save load and every month |
 | `ModAchievementSaveEvent` | `$ACHIEVEMENTS_SAVE$` | 96 | Local / Local | The achievements turned off in a save (`Off`, taken from `PendingOff` when the save is seen the first time) |
+| `ModUnitEvent` | `$UNITS$` | 97 | Local / Local | The units in step with the configs (2.4.6): the bottleneck luck of the phase (`WUnitHelper.SyncBottleneck`, the Breakthrough destiny) of every unit after a save loads (`OnLoadGameAfter`: the level-up exp may have changed, a rate of a mod) and of the player every month |
 
 ## ModBattleEvent damage statistics
 

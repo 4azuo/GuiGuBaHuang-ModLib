@@ -4,7 +4,6 @@ using ModLib.Object;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Runtime.InteropServices;
@@ -22,7 +21,7 @@ namespace ModLib.Helper
     /// "Link account" button opens the /link page of the website with a code, the player allows it there.
     /// Keys: an access token of 24 h and a refresh token used once; ModLib changes both every day (at the title screen,
     /// after <see cref="REFRESH_AFTER_HOURS"/>, on 401 token_expired). Kept in the global cache of ModLib encrypted with
-    /// Windows DPAPI (current Windows user). Title screen: the "Fouru website" button under the "Powered by ModLib" one.
+    /// Windows DPAPI (current Windows user). Its page is the first one of the window of the websites (WebsiteHelper: the "Websites" button of the title screen).
     /// </summary>
     public static class FouruWebsiteHelper
     {
@@ -545,12 +544,12 @@ namespace ModLib.Helper
             }
         }
 
-        // ------------------------------------------------------------------ title screen and window
+        // ------------------------------------------------------------------ title screen and page
 
-        /// <summary>The "Fouru website" button of the title screen (null: none). Tests.</summary>
-        public static UIItemButton TitleButton { get; private set; }
+        /// <summary>The id of its page in the window of the websites (WebsiteHelper).</summary>
+        public const string SITE_ID = "fouru";
 
-        /// <summary>The window (null: closed) and its items. Tests.</summary>
+        /// <summary>The window while its page is shown (null: not shown) and its items. Tests.</summary>
         public static UICustom1 Window { get; private set; }
         public static UIItemText StatusText { get; private set; }
         public static UIItemButton LinkButton { get; private set; }
@@ -558,19 +557,31 @@ namespace ModLib.Helper
         public static UIItemButton SignOutButton { get; private set; }
         public static UIItemToggle SyncToggle { get; private set; }
 
-        private static TimerCoroutine _windowTimer;
+        private static TimerCoroutine _pageTimer;
         private static string _shownStatus;
+        private static bool _registered;
 
-        /// <summary>
-        /// Title screen: the "Fouru website" button under the "Powered by ModLib" one, on its bottom edge (centre
-        /// <paramref name="x"/>, <paramref name="y"/>: under its text), and the keys changed when old.
-        /// </summary>
-        public static void AddTitleButton(UICover<UILogin> ui, float x, float y, Transform parent, string modLibVersion)
+        /// <summary>Its page declared in WebsiteHelper (the first one), once.</summary>
+        public static void EnsureRegistered()
+        {
+            if (_registered) return;
+            _registered = true;
+            WebsiteHelper.Register(new WebsiteHelper.Site
+            {
+                Id = SITE_ID,
+                Name = () => GameTool.LS(TXT_TITLE),
+                Sub = () => IsLinked ? Username : GameTool.LS(TXT_NOT_LINKED),
+                Build = BuildPage,
+                Leave = LeavePage,
+                Order = WebsiteHelper.FOURU_ORDER,
+            });
+        }
+
+        /// <summary>The title screen: the version of the client header, the keys changed when old.</summary>
+        public static void OnTitle(string modLibVersion)
         {
             ClientVersion = string.IsNullOrEmpty(modLibVersion) ? "0" : modLibVersion;
-            TitleButton = ui.AddButton(x, y, () => OpenWindow(), GameTool.LS(TXT_TITLE), ui.UI.btnPaperChange);
-            TitleButton.Align(TextAnchor.MiddleCenter).Format(Color.white, 15);
-            TitleButton.Size(200, 30).SetParentTransform(parent);
+            EnsureRegistered();
             RefreshOnStart();
         }
 
@@ -588,55 +599,41 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// The window of the website: what it is, the account linked, Link account / Change account / Sign out, sync on /
-        /// off; its own button is Cancel (also stops a link being made). <paramref name="onClosed"/>: after it closed.
+        /// The window of the websites on the page of the Fouru website: what it is, the account linked, Link account /
+        /// Change account / Sign out, sync on / off; the window's own button is Cancel (also stops a link being made).
+        /// <paramref name="onClosed"/>: after it closed.
         /// </summary>
-        public static void OpenWindow(Action onClosed = null)
-        {
-            UICustom1.WhenFree(() =>
-            {
-                Window = new UICustom1(GameTool.LS(TXT_TITLE), GameTool.LS(TXT_CANCEL), () => CloseWindow(onClosed));
-                try { BuildWindow(Window); }
-                catch (Exception ex) { DebugHelper.WriteLine(ex); }
-                _shownStatus = null;
-                UpdateWindow();
-                if (_windowTimer != null) g.timer.Stop(_windowTimer);
-                _windowTimer = g.timer.Frame(ActionHelper.TracedIl2Action(UpdateWindow), 1, true);
-            });
-        }
+        public static void OpenWindow(Action onClosed = null) => WebsiteHelper.OpenWindow(SITE_ID, onClosed);
 
-        private static void CloseWindow(Action onClosed)
+        /// <summary>Its page left (another page, the window closed): a link being made stopped, the items dropped.</summary>
+        private static void LeavePage()
         {
             if (State == LinkState.Starting || State == LinkState.Waiting) CancelLink();
             if (State == LinkState.Failed) State = LinkState.Idle;
             Window = null;
-            if (_windowTimer != null) { g.timer.Stop(_windowTimer); _windowTimer = null; }
-            onClosed?.Invoke();
+            StatusText = null;
+            LinkButton = ChangeButton = SignOutButton = null;
+            SyncToggle = null;
+            if (_pageTimer != null) { g.timer.Stop(_pageTimer); _pageTimer = null; }
         }
 
-        private static bool WindowOpen()
+        private static bool PageShown()
         {
             try { return Window != null && Window.UI != null && Window.UI.gameObject != null && Window.UI.gameObject.activeInHierarchy; }
             catch { return false; }
         }
 
-        /// <summary>Every frame while the window is open: the browser opened for a new code, the state, the buttons.</summary>
-        private static void UpdateWindow()
+        /// <summary>Every frame while its page is shown: the browser opened for a new code, the state, the buttons.</summary>
+        private static void UpdatePage()
         {
             if (_openBrowser)
             {
                 _openBrowser = false;
-                var url = VerifyUrlComplete ?? VerifyUrl;
-                if (!string.IsNullOrEmpty(url))
-                {
-                    // UseShellExecute: the default browser (false by default on .NET 6, the MelonLoader 0.6+ build)
-                    try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-                    catch (Exception ex) { DebugHelper.WriteLine($"Fouru website: the browser was not opened ({ex.Message})"); }
-                }
+                WebsiteHelper.OpenUrl(VerifyUrlComplete ?? VerifyUrl);
             }
-            if (!WindowOpen())
+            if (!PageShown())
             {
-                if (Window != null) CloseWindow(null);
+                LeavePage();
                 return;
             }
             var status = StatusLine();
@@ -653,8 +650,9 @@ namespace ModLib.Helper
             }
         }
 
-        private static void BuildWindow(UICustom1 ui)
+        private static void BuildPage(UICustom1 ui)
         {
+            Window = ui;
             float left = ui.MinWidth + 30f, right = ui.MaxWidth - 30f, top = ui.MinHeight - 20f;
             var width = right - left;
             var cx = (left + right) / 2f;
@@ -666,12 +664,14 @@ namespace ModLib.Helper
                 t.Item.rectTransform.sizeDelta = new Vector2(width, height);
                 return t;
             }
-            var y = top - 30f;
-            Line(y, GameTool.LS(TXT_INTRO), 16, 90f);
-            y -= 95f;
+            var y = top - 20f;
+            Line(y, GameTool.LS(TXT_TITLE), 20, 30f).Format(brown, 20, FontStyle.Bold);
+            y -= 60f;
+            Line(y, GameTool.LS(TXT_INTRO), 16, 80f);
+            y -= 85f;
             StatusText = Line(y, StatusLine(), 17, 60f);
             StatusText.Format(new Color(0.15f, 0.30f, 0.15f), 17);
-            y -= 65f;
+            y -= 60f;
             var bw = 200f;
             LinkButton = ui.AddButton(cx - bw * 0.6f, y, StartLink, GameTool.LS(TXT_LINK));
             LinkButton.Align(TextAnchor.MiddleCenter);
@@ -689,6 +689,10 @@ namespace ModLib.Helper
                 .Item.rectTransform.sizeDelta = new Vector2(width, 26f);
             y -= 60f;
             Line(y, GameTool.LS(TXT_SAFETY), 14, 70f);
+            _shownStatus = null;
+            UpdatePage();
+            if (_pageTimer != null) g.timer.Stop(_pageTimer);
+            _pageTimer = g.timer.Frame(ActionHelper.TracedIl2Action(UpdatePage), 1, true);
         }
     }
 }

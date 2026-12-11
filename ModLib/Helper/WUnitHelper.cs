@@ -616,38 +616,32 @@ namespace ModLib.Helper
             var addExp = Math.Max(Math.Min(wunit.GetExp() + exp, wunit.GetMaxExpCurrentPhase()), wunit.GetMinExpCurrentPhase());
             wunit.SetProperty<int>(UnitPropertyEnum.Exp, addExp);
 
-            var gradeEnum = GradePhaseEnum.GetEnumByVal<GradePhaseEnum>(wunit.GetPhaseId().ToString());
-            if (gradeEnum != null && gradeEnum.Bottleneck != BottleneckEnum.None)
-            {
-                if (addExp == wunit.GetMaxExpCurrentPhase())
-                {
-                    wunit.AddLuck((int)gradeEnum.Bottleneck);
-                }
-                else
-                {
-                    wunit.DelLuck((int)gradeEnum.Bottleneck);
-                }
-            }
+            // the Breakthrough destiny in step with the exp (given at full exp, removed below it)
+            wunit.SyncBottleneck();
         }
 
         /// <summary>A sum of ints in a long, clamped to int.</summary>
         public static int ClampSum(long sum) => (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, sum));
 
         /// <summary>
-        /// Removes the bottleneck luck of the current phase (GradePhaseEnum.Bottleneck) when the unit has it without a full
-        /// exp: the game gives it at full exp and gives no exp while it stays, so a unit whose level-up exp grew afterwards
-        /// (configs of a mod) was stuck. The game gives it again at the new full exp.
+        /// Puts the bottleneck luck of the current phase (GradePhaseEnum.Bottleneck: the Breakthrough destiny) in step
+        /// with the exp: given when the exp is full and the unit does not have it (no breakthrough button without it),
+        /// removed when the exp is not full (the game gives no exp while it stays: a unit whose level-up exp grew was
+        /// stuck). Exp set by other code or a max changed by the configs left them apart.
         /// </summary>
         /// <param name="wunit">World unit</param>
-        /// <returns>True if the luck was removed</returns>
-        public static bool ClearStaleBottleneck(this WorldUnitBase wunit)
+        /// <returns>True if the luck was given or removed</returns>
+        public static bool SyncBottleneck(this WorldUnitBase wunit)
         {
             if (wunit == null || wunit.isDie) return false;
             var phase = GradePhaseEnum.GetEnumByVal<GradePhaseEnum>(wunit.GetPhaseId().ToString());
             if (phase == null || phase.Bottleneck == BottleneckEnum.None) return false;
             var luck = (int)phase.Bottleneck;
-            if (wunit.GetLuck(luck) == null || wunit.IsFullExp()) return false;
-            wunit.DelLuck(luck);
+            var has = wunit.GetLuck(luck) != null;
+            var full = wunit.IsFullExp();
+            if (full && !has) wunit.AddLuck(luck);
+            else if (!full && has) wunit.DelLuck(luck);
+            else return false;
             return true;
         }
 

@@ -156,8 +156,10 @@ namespace ModLib.Mod
                         .Format(Color.black, 18)
                         .Size(300, 80)
                         .SetParentTransform(parentTransform);
-                    //the Fouru website (account shared by the mods): under "Powered by ModLib", on its bottom edge (below its text)
-                    FouruWebsiteHelper.AddTitleButton(ui, ui.Columns[ui.LastCol - 3], ui.Rows[ui.FirstRow + 2] - 40f, parentTransform, ModMaster.ModObj?.Version);
+                    //the websites of the mods (WebsiteHelper, the Fouru website first): under "Powered by ModLib", on its bottom
+                    //edge (below its text); the keys of the Fouru account changed when old
+                    FouruWebsiteHelper.OnTitle(ModMaster.ModObj?.Version);
+                    WebsiteHelper.AddTitleButton(ui, ui.Columns[ui.LastCol - 3], ui.Rows[ui.FirstRow + 2] - 40f, parentTransform);
 
                     var panelLangInit = ui.AddButton(ui.LastCol - 10, ui.FirstRow + 2, null, string.Empty, frame)
                         .Size(330, 80)
