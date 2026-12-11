@@ -42,11 +42,11 @@ jobs:
     name: Suspicious code and DLLs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           lfs: ${{ startsWith(github.ref, 'refs/tags/') }}   # a release: the DLLs kept in Git LFS too (debug-ml-<ver>)
       - name: Scanner of ModLib
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: 4azuo/GuiGuBaHuang-ModLib
           ref: main
@@ -64,7 +64,7 @@ jobs:
     name: ClamAV
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           lfs: ${{ startsWith(github.ref, 'refs/tags/') }}
       - name: Install ClamAV and its signatures
@@ -72,6 +72,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq clamav > /dev/null
           sudo systemctl stop clamav-freshclam || true
+          # no clamd here (clamscan reads the signatures itself): without NotifyClamd, freshclam does not log
+          # "Can't find or parse configuration file /etc/clamav/clamd.conf"
+          sudo sed -i '/^NotifyClamd/d' /etc/clamav/freshclam.conf
           sudo freshclam --quiet
       - name: Scan the repository
         run: |
@@ -86,11 +89,11 @@ jobs:
     if: ${{ toJSON(inputs.codeql) != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
         with:
           languages: csharp
           build-mode: none
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         with:
           category: /language:csharp

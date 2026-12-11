@@ -201,18 +201,36 @@ namespace ModLib.Helper
                 u.Item.rectTransform.sizeDelta = new Vector2(width, 26f);
                 y -= 50f;
                 var url = site.Url;
-                var open = ui.AddButton(cx, y, () => OpenUrl(url), GameTool.LS(TXT_OPEN));
-                open.Align(TextAnchor.MiddleCenter);
-                open.Size(240f, 40f);
+                if (IsWebUrl(url))
+                {
+                    var open = ui.AddButton(cx, y, () => OpenUrl(url), GameTool.LS(TXT_OPEN));
+                    open.Align(TextAnchor.MiddleCenter);
+                    open.Size(240f, 40f);
+                }
             }
         }
 
-        /// <summary>Opens an address in the default browser (UseShellExecute: also on .NET 6, MelonLoader 0.6+).</summary>
+        /// <summary>
+        /// Opens an address in the default browser (UseShellExecute: also on .NET 6, MelonLoader 0.6+). Only an absolute
+        /// http / https address: the shell would also run a program or open a file given by a mod.
+        /// </summary>
         public static void OpenUrl(string url)
         {
-            if (string.IsNullOrEmpty(url)) return;
+            if (!IsWebUrl(url))
+            {
+                DebugHelper.WriteLine($"Websites: not an http(s) address, not opened ({url})");
+                return;
+            }
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
             catch (Exception ex) { DebugHelper.WriteLine($"Websites: the browser was not opened ({ex.Message})"); }
+        }
+
+        /// <summary>An absolute http / https address with a host (what <see cref="OpenUrl"/> opens).</summary>
+        public static bool IsWebUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
+                return false;
+            return (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) && !string.IsNullOrEmpty(uri.Host);
         }
     }
 }
