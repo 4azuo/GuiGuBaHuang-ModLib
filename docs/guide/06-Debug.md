@@ -67,7 +67,7 @@ The console shows only important lines (errors, MelonLoader, ModLib logs, mod lo
 .\scripts\game\run-game.ps1 -Until 'ModLib loaded' -StopGame
 # game already running: follow new lines only
 .\scripts\game\run-game.ps1 -Attach
-# only the mod, ModLib and the "requiredMods" of scripts\settings.json loaded (optional mods off until the mods are loaded)
+# only the mod, ModLib and the "requiredMods" of scripts\settings.json loaded (optional mods off until the game is closed)
 .\scripts\game\run-game.ps1 -RequiredModsOnly -UntilModLoaded -StopGame -Duration 600
 ```
 
