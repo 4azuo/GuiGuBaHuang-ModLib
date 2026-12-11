@@ -25,6 +25,7 @@
     .\scripts\game\run-autotest-parallel.ps1 -Deploy                     # every auto scenario on 4 games
     .\scripts\game\run-autotest-parallel.ps1 -Failed -Slots 2
     .\scripts\game\run-autotest-parallel.ps1 -Scenario TG-04,TG-10,TB-03
+    .\scripts\game\run-autotest-parallel.ps1 -Scenario TG-114 -RequiredModsOnly   # optional mods not loaded
 #>
 param(
     [string[]]$Scenario,
@@ -42,11 +43,15 @@ param(
     [switch]$NoMerge,
     # the tool scenarios asked (kind "tool": TV-xx balance reports, TE-xx galleries...) run without asking (the user asked
     # for them): passed to the games as AUTOTEST_CONFIRM_TOOLS=1
-    [switch]$ConfirmTools
+    [switch]$ConfirmTools,
+    # the games load only the projects of the repository, ModLib and the "requiredMods" of scripts/settings.json
+    # (run-game.ps1 -RequiredModsOnly, one game start at a time while the mod list of the game is changed)
+    [switch]$RequiredModsOnly
 )
 
 $ErrorActionPreference = 'Stop'
 if ($ConfirmTools) { $env:AUTOTEST_CONFIRM_TOOLS = '1' }
+if ($RequiredModsOnly) { $env:GGBH_REQUIRED_MODS_ONLY = '1' }   # inherited by the runs of the slots (run-game.ps1)
 # without Steam the games stop at their start (MelonLoader loaded, the mods never): nothing would run
 if (-not (Get-Process -Name steam -ErrorAction SilentlyContinue)) {
     Write-Host 'Steam is not running: start it (logged in), then run again.' -ForegroundColor Red

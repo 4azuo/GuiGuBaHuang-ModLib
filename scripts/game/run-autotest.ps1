@@ -54,6 +54,9 @@
     # promotion run: no check panels on the screenshots; the "promo" pictures are copied to ModProject\SteamImg
     # (only promotion runs write SteamImg; scripts\game\run-promo.ps1 runs every scenario with pictures)
 .EXAMPLE
+    .\scripts\game\run-autotest.ps1 -Scenario TG-114 -RequiredModsOnly
+    # the game loads only the mod, ModLib and the "requiredMods" of scripts\settings.json (optional mods off)
+.EXAMPLE
     .\scripts\game\run-autotest.ps1 -ListScenarios
     # scenario ids with their latest OK/NG result
 .EXAMPLE
@@ -98,11 +101,15 @@ param(
     [switch]$Promo,
     # the game window may come to the front (default: kept behind the other windows, the focus given back)
     [switch]$Foreground,
+    # the game loads only the projects of the repository, ModLib and the "requiredMods" of scripts/settings.json
+    # (run-game.ps1 -RequiredModsOnly): proves the mod plays without its optional mods
+    [switch]$RequiredModsOnly,
     [string]$ReportFrom,
     [string]$GamePath
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RequiredModsOnly) { $env:GGBH_REQUIRED_MODS_ONLY = '1' }   # read by run-game.ps1 (inherited)
 . (Join-Path $PSScriptRoot '_slots.ps1')
 # game slot, locked for the whole run (released when this process ends): several runs at the same time each get their
 # own game; a slot used by another run is never restarted

@@ -19,6 +19,13 @@
     Stops when: the game exits (a self-restart, e.g. to load MelonLoader, is followed),
     -Duration elapses, a line matches -Until, -UntilModLoaded fires, or Ctrl+C.
 
+    -RequiredModsOnly (or $env:GGBH_REQUIRED_MODS_ONLY = 1, set by run-autotest.ps1 / run-autotest-parallel.ps1
+    -RequiredModsOnly for their games): the game loads only the projects of the repository, ModLib and the
+    "requiredMods" of scripts/settings.json (Workshop folder ids); every other mod is turned off in the mod list of
+    the game (registry, shared by every slot) until the mods are loaded, then the list is restored (_modset.ps1).
+    The mods the game loaded anyway are reported (summary.json: unexpectedMods). Every run waits while another one
+    starts its game that way.
+
     Exit codes: 0 = game ran, 1 = setup error, 2 = game did not start.
 .EXAMPLE
     .\scripts\game\run-game.ps1
@@ -43,6 +50,7 @@ param(
     [switch]$Steam,
     [switch]$StopGame,
     [switch]$ShowAll,
+    [switch]$RequiredModsOnly,
     [string[]]$ExtraLog,
     [string]$GamePath,
     # arguments of the exe (e.g. Unity's "-screen-fullscreen 0 -screen-width 1600 -screen-height 900"); started directly only
@@ -53,6 +61,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '_game.ps1')
+. (Join-Path $PSScriptRoot '_slots.ps1')
+. (Join-Path $PSScriptRoot '_modset.ps1')
+if ($env:GGBH_REQUIRED_MODS_ONLY -eq '1') { $RequiredModsOnly = [switch]$true }
 
 $paths = Get-GamePaths -GamePath $GamePath
 if (-not $paths.GamePath -or -not (Test-Path $paths.GamePath)) {
@@ -90,11 +101,15 @@ $summary = [ordered]@{
     modLoadComplete       = $false
     gameRestarts          = 0
     modsConfLoaded        = @()
+    requiredModsOnly      = [bool]$RequiredModsOnly
+    modsEnabled           = $null
+    unexpectedMods        = @()
     errorCount            = 0
     errors                = @()
     logFiles              = @()
 }
 $script:untilHit = $null
+$script:lastModConfAt = $null
 
 # ------------------------------------------------------------------ log watching
 $specs = @(
@@ -165,6 +180,7 @@ function Write-LogLine($st, [string]$line) {
     if ($line -match $modConfPattern) {
         $mod = $Matches[1].Trim()
         if ($summary.modsConfLoaded -notcontains $mod) { $summary.modsConfLoaded += $mod }
+        $script:lastModConfAt = Get-Date
     }
     if ($isError) {
         $summary.errorCount++
@@ -264,6 +280,13 @@ foreach ($spec in $specs) { foreach ($f in (Get-SpecFiles $spec)) { Add-Watch $s
 $exitCode = 0
 try {
     if (-not $Attach) {
+        # the mod list of the game (registry) is shared by every slot: one run at a time changes it
+        if ($RequiredModsOnly) {
+            $set = Enter-RequiredModsOnly -Repo $paths.Repo -Workshop $paths.Workshop
+            $summary.modsEnabled = $set.Enabled
+            Write-Info "Required mods only: $($set.Enabled -join ', ') (off: $($set.Disabled -join ', '))"
+        }
+        else { Wait-ModSetFree }
         # MelonLoader's proxy stops the game when its path is not ASCII (Steam installs
         # to a Chinese folder name), so start the exe through an ASCII junction instead.
         $launchDir = $null
@@ -311,11 +334,18 @@ try {
 
     while (-not $summary.stopReason) {
         Update-Watches
+        # the game read its mod list (the configs of the mods loaded, Player.log, then 10 s without a new one): give the
+        # original back to the other runs. Not GGBH_MOD_LOAD_COMPLETE.txt: the loader writes it at its start, before the
+        # game reads the list.
+        if ($script:ModSetState -and -not $script:ModSetState.Restored -and $script:lastModConfAt -and ((Get-Date) - $script:lastModConfAt).TotalSeconds -ge 10) {
+            Restore-ModSet
+            Write-Info 'Mods loaded: mod list of the game restored'
+        }
 
         if ($script:untilHit) {
             $summary.stopReason = "until: $($script:untilHit.Trim())"
         }
-        elseif ($UntilModLoaded -and (Test-Path $paths.ModLoadComplete) -and (Get-Item $paths.ModLoadComplete).LastWriteTime -gt $script:launchTime) {
+        elseif ($UntilModLoaded -and -not ($script:ModSetState -and -not $script:ModSetState.Restored) -and (Test-Path $paths.ModLoadComplete) -and (Get-Item $paths.ModLoadComplete).LastWriteTime -gt $script:launchTime) {
             $summary.stopReason = 'mod-load-complete'
         }
         elseif ($Duration -gt 0 -and ((Get-Date) - $gameStart).TotalSeconds -ge $Duration) {
@@ -350,7 +380,12 @@ catch [TimeoutException] {
 finally {
     if (-not $summary.stopReason) { $summary.stopReason = 'interrupted' }
     if ($StopGame -and $summary.stopReason -ne 'game-exited') { Stop-Game }
+    Restore-ModSet
     Complete-Watches
+    if ($RequiredModsOnly -and $script:ModSetState) {
+        $loaded = Get-LoadedWorkshopIds $summary.modsConfLoaded $paths.Workshop
+        $summary.unexpectedMods = @($loaded | Where-Object { $_ -notin $script:ModSetState.Required })
+    }
 
     $summary.endedAt = (Get-Date).ToString('s')
     $summary.modLoadComplete = (Test-Path $paths.ModLoadComplete) -and ((Get-Item $paths.ModLoadComplete).LastWriteTime -gt $script:launchTime)
@@ -369,6 +404,10 @@ finally {
     Write-Info "Mod load complete:      $($summary.modLoadComplete)"
     Write-Info "Game restarts:          $($summary.gameRestarts)"
     Write-Info "Mod configs loaded:     $($summary.modsConfLoaded.Count)"
+    if ($summary.requiredModsOnly) {
+        if ($summary.unexpectedMods.Count) { Write-Warn "Required mods only, but loaded: $($summary.unexpectedMods -join ', ')" }
+        else { Write-Info "Required mods only:     $($summary.modsEnabled -join ', ')" }
+    }
     if ($summary.errorCount -gt 0) {
         Write-Warn "Errors: $($summary.errorCount) (first ones below, all in timeline.log)"
         $summary.errors | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
