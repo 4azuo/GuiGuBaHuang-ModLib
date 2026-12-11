@@ -630,6 +630,27 @@ namespace ModLib.Helper
             }
         }
 
+        /// <summary>A sum of ints in a long, clamped to int.</summary>
+        public static int ClampSum(long sum) => (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, sum));
+
+        /// <summary>
+        /// Removes the bottleneck luck of the current phase (GradePhaseEnum.Bottleneck) when the unit has it without a full
+        /// exp: the game gives it at full exp and gives no exp while it stays, so a unit whose level-up exp grew afterwards
+        /// (configs of a mod) was stuck. The game gives it again at the new full exp.
+        /// </summary>
+        /// <param name="wunit">World unit</param>
+        /// <returns>True if the luck was removed</returns>
+        public static bool ClearStaleBottleneck(this WorldUnitBase wunit)
+        {
+            if (wunit == null || wunit.isDie) return false;
+            var phase = GradePhaseEnum.GetEnumByVal<GradePhaseEnum>(wunit.GetPhaseId().ToString());
+            if (phase == null || phase.Bottleneck == BottleneckEnum.None) return false;
+            var luck = (int)phase.Bottleneck;
+            if (wunit.GetLuck(luck) == null || wunit.IsFullExp()) return false;
+            wunit.DelLuck(luck);
+            return true;
+        }
+
         /// <summary>
         /// Clears all experience.
         /// </summary>
@@ -1049,7 +1070,8 @@ namespace ModLib.Helper
         /// <returns>Physical basis sum</returns>
         public static int GetBasisPhysicSum(this WorldUnitBase wunit)
         {
-            return ALL_PHYSIC_BASISES.Sum(x => wunit.GetDynProperty(x).value);
+            // a long, clamped: the checked int Sum threw OverflowException with huge bases of other mods (Taoist BugSplat #41 #42)
+            return ClampSum(ALL_PHYSIC_BASISES.Sum(x => (long)wunit.GetDynProperty(x).value));
         }
 
         /// <summary>
@@ -1059,7 +1081,7 @@ namespace ModLib.Helper
         /// <returns>Magic basis sum</returns>
         public static int GetBasisMagicSum(this WorldUnitBase wunit)
         {
-            return ALL_MAGIC_BASISES.Sum(x => wunit.GetDynProperty(x).value);
+            return ClampSum(ALL_MAGIC_BASISES.Sum(x => (long)wunit.GetDynProperty(x).value));
         }
 
         /// <summary>

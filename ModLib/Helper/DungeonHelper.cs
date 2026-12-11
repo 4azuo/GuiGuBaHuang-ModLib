@@ -9,13 +9,31 @@ namespace ModLib.Helper
     [ActionCat("Dungeon")]
     public static class DungeonHelper
     {
+        /// <summary>The typeDesc of the spar rows of DungeonBase (LocalText "Spar" / 切磋).</summary>
+        public const string SPAR_TYPE_DESC = "dungeon_typeDesc2";
+
         /// <summary>
-        /// Checks if current battle is a sparring match.
+        /// Checks if current battle is a sparring match: a DungeonBase row of the spar type (ids 12, 19, 113-119, 139...;
+        /// there is no row 2, the old check that never matched kept for safety).
         /// </summary>
         /// <returns>True if sparring</returns>
         public static bool IsSpar()
         {
-            return g.world.battle.data.dungeonBaseItem.id == 2;
+            var item = g.world?.battle?.data?.dungeonBaseItem;
+            return item != null && (item.id == 2 || item.typeDesc == SPAR_TYPE_DESC);
+        }
+
+        /// <summary>
+        /// The death of a unit in this battle is a real kill: not in a spar, the arena or the Trail of Lightning, and a
+        /// cultivator (world unit) only dies in a real battle (a story spar of NPCs kills nobody); a monster always counts.
+        /// </summary>
+        /// <param name="dead">The unit that died</param>
+        /// <returns>True if it counts as a kill</returns>
+        public static bool KillCounts(UnitCtrlBase dead)
+        {
+            if (dead == null || g.world?.battle?.data == null) return false;
+            if (IsSpar() || IsArena() || IsTrailOfLightning()) return false;
+            return !dead.IsWorldUnit() || g.world.battle.data.isRealBattle;
         }
 
         /// <summary>
