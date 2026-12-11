@@ -17,4 +17,4 @@ The shared library behind my mods. Update it, keep it at the **top of the mod li
 - **Example mod:** <https://github.com/4azuo/GuiGuBaHuang-Taoist/>
 
 Questions and bugs: **#modlib-discussion** and **#modlib-bug-reports**.
-Free and open source (MIT). A 👍 on the Workshop helps a lot, or a coffee on [Ko-fi](<https://ko-fi.com/fouru>). **Building a mod with it? Show us!** 👇
+Free and open source (MIT). A 👍 on the Workshop helps a lot, or a coffee on [Ko-fi](<https://ko-fi.com/fouru>) · [Patreon](<https://www.patreon.com/cw/Fouru>). **Building a mod with it? Show us!** 👇
