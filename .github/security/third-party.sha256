@@ -1,0 +1,10 @@
+# SHA-256 of the third-party DLLs shipped with the mod (scan-suspicious.py --update). A DLL with another hash
+# (a new version, or a swapped file) fails the security workflow until listed here.
+0a8d52dda9bc42d7f192d3ad44b37dd1277d5a645732617eb62f6cd78ec0cd73  Assembly-CSharp.dll
+1b5d22f4f93bd809b4d47857350df9e79c6f195571df30847f962260ec5f6a29  Unity.InputSystem.dll
+40e49bb314391cd7bddc2644f8553eeba92c194b940836b103df16955c464e0c  MonoMod.RuntimeDetour.dll
+7ae470288fff4a402899c254d0a76cefef55877f5c54f96e83c797cc5bb6e2f6  Mono.Cecil.dll
+8610c5049221ef554b67072632ca0b85db861c12d39a055e374091c21bcc7c49  GGBH_MOD_ML07.dll
+9d1495f147ac93c4f81f84538c1a326e8f8a6aefc78d6289d798f3ce1162c5e9  MonoMod.Utils.dll
+a9d311e419dea45b3b02e81f6734014d322dd32b8cc68b58893bb0def11a30e2  MethodBoundaryAspect.dll
+e1e27af7b07eeedf5ce71a9255f0422816a6fc5849a483c6714e1b472044fa9d  Newtonsoft.Json.dll

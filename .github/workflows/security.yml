@@ -1,0 +1,96 @@
+# Security checks of the mod repositories (ModLib, Taoist, Dao of Creation, Myriad Races): a reusable workflow. ModLib
+# runs it on its own pushes; every mod repository calls it from its .github/workflows/security.yml:
+#   jobs:
+#     security:
+#       uses: 4azuo/GuiGuBaHuang-ModLib/.github/workflows/security.yml@main
+# on a push to main, a release tag (<Mod>-*) and a pull request to main. Three jobs:
+# - suspicious code: scripts/security/scan-suspicious.py of ModLib on the calling repository - the source (*.cs) and the
+#   DLLs it ships (its own: behaviour a mod should not need, coin mining, encoded payloads; the third-party ones: a known
+#   SHA-256). Accepted findings: .github/security/allowlist.txt and third-party.sha256 of the calling repository.
+# - ClamAV: the antivirus of the files of the repository (the DLLs of debug/ are what the release zips hold).
+# - CodeQL: code scanning of the C# sources (build-mode none: the game DLLs are not needed); results in the Security
+#   tab of the repository.
+# A push to main checks out without Git LFS (the DLLs kept in LFS are skipped by the scan, with a notice: no LFS
+# bandwidth for every push); a release tag checks out with LFS: everything the release zips hold is scanned.
+# Secret scanning and push protection are settings of each repository (Settings > Code security), not jobs.
+name: Security
+
+on:
+  workflow_call:
+    inputs:
+      own-dlls:
+        description: "File names (globs, space separated) of the DLLs of the mod itself, scanned for suspicious code"
+        type: string
+        default: "MOD_*.dll ModLib.dll"
+      codeql:
+        description: "Run CodeQL"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    tags: ["ModLib-*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  suspicious:
+    name: Suspicious code and DLLs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: ${{ startsWith(github.ref, 'refs/tags/') }}   # a release: the DLLs kept in Git LFS too (debug-ml-<ver>)
+      - name: Scanner of ModLib
+        uses: actions/checkout@v4
+        with:
+          repository: 4azuo/GuiGuBaHuang-ModLib
+          ref: main
+          path: .modlib-security
+          sparse-checkout: scripts/security
+      - name: Scan
+        env:
+          OWN_DLLS: ${{ inputs.own-dlls || 'MOD_*.dll ModLib.dll' }}
+        run: |
+          args=()
+          for g in $OWN_DLLS; do args+=(--own-dll "$g"); done
+          python3 .modlib-security/scripts/security/scan-suspicious.py --root . "${args[@]}"
+
+  clamav:
+    name: ClamAV
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: ${{ startsWith(github.ref, 'refs/tags/') }}
+      - name: Install ClamAV and its signatures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clamav > /dev/null
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --quiet
+      - name: Scan the repository
+        run: |
+          set +e
+          clamscan --recursive --infected --exclude-dir='^\./\.git$' . | tee clamscan.log
+          code=${PIPESTATUS[0]}
+          { echo "### ClamAV"; echo '```'; tail -n 12 clamscan.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+  codeql:
+    name: CodeQL (C#)
+    if: ${{ inputs.codeql != false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: none
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:csharp

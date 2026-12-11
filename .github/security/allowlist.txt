@@ -1,0 +1,35 @@
+# Accepted findings of scan-suspicious.py: <file or DLL name>|<indicator>. Every line was reviewed:
+# say why next to a group of lines (a comment). A new finding fails the security workflow.
+# Reviewed 2026-12-10:
+# - dynamic-code: ModLib loads the DLLs of the mods it runs (AssemblyHelper, AttributeHelper, PrivateModHelper,
+#   EffectHelper, the ML 0.7 loader GgbhModLoader); the unit tests load the build output (TestSetup).
+# - network-http: crash reports to BugSplat only with the player's consent (CrashReportHelper, HttpHelper,
+#   WebClientWithTimeout), the license / version check of the mods (LicenseHelper), translations (TranslateHelper);
+#   the autotest mock of BugSplat (MockBugSplatServer, local only).
+# - network-socket: the local mock server of the autotest (MockBugSplatServer).
+# - process-start: opening a link (https) or a folder / log for the player (explorer, notepad): LicenseHelper,
+#   SupportHelper (the support page of a mod), TitleScreenKit, ModMaster (the error log), ModTitleEvent.
+# - native-call: the Windows file dialog (FileDialogHelper).
+# - ModLib.dll: the same, compiled.
+ModLib.ML07/Loader/GgbhModLoader.cs|dynamic-code
+ModLib.dll|dynamic-code
+ModLib.dll|network-http
+ModLib.dll|network-socket
+ModLib/AutoTest/MockBugSplatServer.cs|network-http
+ModLib/AutoTest/MockBugSplatServer.cs|network-socket
+ModLib/Helper/AssemblyHelper.cs|dynamic-code
+ModLib/Helper/AttributeHelper.cs|dynamic-code
+ModLib/Helper/CrashReportHelper.cs|network-http
+ModLib/Helper/EffectHelper.cs|dynamic-code
+ModLib/Helper/FileDialogHelper.cs|native-call
+ModLib/Helper/HttpHelper.cs|network-http
+ModLib/Helper/LicenseHelper.cs|network-http
+ModLib/Helper/LicenseHelper.cs|process-start
+ModLib/Helper/PrivateModHelper.cs|dynamic-code
+ModLib/Helper/SupportHelper.cs|process-start
+ModLib/Helper/TitleScreenKit.cs|process-start
+ModLib/Helper/TranslateHelper.cs|network-http
+ModLib/Mod/Base/ModMaster.cs|process-start
+ModLib/Mod/ModTitleEvent.cs|process-start
+ModLib/Object/WebClientWithTimeout.cs|network-http
+tests/Shared/TestSetup.cs|dynamic-code

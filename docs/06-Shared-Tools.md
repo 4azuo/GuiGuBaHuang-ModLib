@@ -74,3 +74,23 @@ runner clicks that option a second after such a drama opened (the option's callb
 `AnsweredDramas` (text, option); the answers are cleared when the next scenario starts (2.3.11).
 
 The reference: `3161035078/ModProject/ModCode/ModMain/Mod/AutoTestEvent.cs` and `AutoTest/` of GuiGuBaHuang-Taoist.
+
+## Security checks (CI)
+
+`.github/workflows/security.yml` is a reusable workflow: ModLib runs it on its pushes, every mod repository calls it
+from its own `.github/workflows/security.yml` (`uses: 4azuo/GuiGuBaHuang-ModLib/.github/workflows/security.yml@main`) on
+a push to `main`, a release tag and a pull request. Its jobs:
+
+- **Suspicious code and DLLs** (`scripts/security/scan-suspicious.py`, Python, no dependency): the `*.cs` the repository
+  tracks and the DLLs it ships - its own (`MOD_*.dll`, `ModLib.dll`: starting processes, network, code loaded at run
+  time, native calls, the registry, key hooks, coin mining, long encoded payloads, read from the .NET metadata of the
+  DLL) and the third-party ones (their SHA-256 must be known). Accepted findings: `.github/security/allowlist.txt`
+  (`<file or DLL name>|<indicator>`, with a comment saying why), known hashes: `.github/security/third-party.sha256`, both
+  in the mod repository. A new finding or an unknown hash fails the job. After a change: `python
+  GuiGuBaHuang-ModLib/scripts/security/scan-suspicious.py --root . --update` and review the diff before committing.
+- **ClamAV**: the antivirus on the files of the repository.
+- **CodeQL** (C#, `build-mode: none`: no game DLL needed): results in the Security tab of the repository.
+
+A push to `main` checks out without Git LFS (the DLLs in LFS, `debug-ml-<ver>`, are skipped with a notice); a release tag
+checks out with LFS, so everything a release zip holds is scanned. Secret scanning and push protection are settings of
+each repository (on in the four repositories since 2026-12-10).
