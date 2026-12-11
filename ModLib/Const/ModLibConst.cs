@@ -8,6 +8,8 @@
         public const string MODLIB_DLL = "ModLib.dll";
         public const string MODLIB_CONFIGS = "mod_configs.json";
         public const string MODLIB_WEBSITE = "https://github.com/4azuo/GuiGuBaHuang-ModLib";
+        /// <summary>The Fouru website: base URL of its /api/integrate (FouruWebsiteHelper); empty until the website has its domain.</summary>
+        public const string FOURU_API_BASE = "";
         public const int SUPPORT_SCREEN_WIDTH = 1600;
         public const int SUPPORT_SCREEN_HEIGHT = 900;
         public const float SUPPORT_SCREEN_RATIO = (SUPPORT_SCREEN_WIDTH * 1f) / (SUPPORT_SCREEN_HEIGHT * 1f);

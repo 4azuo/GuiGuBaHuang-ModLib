@@ -483,5 +483,95 @@
 		"id": "999990096",
 		"key": "libtxt999990096",
 		"en|ch|tc|kr": "Tìm thấy: {0}"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Fouru website"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "Fouru website: thư viện công pháp của Dao of Creation, trang nhân vật Myriad Races của bạn, wiki và diễn đàn các mod của Fouru. Liên kết tài khoản một lần ở đây: mọi mod của Fouru đều dùng nó."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Chưa liên kết."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Đã liên kết: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Liên kết tài khoản"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Đổi tài khoản"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Hủy"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Đăng xuất"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Mở {0} và cho phép mã {1} (trang đã được mở trong trình duyệt)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Cho phép các mod gửi lên website"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "An toàn: game không bao giờ hỏi mật khẩu của bạn. Khóa của game đổi mỗi ngày và được mã hóa trên máy này; bạn có thể thu hồi quyền truy cập ở trang tài khoản trên website."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Đang xin mã từ website..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Bạn đã từ chối liên kết trên website."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "Mã đã hết hạn: hãy liên kết lại."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Website không phản hồi: hãy thử lại sau."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "Website chưa mở."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "Tài khoản đã bị đăng xuất (do website thu hồi, hoặc khóa bị dùng hai lần): hãy liên kết lại."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "Website từ chối liên kết: hãy thử lại sau."
 	}
 ]

@@ -815,5 +815,149 @@
 		"ch": "页面",
 		"tc": "頁面",
 		"kr": "페이지"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en": "Fouru website",
+		"ch": "Fouru 网站",
+		"tc": "Fouru 網站",
+		"kr": "Fouru 웹사이트"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en": "The Fouru website: the art library of Dao of Creation, the pages of your Myriad Races characters, the wiki and the forum of the mods of Fouru. Link your account once here: every mod of Fouru uses it.",
+		"ch": "Fouru 网站：造化之道的功法库、万族角色页面、Fouru 模组的百科与论坛。在此链接一次账号，Fouru 的所有模组都会使用它。",
+		"tc": "Fouru 網站：造化之道的功法庫、萬族角色頁面、Fouru 模組的百科與論壇。在此連結一次帳號，Fouru 的所有模組都會使用它。",
+		"kr": "Fouru 웹사이트: 창조의 도 공법 라이브러리, 만족 캐릭터 페이지, Fouru 모드의 위키와 포럼. 여기서 계정을 한 번 연결하면 Fouru의 모든 모드가 사용합니다."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en": "Not linked.",
+		"ch": "未链接。",
+		"tc": "未連結。",
+		"kr": "연결되지 않음."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en": "Linked: {0}",
+		"ch": "已链接：{0}",
+		"tc": "已連結：{0}",
+		"kr": "연결됨: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en": "Link account",
+		"ch": "链接账号",
+		"tc": "連結帳號",
+		"kr": "계정 연결"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en": "Change account",
+		"ch": "更换账号",
+		"tc": "更換帳號",
+		"kr": "계정 변경"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en": "Cancel",
+		"ch": "取消",
+		"tc": "取消",
+		"kr": "취소"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en": "Sign out",
+		"ch": "退出登录",
+		"tc": "登出",
+		"kr": "로그아웃"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en": "Open {0} and allow the code {1} (the page was opened in your browser).",
+		"ch": "打开 {0} 并允许代码 {1}（页面已在浏览器中打开）。",
+		"tc": "打開 {0} 並允許代碼 {1}（頁面已在瀏覽器中打開）。",
+		"kr": "{0} 을(를) 열고 코드 {1} 을(를) 허용하세요 (브라우저에서 페이지가 열렸습니다)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en": "Allow the mods to send to the website",
+		"ch": "允许模组向网站发送数据",
+		"tc": "允許模組向網站傳送資料",
+		"kr": "모드가 웹사이트로 보내는 것을 허용"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en": "Safety: the game never asks for your password. Its key changes every day and stays encrypted on this PC; you can take its access away on the account page of the website.",
+		"ch": "安全：游戏绝不会询问你的密码。其密钥每天更换，并加密保存在本机；你可以在网站的账号页面撤销其访问权限。",
+		"tc": "安全：遊戲絕不會詢問你的密碼。其金鑰每天更換，並加密保存在本機；你可以在網站的帳號頁面撤銷其存取權限。",
+		"kr": "안전: 게임은 비밀번호를 절대 묻지 않습니다. 키는 매일 바뀌고 이 PC에 암호화되어 저장됩니다. 웹사이트의 계정 페이지에서 접근을 취소할 수 있습니다."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en": "Asking the website for a code...",
+		"ch": "正在向网站请求代码...",
+		"tc": "正在向網站請求代碼...",
+		"kr": "웹사이트에 코드를 요청하는 중..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en": "You refused the link on the website.",
+		"ch": "你在网站上拒绝了链接。",
+		"tc": "你在網站上拒絕了連結。",
+		"kr": "웹사이트에서 연결을 거부했습니다."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en": "The code ran out: link again.",
+		"ch": "代码已过期：请重新链接。",
+		"tc": "代碼已過期：請重新連結。",
+		"kr": "코드가 만료되었습니다: 다시 연결하세요."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en": "No answer from the website: try again later.",
+		"ch": "网站无响应：请稍后再试。",
+		"tc": "網站無回應：請稍後再試。",
+		"kr": "웹사이트 응답 없음: 나중에 다시 시도하세요."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en": "The website is not open yet.",
+		"ch": "网站尚未开放。",
+		"tc": "網站尚未開放。",
+		"kr": "웹사이트가 아직 열리지 않았습니다."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en": "The account was signed out (by the website, or its key was used twice): link again.",
+		"ch": "账号已退出（由网站撤销，或密钥被重复使用）：请重新链接。",
+		"tc": "帳號已登出（由網站撤銷，或金鑰被重複使用）：請重新連結。",
+		"kr": "계정이 로그아웃되었습니다 (웹사이트에서 취소했거나 키가 두 번 사용됨): 다시 연결하세요."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en": "The website refused the link: try again later.",
+		"ch": "网站拒绝了链接：请稍后再试。",
+		"tc": "網站拒絕了連結：請稍後再試。",
+		"kr": "웹사이트가 연결을 거부했습니다: 나중에 다시 시도하세요."
 	}
 ]

@@ -483,5 +483,95 @@
 		"id": "999990096",
 		"key": "libtxt999990096",
 		"en|ch|tc|kr": "Gefunden: {0}"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Fouru-Website"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "Die Fouru-Website: die Kunstbibliothek von Dao of Creation, die Seiten deiner Myriad-Races-Charaktere, das Wiki und das Forum der Fouru-Mods. Verknüpfe dein Konto hier einmal: jede Fouru-Mod nutzt es."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Nicht verknüpft."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Verknüpft: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Konto verknüpfen"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Konto wechseln"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Abbrechen"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Abmelden"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Öffne {0} und erlaube den Code {1} (die Seite wurde in deinem Browser geöffnet)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Den Mods das Senden an die Website erlauben"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Sicherheit: Das Spiel fragt nie nach deinem Passwort. Sein Schlüssel wechselt jeden Tag und bleibt verschlüsselt auf diesem PC; du kannst ihm den Zugriff auf der Kontoseite der Website entziehen."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Code wird bei der Website angefragt..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Du hast die Verknüpfung auf der Website abgelehnt."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "Der Code ist abgelaufen: verknüpfe erneut."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Keine Antwort der Website: versuche es später erneut."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "Die Website ist noch nicht geöffnet."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "Das Konto wurde abgemeldet (von der Website, oder sein Schlüssel wurde zweimal benutzt): verknüpfe erneut."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "Die Website hat die Verknüpfung abgelehnt: versuche es später erneut."
 	}
 ]

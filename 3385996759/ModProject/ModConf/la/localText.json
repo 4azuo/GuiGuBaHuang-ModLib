@@ -483,5 +483,95 @@
 		"id": "999990096",
 		"key": "libtxt999990096",
 		"en|ch|tc|kr": "Inventa: {0}"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Situs Fouru"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "Situs Fouru: bibliotheca artium Dao of Creation, paginae personarum tuarum Myriad Races, wiki et forum modorum Fouru. Rationem tuam hic semel coniunge: omnes modi Fouru ea utuntur."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Non coniuncta."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Coniuncta: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Rationem coniunge"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Rationem muta"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Omitte"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Exi"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Aperi {0} et codicem {1} permitte (pagina in navigatro tuo aperta est)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Modis mittere ad situm permitte"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Tutela: ludus tesseram tuam numquam rogat. Clavis eius cotidie mutatur et in hoc computatro cifrata manet; aditum eius in pagina rationis situs auferre potes."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Codex a situ petitur..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Coniunctionem in situ recusavisti."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "Codex exspiravit: iterum coniunge."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Situs non respondit: postea iterum tempta."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "Situs nondum apertus est."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "Ratio exiit (a situ, aut clavis eius bis adhibita est): iterum coniunge."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "Situs coniunctionem recusavit: postea iterum tempta."
 	}
 ]

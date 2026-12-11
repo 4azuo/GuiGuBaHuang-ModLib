@@ -483,5 +483,95 @@
 		"id": "999990096",
 		"key": "libtxt999990096",
 		"en|ch|tc|kr": "Encontrados: {0}"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Sitio web de Fouru"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "El sitio web de Fouru: la biblioteca de artes de Dao of Creation, las páginas de tus personajes de Myriad Races, la wiki y el foro de los mods de Fouru. Vincula tu cuenta aquí una vez: todos los mods de Fouru la usan."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Sin vincular."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Vinculada: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Vincular cuenta"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Cambiar de cuenta"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Cancelar"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Cerrar sesión"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Abre {0} y permite el código {1} (la página se abrió en tu navegador)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Permitir que los mods envíen al sitio web"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Seguridad: el juego nunca pide tu contraseña. Su clave cambia cada día y se guarda cifrada en este PC; puedes retirarle el acceso en la página de tu cuenta del sitio web."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Pidiendo un código al sitio web..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Rechazaste la vinculación en el sitio web."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "El código caducó: vincula de nuevo."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Sin respuesta del sitio web: inténtalo más tarde."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "El sitio web aún no está abierto."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "La cuenta se cerró (por el sitio web, o su clave se usó dos veces): vincula de nuevo."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "El sitio web rechazó la vinculación: inténtalo más tarde."
 	}
 ]

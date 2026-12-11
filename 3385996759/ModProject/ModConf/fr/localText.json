@@ -483,5 +483,95 @@
 		"id": "999990096",
 		"key": "libtxt999990096",
 		"en|ch|tc|kr": "Trouvés : {0}"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Site web de Fouru"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "Le site web de Fouru : la bibliothèque d'arts de Dao of Creation, les pages de vos personnages de Myriad Races, le wiki et le forum des mods de Fouru. Liez votre compte ici une fois : tous les mods de Fouru l'utilisent."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Non lié."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Lié : {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Lier le compte"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Changer de compte"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Annuler"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Se déconnecter"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Ouvrez {0} et autorisez le code {1} (la page a été ouverte dans votre navigateur)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Autoriser les mods à envoyer au site web"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Sécurité : le jeu ne demande jamais votre mot de passe. Sa clé change chaque jour et reste chiffrée sur ce PC ; vous pouvez lui retirer l'accès sur la page de votre compte du site."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Demande d'un code au site web..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Vous avez refusé la liaison sur le site web."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "Le code a expiré : liez à nouveau."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Pas de réponse du site web : réessayez plus tard."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "Le site web n'est pas encore ouvert."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "Le compte a été déconnecté (par le site, ou sa clé a été utilisée deux fois) : liez à nouveau."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "Le site web a refusé la liaison : réessayez plus tard."
 	}
 ]

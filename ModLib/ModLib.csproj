@@ -173,6 +173,7 @@
     <Compile Include="Helper\ParseHelper.cs" />
     <Compile Include="Helper\PrivateModHelper.cs" />
     <Compile Include="Helper\LicenseHelper.cs" />
+    <Compile Include="Helper\FouruWebsiteHelper.cs" />
     <Compile Include="Helper\SupportHelper.cs" />
     <Compile Include="Helper\WUnitHelper.cs" />
     <Compile Include="Object\Base\CachableObject.cs" />
