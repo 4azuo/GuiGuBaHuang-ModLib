@@ -118,6 +118,12 @@ $specs = @(
     @{ Source = 'mod'; Pattern = (Join-Path $paths.ModLogs '*\*.log'); Mode = 'append' }
 )
 foreach ($x in $ExtraLog) { $specs += @{ Source = 'extra'; Pattern = $x; Mode = 'append' } }
+# a game slot: Unity writes Player.log to the folder of the normal game (SlotDataPath moves the game data only). With
+# -RequiredModsOnly every running game uses the same list (_modset.ps1), so its mod lines are those of this list.
+$sharedPlayerLog = Join-Path (Split-Path $paths.GameData -Parent) 'guigubahuang\Player.log'
+if ($RequiredModsOnly -and (Get-GameSlot) -ge 2 -and -not (Test-SamePath $sharedPlayerLog $paths.PlayerLog)) {
+    $specs += @{ Source = 'player-shared'; Pattern = $sharedPlayerLog; Mode = 'overwrite' }
+}
 
 $watched = @{}
 
@@ -190,9 +196,9 @@ function Write-LogLine($st, [string]$line) {
     if ($Until -and -not $script:untilHit -and $line -match $Until) { $script:untilHit = $line }
 
     # ---- console
-    $show = $ShowAll -or ((-not $isFrame) -and ($st.Source -ne 'player' -or $isError -or $line -match $modConfPattern -or $line -match '(?i)melon'))
+    $show = $ShowAll -or ((-not $isFrame) -and ($st.Source -notlike 'player*' -or $isError -or $line -match $modConfPattern -or $line -match '(?i)melon'))
     if ($show) {
-        $color = if ($isError) { 'Red' } elseif ($st.Source -eq 'melon') { 'Magenta' } elseif ($st.Source -eq 'player') { 'Gray' } else { 'Cyan' }
+        $color = if ($isError) { 'Red' } elseif ($st.Source -eq 'melon') { 'Magenta' } elseif ($st.Source -like 'player*') { 'Gray' } else { 'Cyan' }
         Write-Host ("[{0}] {1}" -f $st.Out, $line) -ForegroundColor $color
     }
 }
@@ -377,7 +383,8 @@ finally {
     Complete-Watches
     if ($RequiredModsOnly -and $script:ModSetState) {
         $loaded = Get-LoadedWorkshopIds $summary.modsConfLoaded $paths.Workshop
-        $summary.unexpectedMods = @($loaded | Where-Object { $_ -notin $script:ModSetState.Required })
+        # no mod line seen (no Player.log): not checked, not "none unexpected"
+        $summary.unexpectedMods = if ($summary.modsConfLoaded.Count) { @($loaded | Where-Object { $_ -notin $script:ModSetState.Required }) } else { $null }
     }
 
     $summary.endedAt = (Get-Date).ToString('s')
@@ -398,7 +405,8 @@ finally {
     Write-Info "Game restarts:          $($summary.gameRestarts)"
     Write-Info "Mod configs loaded:     $($summary.modsConfLoaded.Count)"
     if ($summary.requiredModsOnly) {
-        if ($summary.unexpectedMods.Count) { Write-Warn "Required mods only, but loaded: $($summary.unexpectedMods -join ', ')" }
+        if ($null -eq $summary.unexpectedMods) { Write-Warn 'Required mods only: the mods loaded are unknown (no mod line in Player.log)' }
+        elseif ($summary.unexpectedMods.Count) { Write-Warn "Required mods only, but loaded: $($summary.unexpectedMods -join ', ')" }
         else { Write-Info "Required mods only:     $($summary.modsEnabled -join ', ')" }
     }
     if ($summary.errorCount -gt 0) {
