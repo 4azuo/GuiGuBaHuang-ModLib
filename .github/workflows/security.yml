@@ -83,7 +83,7 @@ jobs:
 
   codeql:
     name: CodeQL (C#)
-    if: ${{ inputs.codeql != false }}
+    if: ${{ toJSON(inputs.codeql) != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
