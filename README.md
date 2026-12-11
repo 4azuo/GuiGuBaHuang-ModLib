@@ -3,6 +3,7 @@
 [![Steam Workshop](https://img.shields.io/badge/Steam%20Workshop-Fouru's%20ModLib-1b2838?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3385996759)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi)](https://ko-fi.com/fouru)
+[![Patreon](https://img.shields.io/badge/Patreon-support-f96854?logo=patreon)](https://www.patreon.com/cw/Fouru)
 
 A framework for code mods of Gui Gu Ba Huang (鬼谷八荒 / Tale of Immortal): C# (.NET Framework 4.7.2) +
 MelonLoader/Harmony. Write a mod as a set of small events; ModLib takes care of the game's timers, the save data, the
@@ -53,40 +54,58 @@ as its `GuiGuBaHuang-ModLib` submodule). Step-by-step guide:
 [LocalText](docs/guide/04-LocalText.md) →
 [Helpers](docs/guide/05-Helpers.md) →
 [Debug](docs/guide/06-Debug.md) →
-[Build and deploy](docs/guide/07-Build-Deploy.md).
+[Build and deploy](docs/guide/07-Build-Deploy.md) →
+[Writing a mod in VS Code](docs/guide/09-VS-Code.md).
 
-![image](https://github.com/4azuo/GuiGuBaHuang-Taoist/assets/11677054/91921f05-251a-4f1e-a2e9-d1e5bdd853d3)
+### 1. VS Code and the mod repository
 
-### 1. Reference ModLib.dll
+The mods are written in **VS Code**: building, deploying, starting the game with its log and testing are VS Code tasks
+of the mod repository (**Terminal → Run Task...**). Visual Studio is not needed. Full walkthrough:
+[docs/guide/09-VS-Code.md](docs/guide/09-VS-Code.md).
 
-- Build ModLib (see [Build](#build)) or take `ModLib.dll` from the ModLib Workshop folder (`ModCode/dll/`), and
-  reference it in your mod project together with the game DLLs of `<game>\MelonLoader\Managed\`.
-- Change the MelonLoader folder in the `.csproj` files if the game is installed elsewhere. Build in **Release**.
-- The output of your mod (`Mod_<your mod id>/ModCode/dll/`) holds your dll and `ModLib.dll`; the shared scripts of this
-  repository (`scripts/project/`: `build-project.ps1`, `rebuild-and-deploy.ps1`, see [docs/guide/07-Build-Deploy.md](docs/guide/07-Build-Deploy.md))
-  copy it, with `ModConf/` and `ModImg/`, to the Workshop folder.
-
-![image](https://github.com/user-attachments/assets/9554b89d-61c6-4ef5-9bad-97c3c62107ab)
+- Install VS Code with the **C#** extension, the .NET Framework 4.7.2 Developer Pack, the .NET SDK, Git + Git LFS, and
+  start the game once with MelonLoader (the mod compiles against `<game>\MelonLoader\Managed\`).
+- Clone the mod repository with its submodules (`git clone --recurse-submodules`; it holds this repository as
+  `GuiGuBaHuang-ModLib`) and open its root folder in VS Code. `.vscode/settings.json`:
+  `{ "dotnet.preferCSharpExtension": true }` (the projects use the old .NET Framework format, which C# Dev Kit does not load).
+- `ModMain.csproj` references `ModLib.dll` of the submodule (`GuiGuBaHuang-ModLib/3385996759/debug/Mod_flQrxq/ModCode/dll/`)
+  and the game DLLs; change the game folder in it if the game is not in `C:\Program Files (x86)\Steam\steamapps\common\鬼谷八荒`
+  (or make a junction, [INSTALLATION.md](INSTALLATION.md#3-build-and-deploy)).
+- **Project: Build** (Release) puts your DLL and `ModLib.dll` in `debug/Mod_<your mod id>/ModCode/dll/` with `ModConf/`
+  and `ModImg/`; **Project: Rebuild & Deploy** copies it to the Workshop folder; **Game: Run & Watch Logs** starts the
+  game and shows the log. The errors of a build go to the Problems panel. Build with the tasks, not with `dotnet build`
+  in a VS Code terminal (the MSBuild hooks of C# Dev Kit break it; the scripts remove them).
 
 ### 2. ModMain and events
 
-![image](https://github.com/user-attachments/assets/34a75a28-38df-4922-aa43-732b8ab3b035)
-
 1. Inherit **ModChild** to configure your mod (its cache id must be your mod id); ModLib calls its on-events.
 2. Write the features as **ModEvent** classes; use **ModMain** only to configure the mod.
-
-   ![image](https://github.com/4azuo/GuiGuBaHuang-Taoist/assets/11677054/e8da9fd1-89d0-4870-ace4-b7153dace9f2)
-
 3. Mark an event with `[Cache]` to register it:
    - `CacheType = Global`: created when the game starts; `CacheType = Local`: created when a save is loaded.
    - `WorkOn = Global`: deleted when a save is loaded.
    - Every property of a ModEvent is cached as JSON; skip one with `[JsonIgnore]`.
-
-   ![image](https://github.com/user-attachments/assets/42549f20-dcd7-49b0-b624-5caae73ae1d6)
-
 4. Add your events to `_EventOrderIndex.json` (the order of the dispatch).
+5. Add every new `.cs` file to `ModMain.csproj` (`<Compile Include="Mod\MyEvent.cs" />`): VS Code does not do it, and a
+   file missing there is not compiled.
 
-   ![image](https://github.com/user-attachments/assets/4b338668-a2a0-4a1c-8fcf-fb261e5de7e7)
+```csharp
+[ModOrder("_EventOrderIndex.json")]
+[Cache("<mod id>", CacheType = CacheAttribute.CType.Global, OrderIndex = 0)]
+public class ModMain : ModChild { }
+
+[Cache("MyFirstEvent", CacheType = CacheAttribute.CType.Local, WorkOn = CacheAttribute.WType.Local)]
+public class MyFirstEvent : ModEvent
+{
+    public int Months { get; set; } //saved with the save
+
+    public override void OnMonthly()
+    {
+        base.OnMonthly();
+        Months++;
+        DebugHelper.WriteLine($"MyFirstEvent: month {Months}");
+    }
+}
+```
 
 Every event and when it is called: [docs/01-Event-Reference.md](docs/01-Event-Reference.md); the events ModLib ships:
 [docs/03-Builtin-Events.md](docs/03-Builtin-Events.md); examples of the game's API (timers, events, world, battle, resources): [ModLib/Example/Example.cs](ModLib/Example/Example.cs).
@@ -102,7 +121,13 @@ Put JSON files into `ModConf/` of your mod; ModLib loads them into the game's co
 
 Every config type and its fields: [docs/ModConf/00-SampleConfs-List.md](docs/ModConf/00-SampleConfs-List.md).
 
-![image](https://github.com/4azuo/GuiGuBaHuang-Taoist/assets/11677054/7f9de987-89a8-441d-addc-a894d37ba746)
+`ModConf/mymod_taskBase.json`, only the changed property of an existing row:
+
+```json
+[
+    { "__name": "task 101001: 12 months", "id": "101001", "duration": "12" }
+]
+```
 
 ### 4. Texts
 
@@ -145,14 +170,15 @@ pictures are kept with Git LFS: run `git lfs install` before cloning.
 Setup of a machine, build, tests and release of ModLib: [INSTALLATION.md](INSTALLATION.md) (VS Code tasks in
 `.vscode/tasks.json`).
 
-- Visual Studio 2022 / `dotnet build ModLib/ModLib.csproj -c Release` (.NET Framework 4.7.2 targeting pack).
+- VS Code task **ModLib: Build** (`Ctrl+Shift+B`) / `3385996759/scripts/build-project.ps1` (Release, .NET Framework 4.7.2
+  Developer Pack + .NET SDK).
 - The game references point to `C:\Program Files (x86)\Steam\steamapps\common\鬼谷八荒\MelonLoader\...`: change the
   paths in `ModLib/ModLib.csproj` if the game is installed elsewhere (the game must have been started once with MelonLoader).
 - `lib/Newtonsoft.Json.dll`: the Newtonsoft.Json shipped with the mod.
 
 ## Support
 
-ModLib is free and stays free. If it helps you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/fouru).
+ModLib is free and stays free. If it helps you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/fouru) or support me on [Patreon](https://www.patreon.com/cw/Fouru).
 Feedback: [GuiGuBaHuang-Taoist issues](https://github.com/4azuo/GuiGuBaHuang-Taoist/issues).
 
 ## Credits

@@ -8,7 +8,8 @@ its `GuiGuBaHuang-ModLib` submodule (ModLib.dll, shared scripts).
 
 ## Requirements
 
-**Software:** Visual Studio 2019+, .NET Framework, dnSpy, MelonLoader, Git, WinRAR
+**Software:** VS Code with the C# extension ([09-VS-Code](09-VS-Code.md)), .NET Framework 4.7.2 Developer Pack + .NET SDK,
+dnSpy or ILSpy, MelonLoader, Git + Git LFS, WinRAR
 
 **Dependencies:** ModLib.dll, MelonLoader, UnhollowerBaseLib, Il2CppInterop, Game DLLs
 
@@ -63,5 +64,8 @@ Guide for viewing logs and debugging mods
 
 ### Step 10: [Build and Deploy](./07-Build-Deploy.md)
 Guide for building, compressing, and deploying mods
+
+### [Writing a mod in VS Code](./09-VS-Code.md)
+The editor, its tasks (build, deploy, run the game with its log, tests) and the common problems
 
 ---
