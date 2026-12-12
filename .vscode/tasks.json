@@ -136,6 +136,24 @@
             "problemMatcher": []
         },
         {
+            "label": "Logs: Clean Old Logs",
+            "detail": "Lists the items of logs/ older than N days (creation date, size, total), then asks y / N before deleting them; the newest X of each kind kept, pinned runs kept or deleted (asked), the viewers and lock files always kept (scripts/clean-logs.ps1)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/clean-logs.ps1", "-Days", "${input:logDays}", "-KeepLatest", "${input:logKeepLatest}", "-Pinned", "${input:logPinned}", "-RepoRoot", "${workspaceFolder}"],
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
+        },
+        {
+            "label": "Logs: List Old Logs",
+            "detail": "Only lists the items of logs/ older than N days with their creation date and size (nothing deleted)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/clean-logs.ps1", "-Days", "${input:logDays}", "-KeepLatest", "${input:logKeepLatest}", "-Pinned", "${input:logPinned}", "-List", "-RepoRoot", "${workspaceFolder}"],
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated" }
+        },
+        {
             "label": "Open: Folder...",
             "detail": "Open a game / Workshop / build output / mod data / log folder in Explorer",
             "type": "process",
@@ -253,6 +271,28 @@
         }
     ],
     "inputs": [
+        {
+            "id": "logDays",
+            "type": "promptString",
+            "description": "Delete the logs created more than this many days ago (pinned runs and the viewers are kept)",
+            "default": "7"
+        },
+        {
+            "id": "logKeepLatest",
+            "type": "promptString",
+            "description": "Keep the newest X logs of each kind whatever their age (0: none)",
+            "default": "3"
+        },
+        {
+            "id": "logPinned",
+            "type": "pickString",
+            "description": "Pinned runs (pin-test-run.ps1) older than the days",
+            "options": [
+                { "label": "keep: pinned runs are never deleted", "value": "keep" },
+                { "label": "delete: pinned runs are deleted too (marked PINNED in the list)", "value": "delete" }
+            ],
+            "default": "keep"
+        },
         {
             "id": "melonVersion",
             "type": "promptString",
