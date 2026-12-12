@@ -487,12 +487,12 @@
 	{
 		"id": "999990104",
 		"key": "libtxt999990104",
-		"en|ch|tc|kr": "Fouru-Website"
+		"en|ch|tc|kr": "Website-Konto"
 	},
 	{
 		"id": "999990105",
 		"key": "libtxt999990105",
-		"en|ch|tc|kr": "Die Fouru-Website: die Kunstbibliothek von Dao of Creation, die Seiten deiner Myriad-Races-Charaktere, das Wiki und das Forum der Fouru-Mods. Verknüpfe dein Konto hier einmal: jede Fouru-Mod nutzt es."
+		"en|ch|tc|kr": "{0}: verknüpfe dein Konto hier einmal; jeder Mod, der diese Website nutzt, teilt es."
 	},
 	{
 		"id": "999990106",
@@ -583,5 +583,15 @@
 		"id": "999990123",
 		"key": "libtxt999990123",
 		"en|ch|tc|kr": "Im Browser öffnen"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0}: Dein Browser hat die Verknüpfungsseite geöffnet; melde dich dort an oder erstelle ein Konto und erlaube dann den Code {1}."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0}: Konto {1} verknüpft."
 	}
 ]

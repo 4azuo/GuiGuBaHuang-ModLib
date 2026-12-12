@@ -487,12 +487,12 @@
 	{
 		"id": "999990104",
 		"key": "libtxt999990104",
-		"en|ch|tc|kr": "Site web de Fouru"
+		"en|ch|tc|kr": "Compte du site web"
 	},
 	{
 		"id": "999990105",
 		"key": "libtxt999990105",
-		"en|ch|tc|kr": "Le site web de Fouru : la bibliothèque d'arts de Dao of Creation, les pages de vos personnages de Myriad Races, le wiki et le forum des mods de Fouru. Liez votre compte ici une fois : tous les mods de Fouru l'utilisent."
+		"en|ch|tc|kr": "{0} : liez votre compte ici une fois ; tous les mods qui utilisent ce site web le partagent."
 	},
 	{
 		"id": "999990106",
@@ -583,5 +583,15 @@
 		"id": "999990123",
 		"key": "libtxt999990123",
 		"en|ch|tc|kr": "Ouvrir dans le navigateur"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0} : votre navigateur a ouvert la page de liaison ; connectez-vous ou créez un compte, puis autorisez le code {1}."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0} : compte {1} lié."
 	}
 ]

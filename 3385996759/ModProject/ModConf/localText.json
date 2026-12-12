@@ -819,18 +819,18 @@
 	{
 		"id": "999990104",
 		"key": "libtxt999990104",
-		"en": "Fouru website",
-		"ch": "Fouru 网站",
-		"tc": "Fouru 網站",
-		"kr": "Fouru 웹사이트"
+		"en": "Website account",
+		"ch": "网站账号",
+		"tc": "網站帳號",
+		"kr": "웹사이트 계정"
 	},
 	{
 		"id": "999990105",
 		"key": "libtxt999990105",
-		"en": "The Fouru website: the art library of Dao of Creation, the pages of your Myriad Races characters, the wiki and the forum of the mods of Fouru. Link your account once here: every mod of Fouru uses it.",
-		"ch": "Fouru 网站：造化之道的功法库、万族角色页面、Fouru 模组的百科与论坛。在此链接一次账号，Fouru 的所有模组都会使用它。",
-		"tc": "Fouru 網站：造化之道的功法庫、萬族角色頁面、Fouru 模組的百科與論壇。在此連結一次帳號，Fouru 的所有模組都會使用它。",
-		"kr": "Fouru 웹사이트: 창조의 도 공법 라이브러리, 만족 캐릭터 페이지, Fouru 모드의 위키와 포럼. 여기서 계정을 한 번 연결하면 Fouru의 모든 모드가 사용합니다."
+		"en": "{0}: link your account once here; every mod that uses this website shares it.",
+		"ch": "{0}：在这里链接一次账号；使用此网站的所有模组共用它。",
+		"tc": "{0}：在這裡連結一次帳號；使用此網站的所有模組共用它。",
+		"kr": "{0}: 여기서 계정을 한 번 연결하세요. 이 웹사이트를 쓰는 모든 모드가 함께 사용합니다."
 	},
 	{
 		"id": "999990106",
@@ -975,5 +975,21 @@
 		"ch": "在浏览器中打开",
 		"tc": "在瀏覽器中打開",
 		"kr": "브라우저에서 열기"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en": "{0}: your browser opened the link page; sign in or create an account there, then allow the code {1}.",
+		"ch": "{0}：浏览器已打开链接页面；请在那里登录或创建账号，然后允许代码 {1}。",
+		"tc": "{0}：瀏覽器已打開連結頁面；請在那裡登入或建立帳號，然後允許代碼 {1}。",
+		"kr": "{0}: 브라우저에서 연결 페이지가 열렸습니다. 그곳에서 로그인하거나 계정을 만든 뒤 코드 {1}을(를) 허용하세요."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en": "{0}: account {1} linked.",
+		"ch": "{0}：已链接账号 {1}。",
+		"tc": "{0}：已連結帳號 {1}。",
+		"kr": "{0}: 계정 {1} 연결됨."
 	}
 ]

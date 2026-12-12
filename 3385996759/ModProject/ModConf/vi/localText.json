@@ -487,12 +487,12 @@
 	{
 		"id": "999990104",
 		"key": "libtxt999990104",
-		"en|ch|tc|kr": "Fouru website"
+		"en|ch|tc|kr": "Tài khoản website"
 	},
 	{
 		"id": "999990105",
 		"key": "libtxt999990105",
-		"en|ch|tc|kr": "Fouru website: thư viện công pháp của Dao of Creation, trang nhân vật Myriad Races của bạn, wiki và diễn đàn các mod của Fouru. Liên kết tài khoản một lần ở đây: mọi mod của Fouru đều dùng nó."
+		"en|ch|tc|kr": "{0}: liên kết tài khoản một lần ở đây; mọi mod dùng website này đều dùng chung."
 	},
 	{
 		"id": "999990106",
@@ -583,5 +583,15 @@
 		"id": "999990123",
 		"key": "libtxt999990123",
 		"en|ch|tc|kr": "Mở trong trình duyệt"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0}: trình duyệt đã mở trang liên kết; hãy đăng nhập hoặc tạo tài khoản ở đó, rồi cho phép mã {1}."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0}: đã liên kết tài khoản {1}."
 	}
 ]

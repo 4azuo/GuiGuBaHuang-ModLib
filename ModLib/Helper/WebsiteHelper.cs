@@ -9,8 +9,8 @@ namespace ModLib.Helper
 {
     /// <summary>
     /// The websites of the mods (2.4.6): a "Websites" button on the title screen (under "Powered by ModLib") opens one
-    /// window, a page a website and a rail beside it listing them (UISideRail); the first page is the Fouru website
-    /// (FouruWebsiteHelper: the account shared by the mods). A mod declares its own with <see cref="Register"/>: a page
+    /// window, a page a website and a rail beside it listing them (UISideRail); the accounts of the websites declared
+    /// by the mods (WebAccount) have their page here too. A mod declares its own with <see cref="Register"/>: a page
     /// built by the mod, or only a link (its name, a line about it, "Open in the browser").
     /// </summary>
     public static class WebsiteHelper
@@ -18,8 +18,6 @@ namespace ModLib.Helper
         public const string TXT_WEBSITES = "libtxt999990122";
         public const string TXT_OPEN = "libtxt999990123";
 
-        /// <summary>Order of the Fouru website: always the first page.</summary>
-        public const int FOURU_ORDER = int.MinValue;
 
         /// <summary>A website of a mod.</summary>
         public class Site
@@ -72,10 +70,10 @@ namespace ModLib.Helper
             lock (_sites) return _sites.RemoveAll(x => x.Id == id) > 0;
         }
 
-        /// <summary>The websites in their order (the Fouru website first).</summary>
+        /// <summary>The websites in their order.</summary>
         public static List<Site> All()
         {
-            FouruWebsiteHelper.EnsureRegistered();
+            foreach (var account in WebAccount.All()) account.EnsurePage();
             lock (_sites) return _sites.OrderBy(x => x.Order).ThenBy(x => x.Seq).ToList();
         }
 
@@ -95,7 +93,7 @@ namespace ModLib.Helper
         private static Action _onClosed;
 
         /// <summary>The "Websites" button of the title screen (false, 2.4.8: off; the window and the account still work
-        /// when a mod opens them: OpenWindow, FouruWebsiteHelper).</summary>
+        /// when a mod opens them: OpenWindow, WebAccount.OpenWindow).</summary>
         public static bool TitleEnabled { get; set; } = false;
 
         /// <summary>
@@ -112,7 +110,7 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// The window of the websites on the page of <paramref name="siteId"/> (null: the first one, the Fouru website);
+        /// The window of the websites on the page of <paramref name="siteId"/> (null: the first one);
         /// its own button is Cancel. <paramref name="onClosed"/>: after it closed.
         /// </summary>
         public static void OpenWindow(string siteId = null, Action onClosed = null)
@@ -121,7 +119,7 @@ namespace ModLib.Helper
             {
                 _onClosed = onClosed;
                 Current = null;
-                Window = new UICustom1(GameTool.LS(TXT_WEBSITES), GameTool.LS(FouruWebsiteHelper.TXT_CANCEL), CloseWindow);
+                Window = new UICustom1(GameTool.LS(TXT_WEBSITES), GameTool.LS(WebAccount.TXT_CANCEL), CloseWindow);
                 Rail = null;
                 var sites = All();
                 var index = Math.Max(0, sites.FindIndex(x => x.Id == siteId));

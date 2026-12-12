@@ -487,12 +487,12 @@
 	{
 		"id": "999990104",
 		"key": "libtxt999990104",
-		"en|ch|tc|kr": "Situs Fouru"
+		"en|ch|tc|kr": "Ratio situs"
 	},
 	{
 		"id": "999990105",
 		"key": "libtxt999990105",
-		"en|ch|tc|kr": "Situs Fouru: bibliotheca artium Dao of Creation, paginae personarum tuarum Myriad Races, wiki et forum modorum Fouru. Rationem tuam hic semel coniunge: omnes modi Fouru ea utuntur."
+		"en|ch|tc|kr": "{0}: rationem tuam hic semel coniunge; omnes moduli qui hoc situ utuntur eam communicant."
 	},
 	{
 		"id": "999990106",
@@ -583,5 +583,15 @@
 		"id": "999990123",
 		"key": "libtxt999990123",
 		"en|ch|tc|kr": "In navigatro aperi"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0}: navigatrum tuum paginam coniunctionis aperuit; ibi inscribe te aut rationem crea, deinde codicem {1} permitte."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0}: ratio {1} coniuncta."
 	}
 ]

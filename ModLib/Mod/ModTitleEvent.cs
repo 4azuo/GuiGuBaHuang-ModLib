@@ -60,15 +60,22 @@ namespace ModLib.Mod
         public string SupportShownDate { get; set; }
 
         /// <summary>
-        /// The Fouru website (FouruWebsiteHelper): the keys of the linked account (access + refresh token, changed every
-        /// day), encrypted with Windows DPAPI for the current Windows user; empty: not linked.
+        /// The website accounts of the mods (WebAccount, 2.4.8): by website id, the keys of the linked account (access +
+        /// refresh token, changed every day) and its username, encrypted with Windows DPAPI for the current Windows user.
         /// </summary>
+        public Dictionary<string, string> WebAccounts { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>The website accounts whose calls the player turned off (WebAccount.SyncOn).</summary>
+        public List<string> WebAccountsSyncOff { get; set; } = new List<string>();
+
+        /// <summary>ModLib 2.4.6 - 2.4.7 (one website): its keys, encrypted; taken over by the account declared with
+        /// WebAccount.TakesOldKeys, then emptied.</summary>
         public string WebsiteAuth { get; set; } = string.Empty;
 
-        /// <summary>The Fouru website: the username of the linked account (shown in the window).</summary>
+        /// <summary>ModLib 2.4.6 - 2.4.7: the username of that account.</summary>
         public string WebsiteUser { get; set; } = string.Empty;
 
-        /// <summary>The Fouru website: calls allowed by the player.</summary>
+        /// <summary>ModLib 2.4.6 - 2.4.7: calls allowed by the player (false: taken over as WebAccountsSyncOff).</summary>
         public bool WebsiteSyncOn { get; set; } = true;
 
         /// <summary>
@@ -156,9 +163,9 @@ namespace ModLib.Mod
                         .Format(Color.black, 18)
                         .Size(300, 80)
                         .SetParentTransform(parentTransform);
-                    //the websites of the mods (WebsiteHelper, the Fouru website first): under "Powered by ModLib", on its bottom
-                    //edge (below its text); the keys of the Fouru account changed when old
-                    FouruWebsiteHelper.OnTitle(ModMaster.ModObj?.Version);
+                    //the websites of the mods (WebsiteHelper): under "Powered by ModLib", on its bottom edge (below its text; off
+                    //since 2.4.8); the keys of the website accounts declared by the mods changed when old
+                    foreach (var account in WebAccount.All()) account.RefreshOnStart();
                     WebsiteHelper.AddTitleButton(ui, ui.Columns[ui.LastCol - 3], ui.Rows[ui.FirstRow + 2] - 40f, parentTransform);
 
                     var panelLangInit = ui.AddButton(ui.LastCol - 10, ui.FirstRow + 2, null, string.Empty, frame)
