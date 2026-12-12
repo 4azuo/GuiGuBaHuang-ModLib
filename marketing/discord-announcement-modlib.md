@@ -1,15 +1,18 @@
 @everyone
-# Fouru's ModLib v2.3.12 is out!
+# Fouru's ModLib v2.4.7 is out!
 The shared library behind my mods. Update it, keep it at the **top of the mod list**, then restart the game.
 
 ## For players
-- **Fixed: text boxes:** you can type in the text boxes of the mod windows again (the game moved the focus to the OK button, e.g. the destiny filters of Taoist)
+- **Websites:** a new title-screen button (under "Powered by ModLib") lists the websites of the mods. First, the Fouru website: link your account once for every mod (you allow a code in your browser, no password in the game)
+- **Widescreen:** mod windows keep their layout on 16:10 and 21:9
+- **Fixed:** units at full experience get their breakthrough back
 
-## For modders (since 2.3.10)
-- `ProfileHelper`: time sections of code while it measures, nested sections, the game's work apart; ModLib times its dispatch of the game events and every handler of your mod (`<CacheId>.OnBattleUnitHit`...), off it costs one bool read
-- `BattleHelper.UnitsThisFrame()` / `UnitsChanged()`: the units of a battle read once a frame
-- `VectorHelper.CalRange` **fixed:** the distance of two grid cells is now `max(|dx|, |dy|)` (it was the shorter axis: a cell far away on the same row was 0), plus `CalRange(ax, ay, bx, by)`
-- Autotest: `AnswerDramas(labels)` answers a drama your mod opens by itself, the log is saved every second, the open UIs are logged when the game hangs
+## For modders (since 2.4.5)
+- `WebsiteHelper.Register`: your website in the Websites window (a link or your own page)
+- `DungeonHelper.IsSpar` **fixed**; `KillCounts(dead)`: no kill in a spar, the arena or the Trail of Lightning
+- `WUnitHelper.SyncBottleneck` + built-in `ModUnitEvent`
+- `SpecialNpcHelper` (2.4.7): NPCs your random events should leave alone (Five Blooms heroines, named NPCs)
+- UI grids stay in the 16:9 box (`UIHelper.GetUIBoxWidth / Height`)
 
 ## Links
 - **Steam:** <https://steamcommunity.com/sharedfiles/filedetails/?id=3385996759>

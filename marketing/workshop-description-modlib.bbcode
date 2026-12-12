@@ -1,4 +1,4 @@
-[h1]Fouru's ModLib — v2.4.6[/h1]
+[h1]Fouru's ModLib — v2.4.7[/h1]
 A shared framework library used by my mods (e.g. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3161035078]Taoist[/url]). It does nothing on its own — it just lets other mods run.
 
 [h2]⚠ Installation[/h2]
@@ -16,6 +16,8 @@ A shared framework library used by my mods (e.g. [url=https://steamcommunity.com
 [*]Child mods load and update in a fixed order, so they do not conflict with each other.
 [*][b]Achievements[/b] (2.4.0): the achievements of every mod in one window, opened with the [b]Mod Achievements[/b] button of the game's own Achievements window (a page a mod, a search box, checkboxes to show the achieved ones and / or the others); they are kept from game to game and you choose which ones count for a new save (one by one, or [b]All on[/b] / [b]All off[/b]).
 [*][b]Websites[/b] (2.4.6): one button on the title screen (under "Powered by ModLib") opening the websites of the mods (a rail beside the window lists them; any mod can add its own). The first is the Fouru website: link your account once for every mod: the website opens in your browser, you allow the code there (the game never asks for your password). The key of the game changes every day and stays encrypted on your PC; nothing is sent while the sync is off.
+[*][b]Widescreen:[/b] the windows of the mods keep their layout on 16:10 and 21:9 screens (2.4.5).
+[*][b]Fixed: breakthroughs[/b] (2.4.6): a unit at full experience gets the breakthrough of its phase back (units could be stuck without the breakthrough button), checked after loading a save and every month.
 [*]Translations: each mod's text can be replaced through LocalText.json.
 [/list]
 
@@ -30,6 +32,8 @@ A shared framework library used by my mods (e.g. [url=https://steamcommunity.com
 [*][b]Dramas and portraits:[/b] open dialogs with options and backgrounds; draw characters with the game's portrait art.
 [*][b]Battle helpers:[/b] damage, skills, the game's visual effects, the battle scene and camera.
 [*][b]Achievements and battle power (2.4.0):[/b] a mod declares its achievements in its ModChild (conditions checked every month, a bonus of its own); the battle power of a unit is shared, each mod adds what it gives.
+[*][b]Websites (2.4.6):[/b] a mod adds its own website to the Websites window ([i]WebsiteHelper.Register[/i]: a link, or a page of its own); the Fouru account is shared by every mod.
+[*][b]Game rules (2.4.6, 2.4.7):[/b] which battles are spars or arenas, so a death there is not a kill ([i]DungeonHelper[/i]); the special NPCs of the game that random events should leave alone, such as the heroines of the Five Blooms DLC ([i]SpecialNpcHelper[/i]).
 [*][b]Helpers:[/b] units, items, async and delay functions, Workshop descriptions as rich text, UI automation for tests, and more.
 [*][b]Debug and logging:[/b] several log levels, error dialogs, and a profiler (the time spent by each mod, event handler and section of code, apart from the game's own work).
 [/list]
