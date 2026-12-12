@@ -128,5 +128,16 @@ namespace UnitTests.ModLib
             Check.Eq(25d, BalanceStatsClient.Percent(1, 4), 0.0001, "1 of 4");
             Check.Eq(0d, BalanceStatsClient.Percent(5, 0), 0.0001, "no whole");
         }
+
+        [TestMethod, Description("SpecialNpcHelper.NameMatches (2.4.7): a special NPC by its name: the key of the game as a part of the raw name, or the text of the key as the name shown; a plain name or a key without text never")]
+        public void SpecialNpc_NameMatches()
+        {
+            System.Func<string, string> ls = k => k == "aoYao" ? "Ao Yao" : k == "shuXian" ? "Lan You" : k;
+            Check.Eq(true, SpecialNpcHelper.NameMatches(new[] { "aoYao" }, "Ao Yao", SpecialNpcHelper.FIVE_BLOOMS_NAME_KEYS, ls), "the raw name is the key");
+            Check.Eq(true, SpecialNpcHelper.NameMatches(new[] { "Lan", "You" }, "Lan You", SpecialNpcHelper.FIVE_BLOOMS_NAME_KEYS, ls), "the name shown is the text of the key");
+            Check.Eq(false, SpecialNpcHelper.NameMatches(new[] { "Li", "Mu" }, "Li Mu", SpecialNpcHelper.FIVE_BLOOMS_NAME_KEYS, ls), "a plain cultivator");
+            Check.Eq(false, SpecialNpcHelper.NameMatches(new[] { "Wang" }, "muOu", SpecialNpcHelper.FIVE_BLOOMS_NAME_KEYS, ls), "a key without a text is not compared with the name shown");
+            Check.Eq(false, SpecialNpcHelper.NameMatches(null, null, null, null), "nothing");
+        }
     }
 }

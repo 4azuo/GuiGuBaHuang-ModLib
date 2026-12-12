@@ -78,6 +78,7 @@
     <Compile Include="Enum\UnitDynPropertyEnum.cs" />
     <Compile Include="Helper\ActionHelper_TracedWrapper.cs" />
     <Compile Include="Helper\TextIconHelper.cs" />
+    <Compile Include="Helper\SpecialNpcHelper.cs" />
     <Compile Include="Helper\TextWrapHelper.cs" />
     <Compile Include="Helper\BattlePowerHelper.cs" />
     <Compile Include="Helper\AchievementHelper.cs" />
