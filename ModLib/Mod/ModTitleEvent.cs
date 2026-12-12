@@ -558,39 +558,6 @@ namespace ModLib.Mod
             }
         }
 
-        //private void ExportAssets()
-        //{
-        //    foreach (var r in g.res.allRes)
-        //    {
-        //        DebugHelper.WriteLine($"{r.key}");
-        //    }
-        //    DebugHelper.Save();
-        //    return;
-
-        //    var folder = @"C:\Users\hiros\OneDrive\Desktop\新しいフォルダー";
-        //    //using (var dialog = new FolderBrowserDialog())
-        //    {
-        //        Texture2D[] textures = Resources.FindObjectsOfTypeAll<Texture2D>();
-
-        //        MelonLogger.Msg($"Found {textures.Length} textures");
-
-        //        foreach (var tex in textures)
-        //        {
-        //            if (tex.width <= 4 || tex.height <= 4)
-        //                continue;
-
-        //            try
-        //            {
-        //                var path = Path.Combine(folder, Sanitize(tex.name) + ".png");
-        //                ExportTexture(tex, path);
-        //                DebugHelper.WriteLine($"Exported texture: {tex.name} to {path}");
-        //            }
-        //            catch { }
-        //        }
-        //    }
-        //    DebugHelper.Save();
-        //}
-
         void ExportTexture(Texture2D tex, string path)
         {
             RenderTexture rt = RenderTexture.GetTemporary(
