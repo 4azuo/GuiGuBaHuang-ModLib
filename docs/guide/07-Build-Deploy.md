@@ -69,13 +69,17 @@ It guards against an upload by mistake, not against a copy: the DLL can be chang
 A mod gives its support page with constants of its entry class (ModLib 2.3.07+):
 
 ```csharp
-public const string SUPPORT_URL = "https://ko-fi.com/me";   // the page
-public const string SUPPORT_QR = "kofi-qr.png";             // optional: image of ModImg of the mod: QR code of the page
+public static readonly string[] SUPPORT_URLS = { "https://ko-fi.com/me", "https://www.patreon.com/me" }; // the pages (2.4.8+)
+public static readonly string[] SUPPORT_IMAGES = { "kofi-qr.png", "patreon.png" }; // optional (2.4.8+): image of ModImg of the mod for each page, same order (QR code, banner; null: none)
 public const string SUPPORT_NAME = "My Mod";                // optional: name shown (else LICENSE_NAME, else the mod id)
 public const string SUPPORT_INFO = "mymod_support_info";    // optional (2.3.08+): localText key: a few words about the mod / what the support gives
 ```
 
-`SupportHelper` reads them when ModLib lists the objects of the mods (`CacheHelper.GetModChildCacheTypes`, locked mods too); ModLib gives its own page too (its entry class `MOD_flQrxq.ModMain`). When at least one mod gives a page, the title screen gets one **Support** button in its bottom-right corner, under the column of the game's buttons (`ModTitleEvent` → `SupportHelper.AddTitleButton` → `TitleModHelper.AddCornerButton`); its window shows **one QR code at a time** (side by side they are hard to scan: the phone reads the wrong one): the mods on the left (only when several) in the order of the mod list of the game, the name, the words of `SUPPORT_INFO`, QR code, address and a button to the page of the chosen one on the right. The window opens by itself once a day: at the first title screen of the day (`SupportHelper.ShowDaily`, the local date saved in the global cache `ModTitleEvent.SupportShownDate`), after the error-report question. A licensed mod without `LICENSE_SUPPORT_URL` / `LICENSE_QR` shows `SUPPORT_URL` / `SUPPORT_QR` in its key window. Each mod keeps its own QR image in its own ModImg.
+The window shows the pages of the chosen mod side by side, each with its image (at most `SupportHelper.QR_SIZE` high and
+`IMAGE_MAX_WIDTH` wide, its shape kept), its address and its button. One page only: `SUPPORT_URL` / `SUPPORT_QR`
+(string constants, the only form before 2.4.8; an older ModLib ignores the arrays).
+
+`SupportHelper` reads them when ModLib lists the objects of the mods (`CacheHelper.GetModChildCacheTypes`, locked mods too); ModLib gives its own page too (its entry class `MOD_flQrxq.ModMain`). When at least one mod gives a page, the title screen gets one **Support** button in its bottom-right corner, under the column of the game's buttons (`ModTitleEvent` → `SupportHelper.AddTitleButton` → `TitleModHelper.AddCornerButton`); its window shows **one QR code at a time** (side by side they are hard to scan: the phone reads the wrong one): the mods on the left (only when several) in the order of the mod list of the game, the name, the words of `SUPPORT_INFO` and the pages of the chosen one on the right (image, address, button each). The window opens by itself once a day: at the first title screen of the day (`SupportHelper.ShowDaily`, the local date saved in the global cache `ModTitleEvent.SupportShownDate`), after the error-report question. A licensed mod without `LICENSE_SUPPORT_URL` / `LICENSE_QR` shows its first support page in its key window. Each mod keeps its own images in its own ModImg.
 
 ## Licensed mods (supporter keys)
 

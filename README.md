@@ -3,7 +3,7 @@
 [![Steam Workshop](https://img.shields.io/badge/Steam%20Workshop-Fouru's%20ModLib-1b2838?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3385996759)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi)](https://ko-fi.com/fouru)
-[![Patreon](https://img.shields.io/badge/Patreon-support-f96854?logo=patreon)](https://www.patreon.com/cw/Fouru)
+[![Patreon](https://img.shields.io/badge/Patreon-support-f96854?logo=patreon)](https://www.patreon.com/Fouru)
 
 A framework for code mods of Gui Gu Ba Huang (鬼谷八荒 / Tale of Immortal): C# (.NET Framework 4.7.2) +
 MelonLoader/Harmony. Write a mod as a set of small events; ModLib takes care of the game's timers, the save data, the
@@ -178,7 +178,7 @@ Setup of a machine, build, tests and release of ModLib: [INSTALLATION.md](INSTAL
 
 ## Support
 
-ModLib is free and stays free. If it helps you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/fouru) or support me on [Patreon](https://www.patreon.com/cw/Fouru).
+ModLib is free and stays free. If it helps you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/fouru) or support me on [Patreon](https://www.patreon.com/Fouru).
 Bugs and feedback: on the [Discord server](https://discord.gg/42Qw4jH8Ru).
 
 ## Credits

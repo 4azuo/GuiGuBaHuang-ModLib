@@ -10,6 +10,18 @@ Multi-language support for mods.
 
 **Locale subfolders:** `ModConf/<lang>/<prefix>_localText.json`
 - ModLib supports more languages than the 4 of the game: `de`, `es`, `fr`, `ja`, `la`, `ru`, `th`, `vi` (GuiGuBaHuang-ModLib/Translate/consts.py `DEFAULT_TARGET_LANGUAGES`)
+- The languages of the selector of the title screen come from `ModConf/languages.json` of every loaded mod (2.4.8+,
+  `LanguageHelper`): ModLib's file first (the 8 languages above), then the files of the other mods in the order of the mod
+  list of the game; a code given twice keeps its first name. A mod adds a language with its own file and its folder:
+
+  ```json
+  [ { "code": "ko", "name": "한국어" } ]
+  ```
+
+  the code is the name of the folder (`ModConf/ko/*_localText.json`; letters, digits, `-`, `_`), the name is shown in the
+  selector. A mod without the texts of the chosen language shows its default texts. The choice is saved as its code
+  (`ModTitleEvent.TranslateLanguage`; an older cache's `TranslateIndex` is turned into its code); a language no loaded mod
+  gives any more falls back to the default.
 - A locale file has the same `id`/`key` as the main file and one text in `"en|ch|tc|kr"` (it replaces all 4 game languages when that language is chosen)
 - Every main `*_localText.json` needs a copy in **each** of the 8 folders, with every key (keep them in sync when adding texts)
 - After adding/changing texts: remove the changed keys from the locale files (so they are translated again), then run

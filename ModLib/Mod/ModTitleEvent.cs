@@ -23,19 +23,13 @@ namespace ModLib.Mod
     {
         public static ModTitleEvent Instance { get; set; }
 
-        public static List<string> TranslateCode { get; } = new List<string>
-        {
-            null,
-            "de",
-            "es",
-            "fr",
-            "ja",
-            "la",
-            "ru",
-            "vi",
-            "th"
-        };
+        /// <summary>The codes of the translation languages, null (the default) first: languages.json of the loaded mods (LanguageHelper).</summary>
+        public static List<string> TranslateCode => LanguageHelper.Codes;
 
+        /// <summary>The chosen translation language (its code, the folder of ModConf); null = the default texts.</summary>
+        public string TranslateLanguage { get; set; }
+
+        /// <summary>Older global caches (before 2.4.8): the index of the language in the fixed list (LanguageHelper.LEGACY_CODES).</summary>
         public int TranslateIndex { get; set; } = 0;
 
         /// <summary>The player's answer about error reports (CrashReportHelper): asked once on the title screen.</summary>
@@ -83,6 +77,12 @@ namespace ModLib.Mod
         public override void OnLoadClass(bool isNew, string modId, CacheAttribute attr)
         {
             base.OnLoadClass(isNew, modId, attr);
+            //an older cache: its index of the fixed list of languages, kept as a code
+            if (TranslateLanguage == null && TranslateIndex > 0)
+            {
+                TranslateLanguage = LanguageHelper.FromLegacyIndex(TranslateIndex);
+                TranslateIndex = 0;
+            }
             LoadLocalTexts(GetTranslateLanguage());
         }
 
@@ -164,7 +164,7 @@ namespace ModLib.Mod
                     var panelLangInit = ui.AddButton(ui.LastCol - 10, ui.FirstRow + 2, null, string.Empty, frame)
                         .Size(330, 80)
                         .SetParentTransform(parentTransform);
-                    var slLang = ui.AddCompositeSelect(ui.Columns[ui.LastCol - 12], ui.Rows[ui.FirstRow + 2] + UIHelper.GetUIDeltaY() / 2, GameTool.LS("libtxt999990015"), new string[] { GameTool.LS("libtxt999990016"), "Deutsch", "Español", "Français", "日本語", "Latina", "Русский", "Tiếng Việt", "ไทย" }, TranslateIndex)
+                    var slLang = ui.AddCompositeSelect(ui.Columns[ui.LastCol - 12], ui.Rows[ui.FirstRow + 2] + UIHelper.GetUIDeltaY() / 2, GameTool.LS("libtxt999990015"), LanguageHelper.Names(), LanguageHelper.IndexOf(TranslateLanguage))
                         .SetParentTransform(panelLangInit.Component.transform) as UIItemComposite;
                     (slLang.MainComponent as UIItemSelect)
                         .Size(160, 24)
@@ -172,7 +172,8 @@ namespace ModLib.Mod
                         {
                             ChangeAct = ActionHelper.WTracedAction<UIItemBase, object>((a, b) =>
                             {
-                                TranslateIndex = b.Parse<int>();
+                                var i = b.Parse<int>();
+                                TranslateLanguage = i > 0 && i < LanguageHelper.Languages.Count ? LanguageHelper.Languages[i].Code : null;
                                 CacheHelper.SaveGlobalCache(this);
                                 LoadLocalTexts(GetTranslateLanguage());
                             })
@@ -624,7 +625,8 @@ namespace ModLib.Mod
         /// </summary>
         public static string GetTranslateLanguage()
         {
-            return TranslateCode[Instance.TranslateIndex];
+            //a language no loaded mod gives any more (its mod disabled): the default texts
+            return Instance == null ? null : LanguageHelper.Known(Instance.TranslateLanguage);
         }
 
         /// <summary>
@@ -640,6 +642,10 @@ namespace ModLib.Mod
                 {
                     //load configs (transCode empty: all the configs of the mod again); a licensed mod without a valid key:
                     //its texts only (LicenseHelper, as OnInitConf)
+                    //a translation: the default texts first, so a mod without this language (languages.json of another
+                    //mod, LanguageHelper) shows its own texts, not those of the language chosen before
+                    if (transCode.Length > 0)
+                        ConfHelper.LoadCustomConf(mod.t1, string.Empty, "*localText.json");
                     if (mod.t1 == ModMaster.ModObj.ModId || LicenseHelper.IsModUnlocked(mod.t1))
                         ConfHelper.LoadCustomConf(mod.t1, transCode);
                     else

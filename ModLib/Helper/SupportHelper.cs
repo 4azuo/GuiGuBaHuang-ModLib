@@ -9,40 +9,93 @@ using UnityEngine;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// Support pages of the mods (Ko-fi...): a mod made with ModLib gives its own with constants of its entry class:
+    /// Support pages of the mods (Ko-fi, Patreon...): a mod made with ModLib gives its own with fields of its entry class:
     ///   namespace MOD_&lt;id&gt; { public class ModMain ... {
-    ///       public const string SUPPORT_URL = "https://ko-fi.com/me";  //where to support
-    ///       public const string SUPPORT_QR = "kofi-qr.png";            //optional: image of ModImg of the mod (QR code of the page)
+    ///       public static readonly string[] SUPPORT_URLS = { "https://ko-fi.com/me", "https://www.patreon.com/me" }; //the pages
+    ///       public static readonly string[] SUPPORT_IMAGES = { "kofi-qr.png", "patreon.png" }; //optional: image of ModImg of the mod for each page (same order; null: none)
     ///       public const string SUPPORT_NAME = "My Mod";               //optional: the name shown (LICENSE_NAME, else the mod id)
     ///       public const string SUPPORT_INFO = "mymod_support_info";   //optional: localText key: a few words about the mod / what the support gives
     ///   } }
+    /// One page only: SUPPORT_URL / SUPPORT_QR (string constants, before ModLib 2.4.8) still work.
     /// ModLib gives its own too (entry class of ModLib). The title screen gets one "Support" button in its bottom-right corner
-    /// when a mod gives one; its window shows one QR code at a time (QR codes side by side are hard to scan: the phone reads
-    /// the wrong one): the mods listed on the left in the order of the mod list of the game, the name, the words, the QR code
-    /// and the page of the chosen one on the right. The window opens by itself once a day (the first title screen of the day). LicenseHelper uses them too when LICENSE_SUPPORT_URL / LICENSE_QR are not set.
+    /// when a mod gives one; its window shows the chosen mod only (QR codes of several mods side by side are hard to scan:
+    /// the phone reads the wrong one): the mods listed on the left in the order of the mod list of the game, the name, the
+    /// words and the pages of the chosen one on the right, side by side, each with its image (a QR code, a banner), its
+    /// address and its button. The window opens by itself once a day (the first title screen of the day). LicenseHelper uses
+    /// the first page too when LICENSE_SUPPORT_URL / LICENSE_QR are not set.
     /// </summary>
     [ActionCat("Support")]
     public static class SupportHelper
     {
-        /// <summary>Constants (string) of the entry class MOD_&lt;id&gt;.ModMain.</summary>
+        /// <summary>Constants (string) of the entry class MOD_&lt;id&gt;.ModMain (SUPPORT_URL / SUPPORT_QR: one page only).</summary>
         public const string CONST_URL = "SUPPORT_URL", CONST_QR = "SUPPORT_QR", CONST_NAME = "SUPPORT_NAME", CONST_INFO = "SUPPORT_INFO";
-        /// <summary>Side of the QR code of the window (UI units).</summary>
+        /// <summary>Static fields (string[]) of the entry class: the pages and their images, in the same order (2.4.8+).</summary>
+        public const string FIELD_URLS = "SUPPORT_URLS", FIELD_IMAGES = "SUPPORT_IMAGES";
+        /// <summary>Height of the row of images of the window, the side of a QR code (UI units).</summary>
         public const float QR_SIZE = 300f;
+        /// <summary>Widest image of a page (a banner; UI units: its height from the picture).</summary>
+        public const float IMAGE_MAX_WIDTH = 420f;
+        /// <summary>Space between two pages (UI units).</summary>
+        public const float PAGE_GAP = 60f;
 
-        /// <summary>The support page of a mod.</summary>
+        /// <summary>A support page of a mod.</summary>
+        public class Page
+        {
+            /// <summary>The page.</summary>
+            public string Url { get; set; }
+            /// <summary>Image of ModImg of the mod (a QR code of the page, a banner); null: none.</summary>
+            public string Image { get; set; }
+        }
+
+        /// <summary>The support pages of a mod.</summary>
         public class Info
         {
             /// <summary>Id of the mod.</summary>
             public string ModId { get; set; }
             /// <summary>Name shown in the window.</summary>
             public string Name { get; set; }
-            /// <summary>The support page.</summary>
-            public string Url { get; set; }
-            /// <summary>Image of ModImg of the mod: QR code of the page; null: none.</summary>
-            public string QrImage { get; set; }
+            /// <summary>The pages, shown side by side (at least one).</summary>
+            public List<Page> Pages { get; set; } = new List<Page>();
+            /// <summary>The first page.</summary>
+            public string Url => Pages.FirstOrDefault()?.Url;
+            /// <summary>Image of the first page (its QR code); null: none.</summary>
+            public string QrImage => Pages.FirstOrDefault()?.Image;
             /// <summary>localText key: a few words about the mod / what the support gives; null: none.</summary>
             public string InfoKey { get; set; }
         }
+
+        #region pure (unit tests)
+
+        /// <summary>The value of a static string[] field of a type (readonly or not); null without it.</summary>
+        public static string[] ReadStringArray(Type entry, string name)
+        {
+            var f = entry?.GetField(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (f == null || f.FieldType != typeof(string[])) return null;
+            try { return (string[])f.GetValue(null); }
+            catch (Exception ex) { DebugHelper.WriteLine($"Support: {entry.FullName}.{name} not read: {ex.Message}"); return null; }
+        }
+
+        /// <summary>The support pages of an entry class: SUPPORT_URLS + SUPPORT_IMAGES, else SUPPORT_URL + SUPPORT_QR; empty: none.</summary>
+        public static List<Page> ReadPages(Type entry)
+        {
+            var urls = ReadStringArray(entry, FIELD_URLS);
+            var images = ReadStringArray(entry, FIELD_IMAGES);
+            if (urls == null)
+            {
+                urls = new[] { LicenseHelper.ReadStringConst(entry, CONST_URL) };
+                images = new[] { LicenseHelper.ReadStringConst(entry, CONST_QR) };
+            }
+            var pages = new List<Page>();
+            for (var i = 0; i < urls.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(urls[i])) continue;
+                var img = images != null && i < images.Length ? images[i] : null;
+                pages.Add(new Page { Url = urls[i].Trim(), Image = string.IsNullOrWhiteSpace(img) ? null : img.Trim() });
+            }
+            return pages;
+        }
+
+        #endregion
 
         //the support pages read (when ModLib lists the cache types of the mods)
         private static readonly List<Info> _mods = new List<Info>();
@@ -53,28 +106,27 @@ namespace ModLib.Helper
         /// <summary>The support page of a mod; null: none, or not read yet.</summary>
         public static Info Get(string modId) => _mods.FirstOrDefault(x => string.Equals(x.ModId, modId, StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>Reads the SUPPORT_* constants of the entry class of a mod (once per mod); null: no SUPPORT_URL.</summary>
+        /// <summary>Reads the SUPPORT_* fields of the entry class of a mod (once per mod); null: no support page.</summary>
         public static Info Read(string modId, Type entry)
         {
             if (string.IsNullOrEmpty(modId) || entry == null) return null;
             var known = Get(modId);
             if (known != null) return known;
-            var url = LicenseHelper.ReadStringConst(entry, CONST_URL);
-            if (string.IsNullOrWhiteSpace(url))
+            var pages = ReadPages(entry);
+            if (pages.Count == 0)
             {
-                DebugHelper.WriteLine($"Support: {modId} gives no {CONST_URL} ({entry.FullName})");
+                DebugHelper.WriteLine($"Support: {modId} gives no {FIELD_URLS} / {CONST_URL} ({entry.FullName})");
                 return null;
             }
             var info = new Info
             {
                 ModId = modId,
-                Url = url,
-                QrImage = LicenseHelper.ReadStringConst(entry, CONST_QR),
+                Pages = pages,
                 InfoKey = LicenseHelper.ReadStringConst(entry, CONST_INFO),
                 Name = LicenseHelper.ReadStringConst(entry, CONST_NAME) ?? LicenseHelper.ReadStringConst(entry, LicenseHelper.CONST_NAME) ?? modId,
             };
             _mods.Add(info);
-            DebugHelper.WriteLine($"Support: {modId} ({info.Name}) {url}");
+            DebugHelper.WriteLine($"Support: {modId} ({info.Name}) {string.Join(" ", pages.Select(p => p.Url))}");
             return info;
         }
 
@@ -201,7 +253,7 @@ namespace ModLib.Helper
             }
             else ListGlow = null;
 
-            //right of the list: the chosen mod, its words, its QR code, its page
+            //right of the list: the chosen mod, its words, its pages
             var cx = (left + right) / 2f;
             var width = right - left;
             var y = top;
@@ -212,24 +264,46 @@ namespace ModLib.Helper
                 Block(cx, y, Math.Min(width, 640f), 70f, GameTool.LS(info.InfoKey), 16, brown, TextAnchor.UpperCenter);
                 y -= 78f;
             }
-            Sprite qr = null;
-            if (!string.IsNullOrEmpty(info.QrImage))
+            //the pages side by side in one row: each image at most QR_SIZE high and IMAGE_MAX_WIDTH wide (its shape kept),
+            //under it the address and the button; the row made smaller when it does not fit
+            var sprites = info.Pages.Select(p => Image(info.ModId, p.Image)).ToList();
+            var sizes = sprites.Select(s =>
             {
-                try { qr = SpriteHelper.GetImage(info.ModId, info.QrImage); }
-                catch (Exception ex) { DebugHelper.WriteLine($"Support: QR {info.QrImage} not read: {ex.Message}"); }
-                if (qr == null) DebugHelper.WriteLine($"Support: QR {SpriteHelper.GetImgFilePath(info.ModId, info.QrImage)} not found");
-            }
-            if (qr != null)
+                if (s == null) return new Vector2(Math.Min(QR_SIZE, IMAGE_MAX_WIDTH), 0f);
+                var aspect = s.rect.width / Math.Max(1f, s.rect.height);
+                var w = Math.Min(IMAGE_MAX_WIDTH, QR_SIZE * aspect);
+                return new Vector2(w, w / aspect);
+            }).ToList();
+            var rowWidth = sizes.Sum(v => v.x) + PAGE_GAP * (sizes.Count - 1);
+            var scale = Math.Min(1f, (width - 20f) / Math.Max(1f, rowWidth));
+            var rowHeight = sizes.Max(v => v.y) * scale;
+            var px0 = cx - rowWidth * scale / 2f;
+            for (var i = 0; i < info.Pages.Count; i++)
             {
-                ui.AddImage(cx, y - QR_SIZE / 2f, qr).Size(QR_SIZE, QR_SIZE);
-                y -= QR_SIZE + 12f;
+                var url = info.Pages[i].Url;
+                float w = sizes[i].x * scale, h = sizes[i].y * scale;
+                var px = px0 + w / 2f;
+                if (sprites[i] != null) ui.AddImage(px, y - rowHeight / 2f, sprites[i]).Size(w, h);
+                var py = rowHeight > 0f ? y - rowHeight - 12f : y;
+                Block(px, py, w + PAGE_GAP * scale - 10f, 24f, url, 15, brown, TextAnchor.MiddleCenter);
+                ui.AddButton(px, py - 46f, () => System.Diagnostics.Process.Start(url), GameTool.LS("libtxt999990061"))
+                    .Size(200f, 36f).Align(TextAnchor.MiddleCenter);
+                px0 += w + PAGE_GAP * scale;
             }
-            Block(cx, y, width, 24f, info.Url, 15, brown, TextAnchor.MiddleCenter);
-            y -= 46f;
-            ui.AddButton(cx, y, () => System.Diagnostics.Process.Start(info.Url), GameTool.LS("libtxt999990061"))
-                .Size(200f, 36f).Align(TextAnchor.MiddleCenter);
-            y -= 34f;
+            if (rowHeight > 0f) y -= rowHeight + 12f;
+            y -= 80f;
             Block(cx, y, width, 24f, GameTool.LS("libtxt999990066"), 14, brown, TextAnchor.MiddleCenter);
+        }
+
+        //an image of ModImg of a mod (null: none given, or not found: logged)
+        private static Sprite Image(string modId, string file)
+        {
+            if (string.IsNullOrEmpty(file)) return null;
+            Sprite s = null;
+            try { s = SpriteHelper.GetImage(modId, file); }
+            catch (Exception ex) { DebugHelper.WriteLine($"Support: image {file} not read: {ex.Message}"); }
+            if (s == null) DebugHelper.WriteLine($"Support: image {SpriteHelper.GetImgFilePath(modId, file)} not found");
+            return s;
         }
     }
 }

@@ -178,6 +178,7 @@
     <Compile Include="Helper\FouruWebsiteHelper.cs" />
     <Compile Include="Helper\WebsiteHelper.cs" />
     <Compile Include="Helper\SupportHelper.cs" />
+    <Compile Include="Helper\LanguageHelper.cs" />
     <Compile Include="Helper\WUnitHelper.cs" />
     <Compile Include="Object\Base\CachableObject.cs" />
     <Compile Include="Mod\Base\ModMaster.cs" />
