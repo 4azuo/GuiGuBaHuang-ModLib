@@ -447,14 +447,29 @@ namespace ModLib.Helper
         /// token_expired. Blocking: call it on a thread (Task.Run) and apply the reply on the main thread. Status 0: no
         /// answer, or no call (CanSync false).
         /// </summary>
-        public Reply PostJson(string path, string json, string modClient = null)
+        public Reply PostJson(string path, string json, string modClient = null) => CallJson("POST", path, json, modClient);
+
+        /// <summary>GET of <paramref name="path"/> as the player (2.4.8; as PostJson: blocking, on a thread).</summary>
+        public Reply GetJson(string path, string modClient = null) => CallJson("GET", path, null, modClient);
+
+        /// <summary>PATCH of a JSON body as the player (2.4.8; as PostJson).</summary>
+        public Reply PatchJson(string path, string json, string modClient = null) => CallJson("PATCH", path, json, modClient);
+
+        /// <summary>DELETE of <paramref name="path"/> as the player (2.4.8; as PostJson).</summary>
+        public Reply DeleteJson(string path, string modClient = null) => CallJson("DELETE", path, null, modClient);
+
+        /// <summary>
+        /// A call of the API as the player with the HTTP <paramref name="method"/> (GET, POST, PUT, PATCH, DELETE) and a JSON
+        /// body (null: none; GET never sends one): the keys changed when old, and once more on 401 token_expired. Blocking.
+        /// </summary>
+        public Reply CallJson(string method, string path, string json, string modClient = null)
         {
             if (!CanSync || !EnsureFresh()) return new Reply();
             var auth = GetAuth();
             if (auth == null) return new Reply();
-            var r = Send(path, json, auth.Access, modClient);
+            var r = Send(path, json, auth.Access, modClient, method);
             if (r.Status == 401 && r.Error == "token_expired" && Refresh(auth) && GetAuth() is Auth next)
-                r = Send(path, json, next.Access, modClient);
+                r = Send(path, json, next.Access, modClient, method);
             else if (r.Status == 401 && !_testSession)
             {
                 DebugHelper.WriteLine($"Website account {Id}: the account was signed out by the website ({r.Error})");
@@ -464,22 +479,25 @@ namespace ModLib.Helper
             return r;
         }
 
-        /// <summary>One POST (no refresh): the client header, the token when given.</summary>
-        private Reply Send(string path, string json, string bearer, string modClient)
+        /// <summary>One call (no refresh; POST by default): the client header, the token when given.</summary>
+        private Reply Send(string path, string json, string bearer, string modClient, string method = "POST")
         {
             var url = BaseUrl() + "/" + (path ?? string.Empty).TrimStart('/');
             try
             {
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 var req = (HttpWebRequest)WebRequest.Create(url);
-                req.Method = "POST";
-                req.ContentType = "application/json";
+                req.Method = string.IsNullOrEmpty(method) ? "POST" : method.ToUpperInvariant();
                 req.Timeout = TimeoutMs;
                 if (!string.IsNullOrEmpty(ClientHeaderName)) req.Headers[ClientHeaderName] = ClientHeader;
                 if (!string.IsNullOrEmpty(modClient) && !string.IsNullOrEmpty(ModHeaderName)) req.Headers[ModHeaderName] = modClient;
                 if (!string.IsNullOrEmpty(bearer)) req.Headers["Authorization"] = "Bearer " + bearer;
-                var bytes = Encoding.UTF8.GetBytes(json ?? "{}");
-                using (var s = req.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
+                if (req.Method != "GET" && req.Method != "HEAD" && (json != null || req.Method == "POST"))
+                {
+                    req.ContentType = "application/json";
+                    var bytes = Encoding.UTF8.GetBytes(json ?? "{}");
+                    using (var s = req.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
+                }
                 HttpWebResponse res;
                 try { res = (HttpWebResponse)req.GetResponse(); }
                 catch (WebException wex) when (wex.Response is HttpWebResponse hr) { res = hr; }
