@@ -157,6 +157,12 @@ namespace ModLib.Helper
         /// <summary>The gold frame around the chosen mod of the list of the window (null: one mod, no list). Tests.</summary>
         public static UIItemImage ListGlow { get; private set; }
 
+        /// <summary>
+        /// The "Support" button of the title screen and the window of the day (false, 2.4.8: off, links to donation pages
+        /// in a game may break the rules of the game's publisher; the pages are still read and OpenWindow still works).
+        /// </summary>
+        public static bool TitleEnabled { get; set; } = false;
+
         /// <summary>The "Support" button of the title screen (null: none). Tests.</summary>
         public static UIItemButton TitleButton { get; private set; }
 
@@ -164,7 +170,7 @@ namespace ModLib.Helper
         public static void AddTitleButton()
         {
             TitleButton = null;
-            if (_mods.Count == 0) return;
+            if (!TitleEnabled || _mods.Count == 0) return;
             TitleButton = TitleModHelper.AddCornerButton(GameTool.LS("libtxt999990061"), () => OpenWindow(0));
         }
 
@@ -175,7 +181,7 @@ namespace ModLib.Helper
         public static bool ShowDaily()
         {
             var cache = ModTitleEvent.Instance;
-            if (_mods.Count == 0 || cache == null) return false;
+            if (!TitleEnabled || _mods.Count == 0 || cache == null) return false;
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             if (cache.SupportShownDate == today) return false;
             cache.SupportShownDate = today;

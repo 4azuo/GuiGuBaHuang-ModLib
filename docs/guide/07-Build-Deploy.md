@@ -79,6 +79,10 @@ The window shows the pages of the chosen mod side by side, each with its image (
 `IMAGE_MAX_WIDTH` wide, its shape kept), its address and its button. One page only: `SUPPORT_URL` / `SUPPORT_QR`
 (string constants, the only form before 2.4.8; an older ModLib ignores the arrays).
 
+**Off since 2.4.8** (`SupportHelper.TitleEnabled` false: links to donation pages shown in a game may break the rules of
+the game's publisher): no Support button and no window of the day; the code below is kept, the pages are still read and
+`SupportHelper.OpenWindow` still works.
+
 `SupportHelper` reads them when ModLib lists the objects of the mods (`CacheHelper.GetModChildCacheTypes`, locked mods too); ModLib gives its own page too (its entry class `MOD_flQrxq.ModMain`). When at least one mod gives a page, the title screen gets one **Support** button in its bottom-right corner, under the column of the game's buttons (`ModTitleEvent` → `SupportHelper.AddTitleButton` → `TitleModHelper.AddCornerButton`); its window shows **one QR code at a time** (side by side they are hard to scan: the phone reads the wrong one): the mods on the left (only when several) in the order of the mod list of the game, the name, the words of `SUPPORT_INFO` and the pages of the chosen one on the right (image, address, button each). The window opens by itself once a day: at the first title screen of the day (`SupportHelper.ShowDaily`, the local date saved in the global cache `ModTitleEvent.SupportShownDate`), after the error-report question. A licensed mod without `LICENSE_SUPPORT_URL` / `LICENSE_QR` shows its first support page in its key window. Each mod keeps its own images in its own ModImg.
 
 ## Licensed mods (supporter keys)

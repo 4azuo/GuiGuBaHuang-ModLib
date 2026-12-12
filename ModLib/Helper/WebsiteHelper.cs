@@ -94,12 +94,18 @@ namespace ModLib.Helper
 
         private static Action _onClosed;
 
+        /// <summary>The "Websites" button of the title screen (false, 2.4.8: off; the window and the account still work
+        /// when a mod opens them: OpenWindow, FouruWebsiteHelper).</summary>
+        public static bool TitleEnabled { get; set; } = false;
+
         /// <summary>
         /// Title screen: the "Websites" button under the "Powered by ModLib" one, on its bottom edge (centre
         /// <paramref name="x"/>, <paramref name="y"/>: under its text).
         /// </summary>
         public static void AddTitleButton(UICover<UILogin> ui, float x, float y, Transform parent)
         {
+            TitleButton = null;
+            if (!TitleEnabled) return;
             TitleButton = ui.AddButton(x, y, () => OpenWindow(), GameTool.LS(TXT_WEBSITES), ui.UI.btnPaperChange);
             TitleButton.Align(TextAnchor.MiddleCenter).Format(Color.white, 15);
             TitleButton.Size(180, 30).SetParentTransform(parent);

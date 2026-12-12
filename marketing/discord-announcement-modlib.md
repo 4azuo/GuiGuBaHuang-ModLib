@@ -3,9 +3,7 @@
 The shared library behind my mods. Update it, keep it at the **top of the mod list**, then restart the game.
 
 ## For players
-- **Support window:** the support pages of a mod side by side (Ko-fi and Patreon)
 - **Languages:** mods can add their own languages to the language selector of the title screen
-- **Websites:** a new title-screen button (under "Powered by ModLib") lists the websites of the mods. First, the Fouru website: link your account once for every mod (you allow a code in your browser, no password in the game)
 - **Widescreen:** mod windows keep their layout on 16:10 and 21:9
 - **Fixed:** units at full experience get their breakthrough back
 
@@ -15,7 +13,6 @@ The shared library behind my mods. Update it, keep it at the **top of the mod li
 - `WUnitHelper.SyncBottleneck` + built-in `ModUnitEvent`
 - `SpecialNpcHelper` (2.4.7): NPCs your random events should leave alone (Five Blooms heroines, named NPCs)
 - Languages (2.4.8): `ModConf/languages.json` (`[{ "code": "ko", "name": "한국어" }]`) + `ModConf/ko/*_localText.json` adds a language to the selector (`LanguageHelper`)
-- Support pages (2.4.8): `SUPPORT_URLS` / `SUPPORT_IMAGES` (static string arrays of your ModMain), shown side by side
 - UI grids stay in the 16:9 box (`UIHelper.GetUIBoxWidth / Height`)
 
 ## Links
