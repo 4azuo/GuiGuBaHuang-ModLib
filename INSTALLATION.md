@@ -113,4 +113,4 @@ The Steam Workshop item is updated from the game's mod uploader with the deploye
 - **The game path is not ASCII (`鬼谷八荒`) and MelonLoader does not start**: start the game with
   `scripts\game\run-game.ps1`, it goes through an ASCII junction.
 
-Support: [issues](https://github.com/4azuo/GuiGuBaHuang-Taoist/issues).
+Support: the [Discord server](https://discord.gg/42Qw4jH8Ru).

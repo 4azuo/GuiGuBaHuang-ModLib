@@ -179,7 +179,7 @@ Setup of a machine, build, tests and release of ModLib: [INSTALLATION.md](INSTAL
 ## Support
 
 ModLib is free and stays free. If it helps you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/fouru) or support me on [Patreon](https://www.patreon.com/cw/Fouru).
-Feedback: [GuiGuBaHuang-Taoist issues](https://github.com/4azuo/GuiGuBaHuang-Taoist/issues).
+Bugs and feedback: on the [Discord server](https://discord.gg/42Qw4jH8Ru).
 
 ## Credits
 
