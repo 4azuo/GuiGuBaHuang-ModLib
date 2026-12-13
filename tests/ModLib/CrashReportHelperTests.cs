@@ -264,5 +264,35 @@ namespace UnitTests.ModLib
             Check.False(CrashReportHelper.IsClientError("error: 503 busy"), "503: retried");
             Check.False(CrashReportHelper.IsClientError("error: timeout"), "network: retried");
         }
+
+        [TestMethod]
+        public void Endpoint_Override_Mock()
+        {
+            using (var mock = new global::ModLib.AutoTest.MockBugSplatServer())
+            {
+                var dir = Path.Combine(Path.GetTempPath(), "modlib-endpoint-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    CrashReportHelper.EndpointOverride = mock.EndpointUrl;
+                    var r = Sample();
+                    r.Database = null;
+                    r.Endpoint = "https://fpage.site/api/public/crash";
+                    r.Attributes["modId"] = "nE7UL2";
+                    Check.Eq("sent", CrashReportHelper.SendAllAsync(r).Result, "sent to the mock");
+                    var req = mock.Requests.Single();
+                    Check.Eq("POST", req.Method, "method");
+                    Check.Eq(global::ModLib.AutoTest.MockBugSplatServer.ENDPOINT_PATH, req.Path, "path");
+                    Check.Eq(200, req.Status, "status");
+                    Check.True(Encoding.UTF8.GetString(req.Body).Contains("\"modId\":\"nE7UL2\""), "payload");
+                    mock.SaveEvidence(dir);
+                    Check.True(File.Exists(Path.Combine(dir, "01-endpoint.json")), "evidence");
+                }
+                finally
+                {
+                    CrashReportHelper.EndpointOverride = null;
+                    try { Directory.Delete(dir, true); } catch { }
+                }
+            }
+        }
     }
 }

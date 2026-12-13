@@ -18,6 +18,8 @@ namespace ModLib.AutoTest
     ///   GET  /api/getCrashUploadUrl       -> {"url": "&lt;base&gt;/upload/crash.zip?X-Amz-Signature=autotest"}
     ///   PUT  /upload/crash.zip            -> 200, ETag "&lt;ETAG&gt;"
     ///   POST /api/commitS3CrashUpload     -> {"status": "success", "crashId": 4242}
+    ///   POST /api/public/crash            -> {"status": "received"} (the Endpoint of a mod, through
+    ///                                        CrashReportHelper.EndpointOverride = EndpointUrl)
     /// </summary>
     public class MockBugSplatServer : IDisposable
     {
@@ -25,6 +27,8 @@ namespace ModLib.AutoTest
         public const string ETAG = "autotest0123456789abcdef";
         /// <summary>Path of the presigned upload URL.</summary>
         public const string UPLOAD_PATH = "/upload/crash.zip";
+        /// <summary>Path of the Endpoint stand-in (the crash API of fpage.site).</summary>
+        public const string ENDPOINT_PATH = "/api/public/crash";
 
         /// <summary>One recorded request.</summary>
         public class Request
@@ -123,6 +127,8 @@ namespace ModLib.AutoTest
         public string BaseUrl { get; }
         /// <summary>The presigned URL handed to the client.</summary>
         public string UploadUrl => $"{BaseUrl}{UPLOAD_PATH}?X-Amz-Signature=autotest";
+        /// <summary>The Endpoint stand-in (CrashReportHelper.EndpointOverride).</summary>
+        public string EndpointUrl => BaseUrl + ENDPOINT_PATH;
 
         /// <summary>Copy of the requests received so far.</summary>
         public List<Request> Requests { get { lock (_requests) return _requests.ToList(); } }
@@ -226,6 +232,11 @@ namespace ModLib.AutoTest
                 req.Status = 200;
                 body = JsonConvert.SerializeObject(new { status = "success", crashId = 4242 });
             }
+            else if (req.Method == "POST" && req.Path == ENDPOINT_PATH)
+            {
+                req.Status = 200;
+                body = JsonConvert.SerializeObject(new { status = "received" });
+            }
             else
             {
                 req.Status = 404;
@@ -269,7 +280,8 @@ namespace ModLib.AutoTest
 
         /// <summary>
         /// Writes the evidence into a folder: requests.json (method, path, query, headers, sizes, form fields),
-        /// &lt;n&gt;-upload.zip and &lt;n&gt;-Callstack.txt (what is uploaded), &lt;n&gt;-commit-form.txt (raw form).
+        /// &lt;n&gt;-upload.zip and &lt;n&gt;-Callstack.txt (what is uploaded), &lt;n&gt;-commit-form.txt (raw form),
+        /// &lt;n&gt;-endpoint.json (the JSON POSTed to the Endpoint).
         /// </summary>
         public void SaveEvidence(string dir)
         {
@@ -287,12 +299,14 @@ namespace ModLib.AutoTest
                     foreach (var entry in zipEntries)
                         File.WriteAllText(Path.Combine(dir, $"{n}-{entry}"), r.ZipEntryText(entry) ?? string.Empty);
                 }
+                else if (r.Body.Length > 0 && r.Method == "POST" && r.Path == ENDPOINT_PATH)
+                    File.WriteAllText(Path.Combine(dir, $"{n}-endpoint.json"), Encoding.UTF8.GetString(r.Body));
                 else if (r.Body.Length > 0)
                     File.WriteAllText(Path.Combine(dir, $"{n}-{(r.Method == "POST" ? "commit-form" : "body")}.txt"), Encoding.UTF8.GetString(r.Body));
                 summary.Add(new
                 {
                     r.Time, r.Method, r.Path, query = r.QueryParams(), r.Headers, r.BodyLength, r.Status,
-                    zipEntries, form = r.Method == "POST" ? r.FormFields() : null,
+                    zipEntries, form = r.Method == "POST" && r.Path != ENDPOINT_PATH ? r.FormFields() : null,
                 });
             }
             File.WriteAllText(Path.Combine(dir, "requests.json"), JsonConvert.SerializeObject(summary, Formatting.Indented));

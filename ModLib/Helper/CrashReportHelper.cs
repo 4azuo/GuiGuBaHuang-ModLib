@@ -196,6 +196,13 @@ namespace ModLib.Helper
         /// </summary>
         public static string ServerUrlOverride { get; set; }
 
+        /// <summary>
+        /// Tests only (Taoist autotest TT-06): address the Endpoint reports are POSTed to instead of the Endpoint of the
+        /// mod, e.g. MockBugSplatServer.EndpointUrl (http allowed to this machine only). The consent stays the one of the
+        /// Endpoint of the mod. Null: the Endpoint of the mod.
+        /// </summary>
+        public static string EndpointOverride { get; set; }
+
         /// <summary>Tests only: forgets the errors already sent this session and the last result.</summary>
         public static void ResetSession()
         {
@@ -549,13 +556,14 @@ namespace ModLib.Helper
         public static async Task<string> SendEndpointAsync(CrashReport r)
         {
             var payload = BuildEndpointPayload(r);
-            var result = await SendEndpointOnceAsync(r.Endpoint, payload).ConfigureAwait(false);
+            var target = string.IsNullOrEmpty(EndpointOverride) ? r.Endpoint : EndpointOverride;
+            var result = await SendEndpointOnceAsync(target, payload).ConfigureAwait(false);
             //a 4xx is the answer of the server (too big, refused, too many): not sent again
             if (result != "sent" && !IsClientError(result))
             {
                 try { MelonLogger.Warning($"[CrashReport] endpoint: first try failed, retrying: {result}"); } catch { /*no MelonLoader (unit tests)*/ }
                 await Task.Delay(2000).ConfigureAwait(false);
-                var retry = await SendEndpointOnceAsync(r.Endpoint, payload).ConfigureAwait(false);
+                var retry = await SendEndpointOnceAsync(target, payload).ConfigureAwait(false);
                 result = retry == "sent" ? "sent" : $"{retry} (first try: {result})";
             }
             return result;
