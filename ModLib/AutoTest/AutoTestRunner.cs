@@ -207,6 +207,7 @@ namespace ModLib.AutoTest
             EventTraceHelper.Start(Path.Combine(_request.OutDir, "event-trace.log"));
             // no exception dialog during the run (it blocks the steps): errors are still logged and listed in the report
             DebugHelper.IsDebugMode = false;
+            KeepCrashReportsLocal();
             OnRequestLoaded(_request);
             Mute();
             Log($"request loaded: run={_request.RunId}, save={_request.Save}, autoLoad={_request.AutoLoad}, scenarios={(_request.Scenarios.Count == 0 ? "all" : string.Join(",", _request.Scenarios))}");
@@ -1015,6 +1016,25 @@ namespace ModLib.AutoTest
             try { GameHelper.Mute(); } catch { }
         }
 
+        /// <summary>
+        /// The local stand-in that receives the crash reports of the whole run (null outside a run): the errors the
+        /// scenarios cause on purpose never reach BugSplat or the Endpoint of a mod, even when this machine agreed to send
+        /// reports. A scenario testing the reports (TT-06) sets its own mock and puts these overrides back after it.
+        /// The requests are written into &lt;OutDir&gt;\crash-reports at the end of the run.
+        /// </summary>
+        public static MockBugSplatServer RunCrashServer { get; private set; }
+
+        private static void KeepCrashReportsLocal()
+        {
+            try
+            {
+                if (RunCrashServer == null) RunCrashServer = new MockBugSplatServer();
+                CrashReportHelper.ServerUrlOverride = RunCrashServer.BaseUrl;
+                CrashReportHelper.EndpointOverride = RunCrashServer.EndpointUrl;
+            }
+            catch (Exception ex) { DebugHelper.WriteIgnoredError("AutoTestEvent crash report stand-in", ex); }
+        }
+
         private void SetPhase(PhaseEnum phase, int delayMs)
         {
             Mute();
@@ -1031,6 +1051,12 @@ namespace ModLib.AutoTest
             // the mod logs are shared by the games of every slot: run-game.ps1 of slot N waits for its own line
             Log(Slot > 1 ? $"finished [slot {Slot}]: {status}" : $"finished: {status}");
             WriteResults(status);
+            try
+            {
+                if (RunCrashServer != null && RunCrashServer.Requests.Count > 0 && !string.IsNullOrEmpty(_request?.OutDir))
+                    RunCrashServer.SaveEvidence(Path.Combine(_request.OutDir, "crash-reports"));
+            }
+            catch (Exception ex) { DebugHelper.WriteIgnoredError("AutoTestEvent crash report evidence", ex); }
             DebugHelper.Save();
         }
 

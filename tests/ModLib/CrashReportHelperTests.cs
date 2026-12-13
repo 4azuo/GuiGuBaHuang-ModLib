@@ -171,23 +171,23 @@ namespace UnitTests.ModLib
         [TestMethod, Description("Endpoint: https only (http to this machine for tests); its host is shown and keyed")]
         public void Endpoint_Valid()
         {
-            Check.True(CrashReportHelper.IsValidEndpoint("https://fpage.site/api/crash"), "https");
+            Check.True(CrashReportHelper.IsValidEndpoint("https://reports.example.org/api/crash"), "https");
             Check.True(CrashReportHelper.IsValidEndpoint("http://127.0.0.1:8080/crash"), "local http");
-            Check.False(CrashReportHelper.IsValidEndpoint("http://fpage.site/api/crash"), "http");
-            Check.False(CrashReportHelper.IsValidEndpoint("https://user:pw@fpage.site/x"), "credentials in the address");
-            Check.False(CrashReportHelper.IsValidEndpoint("ftp://fpage.site/x"), "ftp");
+            Check.False(CrashReportHelper.IsValidEndpoint("http://reports.example.org/api/crash"), "http");
+            Check.False(CrashReportHelper.IsValidEndpoint("https://user:pw@reports.example.org/x"), "credentials in the address");
+            Check.False(CrashReportHelper.IsValidEndpoint("ftp://reports.example.org/x"), "ftp");
             Check.False(CrashReportHelper.IsValidEndpoint(" "), "empty");
-            Check.Eq("fpage.site", CrashReportHelper.EndpointHost("https://FPage.site/api/crash"), "host");
+            Check.Eq("reports.example.org", CrashReportHelper.EndpointHost("https://Reports.Example.org/api/crash"), "host");
             Check.Eq("127.0.0.1:8080", CrashReportHelper.EndpointHost("http://127.0.0.1:8080/crash"), "host with port");
 
             var bugsplat = new CrashReportHelper.ModSettings { Database = "db", ModName = "Taoist" };
-            var both = new CrashReportHelper.ModSettings { Database = "db", Endpoint = "https://fpage.site/api/crash", ModName = "Taoist" };
-            var own = new CrashReportHelper.ModSettings { Endpoint = "https://fpage.site/api/crash", ModName = "Taoist" };
+            var both = new CrashReportHelper.ModSettings { Database = "db", Endpoint = "https://reports.example.org/api/crash", ModName = "Taoist" };
+            var own = new CrashReportHelper.ModSettings { Endpoint = "https://reports.example.org/api/crash", ModName = "Taoist" };
             Check.Eq("taoist", CrashReportHelper.ConsentPart("Taoist", bugsplat), "BugSplat only: key of former versions");
-            Check.Eq("taoist@fpage.site", CrashReportHelper.ConsentPart("Taoist", both), "endpoint in the key");
+            Check.Eq("taoist@reports.example.org", CrashReportHelper.ConsentPart("Taoist", both), "endpoint in the key");
             Check.Eq("Taoist (BugSplat)", CrashReportHelper.DisplayName(bugsplat), "shown: BugSplat");
-            Check.Eq("Taoist (BugSplat, fpage.site)", CrashReportHelper.DisplayName(both), "shown: both");
-            Check.Eq("Taoist (fpage.site)", CrashReportHelper.DisplayName(own), "shown: endpoint");
+            Check.Eq("Taoist (BugSplat, reports.example.org)", CrashReportHelper.DisplayName(both), "shown: both");
+            Check.Eq("Taoist (reports.example.org)", CrashReportHelper.DisplayName(own), "shown: endpoint");
         }
 
         [TestMethod, Description("Endpoint payload: one JSON with the report, its attributes and the time")]
@@ -276,7 +276,7 @@ namespace UnitTests.ModLib
                     CrashReportHelper.EndpointOverride = mock.EndpointUrl;
                     var r = Sample();
                     r.Database = null;
-                    r.Endpoint = "https://fpage.site/api/public/crash";
+                    r.Endpoint = "https://reports.example.org/api/crash";
                     r.Attributes["modId"] = "nE7UL2";
                     Check.Eq("sent", CrashReportHelper.SendAllAsync(r).Result, "sent to the mock");
                     var req = mock.Requests.Single();

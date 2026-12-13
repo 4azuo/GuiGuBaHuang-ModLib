@@ -191,13 +191,13 @@ namespace ModLib.Helper
         public static string LastFirstTryError { get; private set; } = string.Empty;
 
         /// <summary>
-        /// Tests only (Taoist autotest TT-06): base URL used instead of https://&lt;database&gt;.bugsplat.com, e.g. a local
+        /// Tests only (autotest of a mod, e.g. TT-06): base URL used instead of https://&lt;database&gt;.bugsplat.com, e.g. a local
         /// mock server. Null: BugSplat.
         /// </summary>
         public static string ServerUrlOverride { get; set; }
 
         /// <summary>
-        /// Tests only (Taoist autotest TT-06): address the Endpoint reports are POSTed to instead of the Endpoint of the
+        /// Tests only (autotest of a mod, e.g. TT-06): address the Endpoint reports are POSTed to instead of the Endpoint of the
         /// mod, e.g. MockBugSplatServer.EndpointUrl (http allowed to this machine only). The consent stays the one of the
         /// Endpoint of the mod. Null: the Endpoint of the mod.
         /// </summary>

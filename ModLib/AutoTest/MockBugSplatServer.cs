@@ -18,8 +18,8 @@ namespace ModLib.AutoTest
     ///   GET  /api/getCrashUploadUrl       -> {"url": "&lt;base&gt;/upload/crash.zip?X-Amz-Signature=autotest"}
     ///   PUT  /upload/crash.zip            -> 200, ETag "&lt;ETAG&gt;"
     ///   POST /api/commitS3CrashUpload     -> {"status": "success", "crashId": 4242}
-    ///   POST /api/public/crash            -> {"status": "received"} (the Endpoint of a mod, through
-    ///                                        CrashReportHelper.EndpointOverride = EndpointUrl)
+    ///   POST /endpoint                    -> {"status": "received"} (stand-in of the Endpoint a mod declares,
+    ///                                        whatever its address: CrashReportHelper.EndpointOverride = EndpointUrl)
     /// </summary>
     public class MockBugSplatServer : IDisposable
     {
@@ -27,8 +27,8 @@ namespace ModLib.AutoTest
         public const string ETAG = "autotest0123456789abcdef";
         /// <summary>Path of the presigned upload URL.</summary>
         public const string UPLOAD_PATH = "/upload/crash.zip";
-        /// <summary>Path of the Endpoint stand-in (the crash API of fpage.site).</summary>
-        public const string ENDPOINT_PATH = "/api/public/crash";
+        /// <summary>Path of the Endpoint stand-in (EndpointOverride replaces the whole address the mod declares).</summary>
+        public const string ENDPOINT_PATH = "/endpoint";
 
         /// <summary>One recorded request.</summary>
         public class Request
