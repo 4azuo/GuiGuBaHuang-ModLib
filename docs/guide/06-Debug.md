@@ -141,7 +141,7 @@ Version of the reports: `CrashReportHelper.SetModVersion(modId, version)` at ini
 
 **Sent**: `Callstack.txt` (`Exception.ToString()`), `log.txt` (last `LogLines` lines of the ModLib log of the day, with the game data folder, the user folder, the Windows account and the player id replaced by `<game data>`, `<user folder>`, `<user>`, `<player>`), application name/version of the mod, a one-line description, an anonymous random id (`user`) and attributes `modId`, `modLibVersion`, `caller`, `gameVersion`, `mods` (loaded mod ids), `language`. Not sent: saves, Steam account. Each distinct error (`DebugHelper.GetErrorKey`) is sent once per session, at most 5 per session, on a worker thread (one retry); the result is in the MelonLoader log (`[CrashReport] sent` / `not sent`).
 
-**Endpoint** (`CrashReportHelper.SendEndpointAsync`): one `POST <Endpoint>` with `Content-Type: application/json`, `User-Agent: GuiGuBaHuang-ModLib`, no redirect followed (a `3xx` = not received), any `2xx` = received (one retry after 2 s, 30 s timeout). Body (`BuildEndpointPayload`, `ENDPOINT_PAYLOAD_VERSION` 1):
+**Endpoint** (`CrashReportHelper.SendEndpointAsync`): one `POST <Endpoint>` with `Content-Type: application/json`, `User-Agent: GuiGuBaHuang-ModLib`, no redirect followed (a `3xx` = not received), any `2xx` = received (one retry after 2 s on a network error or a `5xx`, none after a `4xx` such as `413` / `429`; 30 s timeout). Body (`BuildEndpointPayload`, `ENDPOINT_PAYLOAD_VERSION` 1):
 
 ```json
 {

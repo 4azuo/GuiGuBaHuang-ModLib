@@ -543,13 +543,15 @@ namespace ModLib.Helper
 
         /// <summary>
         /// Uploads a report to the Endpoint of its mod: one POST of BuildEndpointPayload (application/json, no redirect
-        /// followed: a POST is not sent on), one retry. "sent" (any 2xx) or "error: ...", never throws.
+        /// followed: a POST is not sent on), one retry after a network error or a 5xx (none after a 4xx: 413 too big, 429
+        /// too many...). "sent" (any 2xx) or "error: ...", never throws.
         /// </summary>
         public static async Task<string> SendEndpointAsync(CrashReport r)
         {
             var payload = BuildEndpointPayload(r);
             var result = await SendEndpointOnceAsync(r.Endpoint, payload).ConfigureAwait(false);
-            if (result != "sent")
+            //a 4xx is the answer of the server (too big, refused, too many): not sent again
+            if (result != "sent" && !IsClientError(result))
             {
                 try { MelonLogger.Warning($"[CrashReport] endpoint: first try failed, retrying: {result}"); } catch { /*no MelonLoader (unit tests)*/ }
                 await Task.Delay(2000).ConfigureAwait(false);
@@ -558,6 +560,9 @@ namespace ModLib.Helper
             }
             return result;
         }
+
+        /// <summary>A result "error: 4xx ..." (the server refused the report): no retry.</summary>
+        public static bool IsClientError(string result) => Regex.IsMatch(result ?? string.Empty, @"^error: 4\d\d\b");
 
         private static async Task<string> SendEndpointOnceAsync(string endpoint, string payload)
         {

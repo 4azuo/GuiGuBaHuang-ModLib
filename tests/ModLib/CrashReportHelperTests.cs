@@ -260,6 +260,9 @@ namespace UnitTests.ModLib
             var none = Sample();
             none.Database = null;
             Check.Eq("error: no place to send", CrashReportHelper.SendAllAsync(none).Result, "no place");
+            Check.True(CrashReportHelper.IsClientError("error: 429 too many"), "429: not retried");
+            Check.False(CrashReportHelper.IsClientError("error: 503 busy"), "503: retried");
+            Check.False(CrashReportHelper.IsClientError("error: timeout"), "network: retried");
         }
     }
 }

@@ -7,7 +7,9 @@
 #   (CrashReportHelper, HttpHelper,
 #   WebClientWithTimeout), the license / version check of the mods (LicenseHelper), translations (TranslateHelper),
 #   the website accounts declared by the mods (WebAccount: JSON / bytes to the API address the mod gives);
-#   the autotest mock of BugSplat (MockBugSplatServer, local only).
+#   the autotest mock of BugSplat (MockBugSplatServer, local only); the checks of the signed mods (ModSignatureHelper:
+#   GET of the key source a mod declares, https only, no redirect; Steam Workshop details / public profile; reviewed
+#   2026-12-13).
 # - network-socket: the local mock server of the autotest (MockBugSplatServer); the local stand-in of a crash
 #   report Endpoint in the unit tests (CrashReportHelperTests, 127.0.0.1 only; reviewed 2026-12-13).
 # - process-start: opening a link (https) or a folder / log for the player (explorer, notepad): LicenseHelper,
@@ -32,6 +34,7 @@ ModLib/Helper/FileDialogHelper.cs|native-call
 ModLib/Helper/HttpHelper.cs|network-http
 ModLib/Helper/LicenseHelper.cs|network-http
 ModLib/Helper/LicenseHelper.cs|process-start
+ModLib/Helper/ModSignatureHelper.cs|network-http
 ModLib/Helper/PrivateModHelper.cs|dynamic-code
 ModLib/Helper/SupportHelper.cs|process-start
 ModLib/Helper/TitleScreenKit.cs|process-start
