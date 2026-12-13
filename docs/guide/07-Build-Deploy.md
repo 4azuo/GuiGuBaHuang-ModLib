@@ -115,7 +115,8 @@ Dao of Creation does it with a Cloudflare Worker fed by the Ko-fi webhook (in it
 A mod whose releases are signed (`SIGNATURE_KEY_URL`, `scripts/release/sign-mod.ps1` after the last build, before the
 copy to the Workshop / the upload / the zip; `build-project.ps1` removes the signature of the former build): the game
 shows the players whether their copy has the files the author signed, the keys of the author and the Steam publisher.
-See [10-Signing](10-Signing.md).
+The CI signs the zips of a release with `package-release.ps1 -Sign` when the repository has the secrets
+`MOD_SIGNING_KEY` / `MOD_SIGNING_KEY_ID` (and attaches `ModSignatures.json`). See [10-Signing](10-Signing.md).
 
 ## Release
 

@@ -5,6 +5,9 @@
 #                    scripts/settings.json: the committed 3385996759/debug-ml-<ver>, made by build-ml-variant.ps1)
 # The zip is the folder 3385996759/debug/Mod_flQrxq (scripts/release/package-release.ps1). The CI cannot build (no game
 # DLLs): the DLLs of debug/ are the committed ones, ModConf/ModImg/SteamImg are copied by build-project.ps1 -ResourcesOnly.
+# Signed (docs/guide/10-Signing.md) when the repository has the secrets MOD_SIGNING_KEY (the XML of new-signing-key.ps1, or
+# its base64) and MOD_SIGNING_KEY_ID: each zipped mod folder gets ModSignature.json + .sig, and ModSignatures.json (every
+# signed build) is attached to the release; without them the release is made unsigned (a warning).
 # Then a GitHub Release, and a new file version on Nexus Mods when the repository has the secret NEXUSMODS_API_KEY and
 # the variables NEXUS_MODLIB_FILE_ID / NEXUS_MODLIB_URL.
 name: Release
@@ -38,7 +41,9 @@ jobs:
           NEXUS_MODLIB_URL: ${{ vars.NEXUS_MODLIB_URL }}
           # every repository variable: NEXUS_<NAME>_ML_<ver>_FILE_ID (Nexus link of the -ml- zips in the release notes)
           VARS_JSON: ${{ toJSON(vars) }}
-        run: ./scripts/release/package-release.ps1 -Tag "${{ github.ref_name }}" -RepoRoot . -PrepareResources -OutDir dist -GitHubOutput
+          MOD_SIGNING_KEY: ${{ secrets.MOD_SIGNING_KEY }}
+          MOD_SIGNING_KEY_ID: ${{ secrets.MOD_SIGNING_KEY_ID }}
+        run: ./scripts/release/package-release.ps1 -Tag "${{ github.ref_name }}" -RepoRoot . -PrepareResources -Sign -OutDir dist -GitHubOutput
 
       - name: GitHub Release
         env:
@@ -46,10 +51,12 @@ jobs:
           TAG: ${{ github.ref_name }}
           TITLE: ${{ steps.pkg.outputs.title }}
         run: |
+          files=(dist/*.zip)
+          if [ -f dist/ModSignatures.json ]; then files+=(dist/ModSignatures.json); fi
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.zip --clobber
+            gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" dist/*.zip --verify-tag --title "$TITLE" --notes-file dist/release-notes.md
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "$TITLE" --notes-file dist/release-notes.md
           fi
 
       - name: Nexus Mods - ModLib

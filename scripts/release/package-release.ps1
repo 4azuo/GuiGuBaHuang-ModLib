@@ -15,6 +15,11 @@
   (the loader of the game's code mods for that MelonLoader; a mod needs the zip of ModLib for that MelonLoader). It stops when such a build is missing, of another version or changed
   since its build.json (built and committed before the tag: build-ml-variant.ps1, checked by create-release-tag.ps1).
   The Steam Workshop gets only the build for the game's MelonLoader 0.5.4.
+  With -Sign (the CI) each mod folder zipped is signed first (sign-mod.ps1: ModSignature.json + .sig, the folder of
+  each zip as it is), and dist/ModSignatures.json holds every signed build (bundle-signatures.ps1, attached to the GitHub
+  release). Private key: the environment variables MOD_SIGNING_KEY_<mod id> / MOD_SIGNING_KEY_ID_<mod id> (several
+  mods in a repository), else MOD_SIGNING_KEY / MOD_SIGNING_KEY_ID (the secrets of the repository). No key: not signed,
+  a warning (docs/guide/10-Signing.md).
 
 .EXAMPLE
   pwsh ./scripts/release/package-release.ps1 -Tag ModLib-2.2.36 -PrepareResources -GitHubOutput      (GuiGuBaHuang-ModLib)
@@ -26,6 +31,7 @@ param(
     [string]$Tag,
     [string]$OutDir = "dist",
     [switch]$PrepareResources,
+    [switch]$Sign,
     [switch]$GitHubOutput
 )
 
@@ -151,6 +157,35 @@ function Get-InstallText($Project, [string]$Melon, [string[]]$OtherMelons, [bool
     return , $t
 }
 
+# signing (-Sign): the key of a mod (MOD_SIGNING_KEY_<mod id>, else MOD_SIGNING_KEY); $null when none
+function Get-SigningKey([string]$ModId) {
+    $key = [Environment]::GetEnvironmentVariable("MOD_SIGNING_KEY_$ModId")
+    $id = [Environment]::GetEnvironmentVariable("MOD_SIGNING_KEY_ID_$ModId")
+    if (-not $key) { $key = $env:MOD_SIGNING_KEY; $id = $env:MOD_SIGNING_KEY_ID }
+    if (-not $key -or -not $id) { return $null }
+    return [pscustomobject]@{ Key = $key; Id = $id }
+}
+$signed = @()
+$sigDir = Join-Path $OutDir ".signatures"
+# signs a mod folder before its zip; keeps a copy of its signature for ModSignatures.json (variant: $null = main build)
+function Invoke-ModSign($Project, [string]$Folder, [string]$Variant) {
+    if (-not $Sign) { return }
+    $modId = $Project.ModName -replace '^Mod_', ''
+    $k = Get-SigningKey $modId
+    if (-not $k) { Write-Warning "$($Project.Name): no MOD_SIGNING_KEY(_$modId) / MOD_SIGNING_KEY_ID: not signed"; return }
+    $old = $env:MOD_SIGNING_KEY
+    try {
+        $env:MOD_SIGNING_KEY = $k.Key
+        & (Join-Path $PSScriptRoot "sign-mod.ps1") -RepoRoot $root -ModFolder $Folder -KeyId $k.Id -Version $Project.Version
+    } finally { $env:MOD_SIGNING_KEY = $old }
+    $name = if ($Variant) { $Variant } else { "main" }
+    if ($release.Projects.Count -gt 1) { $name = "$($Project.ModName)-$name"; if ($Variant) { $Variant = "$($Project.ModName)-$Variant" } else { $Variant = $Project.ModName } }
+    $keep = Join-Path $sigDir $name
+    New-Item -ItemType Directory -Path $keep -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Folder "ModSignature.json"), (Join-Path $Folder "ModSignature.sig") -Destination $keep -Force
+    $script:signed += [pscustomobject]@{ Variant = $Variant; Folder = $keep }
+}
+
 $packages = @()
 foreach ($p in $release.Projects) {
     $melons = @(Get-MelonVariants $p | ForEach-Object MelonVersion)
@@ -163,6 +198,7 @@ foreach ($p in $release.Projects) {
     foreach ($need in @("ModCode/dll", "ModConf", "ModExportData.cache")) {
         if (-not (Test-Path (Join-Path $modDir $need))) { throw "$need missing in $modDir (run the build task first)" }
     }
+    Invoke-ModSign $p $modDir $null
     $zip = Join-Path $OutDir "$($p.Name)-$($p.Version).zip"
     New-FolderZip $modDir $zip @{ "INSTALL.txt" = (Get-InstallText $p $null $melons) }
     $item = Get-Item $zip
@@ -184,6 +220,8 @@ foreach ($p in $release.Projects) {
             Copy-Item -LiteralPath (Join-Path $mv.Path "Mods") -Destination $stage -Recurse -Force
             $folders += Join-Path $stage "Mods"
         }
+        # the folder of this zip as it is (resources of debug/ + the DLLs of debug-ml-<version>): signed again
+        Invoke-ModSign $p $stageMod "debug-ml-$($mv.MelonVersion)"
         $zip = Join-Path $OutDir "$($p.Name)-$($p.Version)-ml-$($mv.MelonVersion).zip"
         New-FolderZip $folders $zip @{ "INSTALL.txt" = (Get-InstallText $p $mv.MelonVersion $null $hasLoader) }
         Remove-Item -LiteralPath $stage -Recurse -Force
@@ -192,6 +230,13 @@ foreach ($p in $release.Projects) {
         Write-Host ("  -> {0} ({1:N1} MB, MelonLoader {2})" -f $item.Name, ($item.Length / 1MB), $mv.MelonVersion) -ForegroundColor Green
     }
 }
+
+# every signed build in one file for the GitHub release (FPage shows the signed files of each release)
+if ($signed.Count -gt 0) {
+    $folders = @($signed | ForEach-Object { if ($_.Variant) { "$($_.Variant)=$($_.Folder)" } else { $_.Folder } })
+    & (Join-Path $PSScriptRoot "bundle-signatures.ps1") -RepoRoot $root -Folders $folders -Out (Join-Path $OutDir "ModSignatures.json")
+}
+if (Test-Path -LiteralPath $sigDir) { Remove-Item -LiteralPath $sigDir -Recurse -Force }
 
 # Release notes (Nexus links from the repository variables: env vars NEXUS_<NAME>_URL, or VARS_JSON = toJSON(vars) in
 # the CI). A zip for another MelonLoader has the link of the same page when it is uploaded there (its variable

@@ -134,6 +134,21 @@ It holds every signed build of the project (`debug/Mod_<id>`: variant `null`; `d
 of ModSignature.json>","sig":"<ModSignature.sig>"}]}`, 8 builds and 2 MB at most. The file is not signed itself: the
 website checks each manifest with the keys of the key source, never with keys of the release.
 
+**Release made by a CI** (GitHub Actions, as ModLib's `release.yml`): `package-release.ps1 -Sign` signs each zipped
+folder as it is zipped (the main build and each `-ml-<version>` folder, whose resources are copied by the CI) and writes
+`dist/ModSignatures.json`; the workflow attaches it to the release. The private key comes from the repository secrets
+(Settings > Secrets and variables > Actions, or `gh secret set`), never from a file of the repository:
+
+```powershell
+# the key as base64 (one line, safe in any shell), then its id
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.modsign\2026-12.xml")) | gh secret set MOD_SIGNING_KEY --repo <owner>/<repo>
+gh secret set MOD_SIGNING_KEY_ID --repo <owner>/<repo> --body 2026-12
+```
+
+A repository releasing several mods with different keys: `MOD_SIGNING_KEY_<mod id>` / `MOD_SIGNING_KEY_ID_<mod id>`.
+Without a key the release is made unsigned (a warning). The Steam Workshop upload is not made by the CI: sign the
+folder uploaded on the machine of the author (`sign-mod.ps1`, above) with the same key.
+
 On the machine of the author, `MODLIB_SIGNATURE_DEV=1` (environment variable) stops the warning "signed before, not
 signed now" while unsigned builds are tested; it changes nothing for the players.
 

@@ -13,6 +13,10 @@ namespace MOD_flQrxq
         public const string SUPPORT_NAME = "ModLib";
         public const string SUPPORT_INFO = "libtxt999990067";
 
+        /// <summary>The key source of ModLib (ModSignatureHelper, docs/guide/10-Signing.md): its public keys, served by FPage.</summary>
+        public const string SIGNATURE_KEY_URL = "https://fpage.site/keys/flQrxq.json";
+        public const string SIGNATURE_NAME = "ModLib";
+
         public static new ModMain ModObj => ModMaster.ModObj as ModMain;
         public override string ModName => "MOD_flQrxq";
         public override string ModId => "flQrxq";

@@ -94,7 +94,7 @@ if (-not $KeyId) { throw "No key id: pass -KeyId or set MOD_SIGNING_KEY_ID (the 
 # files: every file except the signature and the editor project files, '/' separators, ordinal order
 $files = [ordered]@{}
 $root = $ModFolder + [System.IO.Path]::DirectorySeparatorChar
-$all = Get-ChildItem -LiteralPath $ModFolder -Recurse -File | ForEach-Object {
+$all = Get-ChildItem -LiteralPath $ModFolder -Recurse -File -Force | ForEach-Object {
     $_.FullName.Substring($root.Length).Replace('\', '/')
 } | Where-Object { $_ -ne $MANIFEST_NAME -and $_ -ne $SIGNATURE_NAME -and -not $_.StartsWith("ModProject/") }
 $sorted = [System.Collections.Generic.List[string]]::new()
@@ -114,7 +114,8 @@ $manifest = [ordered]@{
 $json = $manifest | ConvertTo-Json -Depth 5
 $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($json)
 
-$rsa = New-Object System.Security.Cryptography.RSACng
+# RSA.Create: Windows PowerShell 5.1 and pwsh 7 on Linux (the CI)
+$rsa = [System.Security.Cryptography.RSA]::Create()
 try {
     $rsa.FromXmlString($xml)
     $p = $rsa.ExportParameters($false)

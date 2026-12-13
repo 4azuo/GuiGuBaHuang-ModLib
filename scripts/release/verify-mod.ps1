@@ -50,7 +50,7 @@ foreach ($prop in $manifest.files.PSObject.Properties) {
     if ((Get-Sha256Hex $path) -ne $prop.Value.ToLowerInvariant()) { $problems.Add("changed $rel") }
 }
 $root = $ModFolder + [System.IO.Path]::DirectorySeparatorChar
-foreach ($f in Get-ChildItem -LiteralPath $ModFolder -Recurse -File) {
+foreach ($f in Get-ChildItem -LiteralPath $ModFolder -Recurse -File -Force) {
     $rel = $f.FullName.Substring($root.Length).Replace('\', '/')
     if ($listed.ContainsKey($rel.ToLowerInvariant()) -or $rel -eq "ModSignature.json" -or $rel -eq "ModSignature.sig" -or $rel.StartsWith("ModProject/")) { continue }
     if ($rel.StartsWith("ModCode/") -or $rel.EndsWith(".dll")) { $problems.Add("added $rel") }
@@ -68,7 +68,7 @@ if ($KeySource) {
     if (-not $key) { $problems.Add("key $($manifest.keyId) not in the key source") }
     elseif (-not (Test-Path -LiteralPath $sf)) { $problems.Add("no ModSignature.sig") }
     else {
-        $rsa = New-Object System.Security.Cryptography.RSACng
+        $rsa = [System.Security.Cryptography.RSA]::Create()
         try {
             $p = New-Object System.Security.Cryptography.RSAParameters
             $p.Modulus = ConvertFrom-Base64Url $key.publicKey
