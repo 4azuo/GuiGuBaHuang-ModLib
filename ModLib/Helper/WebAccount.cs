@@ -462,14 +462,23 @@ namespace ModLib.Helper
         /// A call of the API as the player with the HTTP <paramref name="method"/> (GET, POST, PUT, PATCH, DELETE) and a JSON
         /// body (null: none; GET never sends one): the keys changed when old, and once more on 401 token_expired. Blocking.
         /// </summary>
-        public Reply CallJson(string method, string path, string json, string modClient = null)
+        public Reply CallJson(string method, string path, string json, string modClient = null) => Call(method, path, json, null, null, modClient);
+
+        /// <summary>
+        /// A call of the API as the player with a body of bytes (an image, a file: PUT image/png...), as CallJson (keys
+        /// changed when old, once more on 401 token_expired; blocking: on a thread). 2.4.8.
+        /// </summary>
+        public Reply CallBytes(string method, string path, byte[] body, string contentType, string modClient = null) =>
+            Call(method, path, null, body ?? new byte[0], string.IsNullOrEmpty(contentType) ? "application/octet-stream" : contentType, modClient);
+
+        private Reply Call(string method, string path, string json, byte[] raw, string contentType, string modClient)
         {
             if (!CanSync || !EnsureFresh()) return new Reply();
             var auth = GetAuth();
             if (auth == null) return new Reply();
-            var r = Send(path, json, auth.Access, modClient, method);
+            var r = Send(path, json, auth.Access, modClient, method, raw, contentType);
             if (r.Status == 401 && r.Error == "token_expired" && Refresh(auth) && GetAuth() is Auth next)
-                r = Send(path, json, next.Access, modClient, method);
+                r = Send(path, json, next.Access, modClient, method, raw, contentType);
             else if (r.Status == 401 && !_testSession)
             {
                 DebugHelper.WriteLine($"Website account {Id}: the account was signed out by the website ({r.Error})");
@@ -480,7 +489,7 @@ namespace ModLib.Helper
         }
 
         /// <summary>One call (no refresh; POST by default): the client header, the token when given.</summary>
-        private Reply Send(string path, string json, string bearer, string modClient, string method = "POST")
+        private Reply Send(string path, string json, string bearer, string modClient, string method = "POST", byte[] raw = null, string contentType = null)
         {
             var url = BaseUrl() + "/" + (path ?? string.Empty).TrimStart('/');
             try
@@ -492,7 +501,13 @@ namespace ModLib.Helper
                 if (!string.IsNullOrEmpty(ClientHeaderName)) req.Headers[ClientHeaderName] = ClientHeader;
                 if (!string.IsNullOrEmpty(modClient) && !string.IsNullOrEmpty(ModHeaderName)) req.Headers[ModHeaderName] = modClient;
                 if (!string.IsNullOrEmpty(bearer)) req.Headers["Authorization"] = "Bearer " + bearer;
-                if (req.Method != "GET" && req.Method != "HEAD" && (json != null || req.Method == "POST"))
+                if (raw != null && req.Method != "GET" && req.Method != "HEAD")
+                {
+                    req.ContentType = contentType;
+                    req.ContentLength = raw.Length;
+                    using (var s = req.GetRequestStream()) s.Write(raw, 0, raw.Length);
+                }
+                else if (req.Method != "GET" && req.Method != "HEAD" && (json != null || req.Method == "POST"))
                 {
                     req.ContentType = "application/json";
                     var bytes = Encoding.UTF8.GetBytes(json ?? "{}");
