@@ -18,16 +18,19 @@ using System.Threading.Tasks;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// Sends the exceptions logged by DebugHelper.WriteLine(Exception) to BugSplat, to the database of the mod where the
-    /// error happened, only when the player allowed it (ModTitleEvent.CrashReportConsent).
-    /// Each mod using ModLib sets its own database in its ModConf/crash_reports.json (no file: its errors are not sent):
-    ///   { "Database": "my-bugsplat-db", "ModName": "My mod", "LogLines": 200 }
+    /// Sends the exceptions logged by DebugHelper.WriteLine(Exception) to the mod where the error happened, only when the
+    /// player allowed it (ModTitleEvent.CrashReportConsent): to its BugSplat database and / or to its own HTTPS address.
+    /// Each mod using ModLib sets where in its ModConf/crash_reports.json (no file: its errors are not sent):
+    ///   { "Database": "my-bugsplat-db", "Endpoint": "https://my.site/api/crash", "ModName": "My mod", "LogLines": 200 }
+    /// (one of Database / Endpoint is enough). The Endpoint gets one POST of a JSON report (BuildEndpointPayload); the
+    /// mod's own server receives and handles it.
     /// The mod of an error: the first MOD_&lt;modId&gt; assembly in the stack of the exception (innermost first), then in
     /// the stack of the code that logged it.
     /// Sent: the exception text with its stack (Callstack.txt), the last lines of the mod log (log.txt; the user folder,
     /// Windows account and player id replaced), the mod/ModLib/game versions, the loaded mod ids, the language and an
     /// anonymous random id. Not sent: saves, the Steam account.
     /// Protocol of BugSplat's .NET Standard client: getCrashUploadUrl -> PUT zip -> commitS3CrashUpload.
+    /// Endpoint: POST application/json, no redirect followed, any 2xx = received.
     /// </summary>
     [ActionCat("CrashReport")]
     public static class CrashReportHelper
@@ -49,8 +52,13 @@ namespace ModLib.Helper
         /// <summary>Settings of a mod (ModConf/crash_reports.json).</summary>
         public class ModSettings
         {
-            /// <summary>BugSplat database (https://&lt;database&gt;.bugsplat.com).</summary>
+            /// <summary>BugSplat database (https://&lt;database&gt;.bugsplat.com); null: no BugSplat.</summary>
             public string Database { get; set; }
+            /// <summary>
+            /// HTTPS address of the mod's own server receiving the reports (POST JSON, BuildEndpointPayload); null: none.
+            /// Shown to the player (its host) in the consent dialog; another host asks the player again.
+            /// </summary>
+            public string Endpoint { get; set; }
             /// <summary>Name shown to the player in the consent dialog and sent as BugSplat application name.</summary>
             public string ModName { get; set; }
             /// <summary>Number of the last lines of the mod log sent (0: no log).</summary>
@@ -92,6 +100,14 @@ namespace ModLib.Helper
                     var s = JsonConvert.DeserializeObject<ModSettings>(File.ReadAllText(file));
                     s.Database = s.Database?.Trim();
                     if (!IsValidDatabase(s.Database))
+                        s.Database = null;
+                    s.Endpoint = s.Endpoint?.Trim();
+                    if (!string.IsNullOrEmpty(s.Endpoint) && !IsValidEndpoint(s.Endpoint))
+                    {
+                        DebugHelper.WriteLine($"{CONF_FILE} of {mod.t1}: Endpoint {s.Endpoint} refused (https only)");
+                        s.Endpoint = null;
+                    }
+                    if (s.Database == null && string.IsNullOrEmpty(s.Endpoint))
                         continue;
                     if (string.IsNullOrWhiteSpace(s.ModName))
                         s.ModName = mod.t1;
@@ -116,10 +132,46 @@ namespace ModLib.Helper
         /// What the player answered for: the consent version and the mods sending reports. Another key (new mod with a
         /// database, new consent version) = asked again.
         /// </summary>
-        public static string ConsentKey => $"v{CONSENT_VERSION}:{string.Join(",", Mods.Keys.Select(x => x.ToLower()).OrderBy(x => x))}";
+        public static string ConsentKey => $"v{CONSENT_VERSION}:{string.Join(",", Mods.Select(x => ConsentPart(x.Key, x.Value)).OrderBy(x => x))}";
 
-        /// <summary>Names of the mods sending reports, for the consent dialog.</summary>
-        public static List<string> ModNames => Mods.Values.Select(x => x.ModName).OrderBy(x => x).ToList();
+        /// <summary>
+        /// A mod in the consent key: its id, and the host of its Endpoint ("id@host": a mod that sends to another server
+        /// asks the player again; a mod of BugSplat only keeps the key of former versions).
+        /// </summary>
+        public static string ConsentPart(string modId, ModSettings s)
+        {
+            var host = EndpointHost(s?.Endpoint);
+            return host == null ? modId.ToLower() : $"{modId.ToLower()}@{host}";
+        }
+
+        /// <summary>Names of the mods sending reports, each with where it sends (BugSplat, the host of its Endpoint), for the consent dialog.</summary>
+        public static List<string> ModNames => Mods.Values.Select(DisplayName).OrderBy(x => x).ToList();
+
+        /// <summary>"My mod (BugSplat, my.site)": the name of a mod and where its reports go.</summary>
+        public static string DisplayName(ModSettings s)
+        {
+            var to = new List<string>();
+            if (IsValidDatabase(s.Database)) to.Add("BugSplat");
+            var host = EndpointHost(s.Endpoint);
+            if (host != null) to.Add(host);
+            return to.Count == 0 ? s.ModName : $"{s.ModName} ({string.Join(", ", to)})";
+        }
+
+        /// <summary>An Endpoint: https (http only to this machine, for tests).</summary>
+        public static bool IsValidEndpoint(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u)) return false;
+            if (!string.IsNullOrEmpty(u.UserInfo)) return false;
+            return u.Scheme == Uri.UriSchemeHttps || (u.Scheme == Uri.UriSchemeHttp && (u.IsLoopback || u.Host == "localhost"));
+        }
+
+        /// <summary>The host of a valid Endpoint (lower case, with its port when not the default one); null otherwise.</summary>
+        public static string EndpointHost(string url)
+        {
+            if (!IsValidEndpoint(url)) return null;
+            var u = new Uri(url.Trim());
+            return u.IsDefaultPort ? u.Host.ToLowerInvariant() : $"{u.Host.ToLowerInvariant()}:{u.Port}";
+        }
         /// <summary>BugSplat crash type of a .NET exception (ExceptionTypeId.DotNetStandard).</summary>
         public const int DOTNET_CRASH_TYPE_ID = 18;
         /// <summary>At most this many distinct errors are sent per game session.</summary>
@@ -178,7 +230,8 @@ namespace ModLib.Helper
         /// <summary>
         /// Sends the exception in the background when allowed; each distinct error once per session, at most
         /// MAX_REPORTS_PER_SESSION. Never throws.
-        /// Returns true when the error goes to BugSplat: sent now (in the background) or already sent this session.
+        /// Returns true when the error goes to the mod (BugSplat and / or its Endpoint): sent now (in the background) or
+        /// already sent this session.
         /// </summary>
         public static bool Report(Exception e, string callerInfo)
         {
@@ -205,6 +258,7 @@ namespace ModLib.Helper
                 var report = new CrashReport
                 {
                     Database = settings.Database,
+                    Endpoint = settings.Endpoint,
                     AppName = settings.ModName,
                     AppVersion = _versions.TryGetValue(modId, out var v) ? v : ModMaster.ModObj.Version,
                     User = GetAnonymousId(),
@@ -223,7 +277,7 @@ namespace ModLib.Helper
                 };
                 Task.Run(async () =>
                 {
-                    LastResult = await SendAsync(report).ConfigureAwait(false);
+                    LastResult = await SendAllAsync(report).ConfigureAwait(false);
                     if (LastResult == "sent")
                         MelonLogger.Msg($"[CrashReport] sent: {report.Description}");
                     else
@@ -370,8 +424,10 @@ namespace ModLib.Helper
         /// <summary>Report data, read on the main thread.</summary>
         public class CrashReport
         {
-            /// <summary>BugSplat database.</summary>
+            /// <summary>BugSplat database (null: not sent to BugSplat).</summary>
             public string Database { get; set; }
+            /// <summary>HTTPS address of the mod's server (null: none).</summary>
+            public string Endpoint { get; set; }
             /// <summary>Application name: the mod's name (crash_reports.json ModName).</summary>
             public string AppName { get; set; } = APP_NAME;
             /// <summary>Version of the mod (SetModVersion), else the ModLib version.</summary>
@@ -444,6 +500,91 @@ namespace ModLib.Helper
             if (string.IsNullOrEmpty(url))
                 throw new InvalidOperationException($"no upload url: {o.Value<string>("message") ?? json}");
             return url;
+        }
+
+        /// <summary>Version of the JSON sent to an Endpoint.</summary>
+        public const int ENDPOINT_PAYLOAD_VERSION = 1;
+
+        /// <summary>
+        /// The JSON POSTed to an Endpoint: {"v":1, "modId", "appName", "appVersion", "user" (anonymous random id),
+        /// "description", "callstack", "log", "attributes": {modId, modLibVersion, caller, gameVersion, mods, language},
+        /// "time" (unix seconds, UTC)}.
+        /// </summary>
+        public static string BuildEndpointPayload(CrashReport r, long? time = null)
+        {
+            var attributes = r.Attributes ?? new Dictionary<string, string>();
+            return JsonConvert.SerializeObject(new Dictionary<string, object>
+            {
+                ["v"] = ENDPOINT_PAYLOAD_VERSION,
+                ["modId"] = attributes.TryGetValue("modId", out var id) ? id : string.Empty,
+                ["appName"] = r.AppName ?? string.Empty,
+                ["appVersion"] = r.AppVersion ?? string.Empty,
+                ["user"] = r.User ?? string.Empty,
+                ["description"] = r.Description ?? string.Empty,
+                ["callstack"] = r.Callstack ?? string.Empty,
+                ["log"] = r.Log ?? string.Empty,
+                ["attributes"] = attributes,
+                ["time"] = time ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            });
+        }
+
+        /// <summary>
+        /// Sends a report to every place of its mod (BugSplat, Endpoint). "sent" when every one received it, else the
+        /// errors ("bugsplat: error: ..." / "endpoint: error: ..."). Never throws.
+        /// </summary>
+        public static async Task<string> SendAllAsync(CrashReport r)
+        {
+            var results = new List<string>();
+            if (IsValidDatabase(r.Database)) results.Add("bugsplat: " + await SendAsync(r).ConfigureAwait(false));
+            if (IsValidEndpoint(r.Endpoint)) results.Add("endpoint: " + await SendEndpointAsync(r).ConfigureAwait(false));
+            if (results.Count == 0) return "error: no place to send";
+            return results.All(x => x.EndsWith(": sent")) ? "sent" : string.Join("; ", results.Where(x => !x.EndsWith(": sent")));
+        }
+
+        /// <summary>
+        /// Uploads a report to the Endpoint of its mod: one POST of BuildEndpointPayload (application/json, no redirect
+        /// followed: a POST is not sent on), one retry. "sent" (any 2xx) or "error: ...", never throws.
+        /// </summary>
+        public static async Task<string> SendEndpointAsync(CrashReport r)
+        {
+            var payload = BuildEndpointPayload(r);
+            var result = await SendEndpointOnceAsync(r.Endpoint, payload).ConfigureAwait(false);
+            if (result != "sent")
+            {
+                try { MelonLogger.Warning($"[CrashReport] endpoint: first try failed, retrying: {result}"); } catch { /*no MelonLoader (unit tests)*/ }
+                await Task.Delay(2000).ConfigureAwait(false);
+                var retry = await SendEndpointOnceAsync(r.Endpoint, payload).ConfigureAwait(false);
+                result = retry == "sent" ? "sent" : $"{retry} (first try: {result})";
+            }
+            return result;
+        }
+
+        private static async Task<string> SendEndpointOnceAsync(string endpoint, string payload)
+        {
+            try
+            {
+                if (!IsValidEndpoint(endpoint)) return "error: not an https address";
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                using (var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) })
+                {
+                    client.DefaultRequestHeaders.ConnectionClose = true;
+                    //the versions are in the payload (attributes.modLibVersion)
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd(APP_NAME);
+                    using (var content = new StringContent(payload, new UTF8Encoding(false), "application/json"))
+                    {
+                        var res = await client.PostAsync(endpoint.Trim(), content).ConfigureAwait(false);
+                        if (!res.IsSuccessStatusCode)
+                            return $"error: {(int)res.StatusCode} {TailLines(await res.Content.ReadAsStringAsync().ConfigureAwait(false), 3, 300)}";
+                    }
+                }
+                return "sent";
+            }
+            catch (Exception ex)
+            {
+                var inner = ex;
+                while (inner.InnerException != null) inner = inner.InnerException;
+                return $"error: {ex.Message}{(inner != ex ? $" ({inner.GetType().Name}: {inner.Message})" : string.Empty)}";
+            }
         }
 
         /// <summary>

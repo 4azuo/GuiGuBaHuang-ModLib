@@ -100,11 +100,6 @@
 		"en|ch|tc|kr": "Informes de errores"
 	},
 	{
-		"id": "999990020",
-		"key": "libtxt999990020",
-		"en|ch|tc|kr": "Cuando ocurra un error en uno de estos mods, ¿puede ModLib enviar un informe de error a su autor (servicio BugSplat)?\n{2}\n\nSe envía: el mensaje de error y dónde ocurrió en el código, las últimas líneas del registro del mod (sin tu carpeta de usuario, tu cuenta de Windows ni tu ID de jugador), las versiones del juego, de ModLib y de los mods, los ID de los mods cargados, el idioma y un ID aleatorio anónimo.\nNunca se envía: tus partidas guardadas ni tu cuenta de Steam.\n\nPuedes cambiar tu respuesta en cualquier momento: pantalla de título > {0} > {1}."
-	},
-	{
 		"id": "999990021",
 		"key": "libtxt999990021",
 		"en|ch|tc|kr": "Permitido: los errores se envían al autor del mod."
@@ -113,11 +108,6 @@
 		"id": "999990022",
 		"key": "libtxt999990022",
 		"en|ch|tc|kr": "No permitido: no se envía nada."
-	},
-	{
-		"id": "999990023",
-		"key": "libtxt999990023",
-		"en|ch|tc|kr": "Este error se ha enviado al autor del mod (BugSplat). ¡Gracias!"
 	},
 	{
 		"id": "999990024",
@@ -168,11 +158,6 @@
 		"id": "999990033",
 		"key": "libtxt999990033",
 		"en|ch|tc|kr": "Ocultar el título del juego en los fondos de mods"
-	},
-	{
-		"id": "999990034",
-		"key": "libtxt999990034",
-		"en|ch|tc|kr": "Cuando ocurra un error en uno de estos mods, ¿puede ModLib enviar un informe de error a su autor (servicio BugSplat)?"
 	},
 	{
 		"id": "999990035",
@@ -593,5 +578,160 @@
 		"id": "999990125",
 		"key": "libtxt999990125",
 		"en|ch|tc|kr": "{0}: cuenta {1} vinculada."
+	},
+	{
+		"id": "999990020",
+		"key": "libtxt999990020",
+		"en|ch|tc|kr": "Cuando ocurra un error en uno de estos mods, ¿puede ModLib enviar un informe de error a su autor (el destino aparece junto a cada mod)?\n{2}\n\nSe envía: el mensaje de error y dónde ocurrió en el código, las últimas líneas del registro del mod (sin tu carpeta de usuario, tu cuenta de Windows ni tu id de jugador), las versiones del juego, de ModLib y de los mods, los ids de los mods cargados, el idioma y un id aleatorio anónimo.\nNunca se envía: tus partidas guardadas ni tu cuenta de Steam.\n\nPuedes cambiar tu respuesta cuando quieras: pantalla de título > {0} > {1}."
+	},
+	{
+		"id": "999990023",
+		"key": "libtxt999990023",
+		"en|ch|tc|kr": "Este error se ha notificado al autor del mod. ¡Gracias!"
+	},
+	{
+		"id": "999990034",
+		"key": "libtxt999990034",
+		"en|ch|tc|kr": "Cuando ocurra un error en uno de estos mods, ¿puede ModLib enviar un informe de error a su autor (el destino aparece junto a cada mod)?"
+	},
+	{
+		"id": "999990097",
+		"key": "libtxt999990097",
+		"en|ch|tc|kr": "Logros de mods"
+	},
+	{
+		"id": "999990098",
+		"key": "libtxt999990098",
+		"en|ch|tc|kr": "Buscar"
+	},
+	{
+		"id": "999990099",
+		"key": "libtxt999990099",
+		"en|ch|tc|kr": "Conseguidos"
+	},
+	{
+		"id": "999990100",
+		"key": "libtxt999990100",
+		"en|ch|tc|kr": "No conseguidos"
+	},
+	{
+		"id": "999990101",
+		"key": "libtxt999990101",
+		"en|ch|tc|kr": "Activar todos"
+	},
+	{
+		"id": "999990102",
+		"key": "libtxt999990102",
+		"en|ch|tc|kr": "Desactivar todos"
+	},
+	{
+		"id": "999990103",
+		"key": "libtxt999990103",
+		"en|ch|tc|kr": "Páginas"
+	},
+	{
+		"id": "999990126",
+		"key": "libtxt999990126",
+		"en|ch|tc|kr": "Firmas de mods"
+	},
+	{
+		"id": "999990127",
+		"key": "libtxt999990127",
+		"en|ch|tc|kr": "Archivos"
+	},
+	{
+		"id": "999990128",
+		"key": "libtxt999990128",
+		"en|ch|tc|kr": "Fuente de claves"
+	},
+	{
+		"id": "999990129",
+		"key": "libtxt999990129",
+		"en|ch|tc|kr": "{0}: algunos archivos no son los que firmó su autor ({1}). Reinstala el mod desde su página oficial."
+	},
+	{
+		"id": "999990130",
+		"key": "libtxt999990130",
+		"en|ch|tc|kr": "{0}: la firma de sus archivos no es la de su autor."
+	},
+	{
+		"id": "999990131",
+		"key": "libtxt999990131",
+		"en|ch|tc|kr": "{0}: este mod estaba firmado antes y esta copia no lo está. Puede ser una copia modificada."
+	},
+	{
+		"id": "999990132",
+		"key": "libtxt999990132",
+		"en|ch|tc|kr": "{0}: la firma no coincide con las claves publicadas en {1}."
+	},
+	{
+		"id": "999990133",
+		"key": "libtxt999990133",
+		"en|ch|tc|kr": "{0}: su autor revocó la clave que firmó esta copia ({1})."
+	},
+	{
+		"id": "999990134",
+		"key": "libtxt999990134",
+		"en|ch|tc|kr": "{0}: su autor retiró esta versión ({1}). Actualiza el mod."
+	},
+	{
+		"id": "999990135",
+		"key": "libtxt999990135",
+		"en|ch|tc|kr": "{0}: la fuente de claves cambió de {1} a {2}. Confía en ella solo si el autor anunció el cambio."
+	},
+	{
+		"id": "999990136",
+		"key": "libtxt999990136",
+		"en|ch|tc|kr": "{0}: la fuente de claves {1} no da una respuesta válida para este mod."
+	},
+	{
+		"id": "999990137",
+		"key": "libtxt999990137",
+		"en|ch|tc|kr": "{0}: indica una fuente de claves ({1}), pero sus archivos no están firmados."
+	},
+	{
+		"id": "999990138",
+		"key": "libtxt999990138",
+		"en|ch|tc|kr": "{0}: este elemento del Steam Workshop ({1}, publicado por {2}) no es uno de los elementos de su autor. Puede ser una resubida."
+	},
+	{
+		"id": "999990139",
+		"key": "libtxt999990139",
+		"en|ch|tc|kr": "{0}: el publicador en Steam Workshop cambió de {1} a {2}."
+	},
+	{
+		"id": "999990140",
+		"key": "libtxt999990140",
+		"en|ch|tc|kr": "Estas comprobaciones te avisan de copias modificadas; una copia que las cambió todas puede seguir pareciendo válida. Descarga los mods solo desde las páginas de sus autores. Los resultados se quedan en la esquina superior izquierda de la pantalla."
+	},
+	{
+		"id": "999990141",
+		"key": "libtxt999990141",
+		"en|ch|tc|kr": "Confiar en el cambio"
+	},
+	{
+		"id": "999990142",
+		"key": "libtxt999990142",
+		"en|ch|tc|kr": "Código"
+	},
+	{
+		"id": "999990143",
+		"key": "libtxt999990143",
+		"en|ch|tc|kr": "{0}: el código en ejecución no es el que firmó su autor ({1}). Reinstala el mod desde su página oficial."
+	},
+	{
+		"id": "999990144",
+		"key": "libtxt999990144",
+		"en|ch|tc|kr": "{0}: otro mod cambió su código mientras se ejecuta el juego ({1}). Ese mod puede ser malicioso."
+	},
+	{
+		"id": "999990145",
+		"key": "libtxt999990145",
+		"en|ch|tc|kr": "ModLib: otro mod cambió sus comprobaciones de los mods ({0}). No se puede confiar en los resultados de las comprobaciones; ese mod puede ser malicioso."
+	},
+	{
+		"id": "999990146",
+		"key": "libtxt999990146",
+		"en|ch|tc|kr": "{0} espera {1} de su autor, pero el {1} instalado no lo es ({2}). Reinstala {1} desde su página oficial."
 	}
 ]

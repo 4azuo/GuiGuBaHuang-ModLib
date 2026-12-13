@@ -30,6 +30,12 @@ namespace ModLib.Object
         /// a former default was never chosen (ModOptionsHelper.Migrate).</summary>
         public List<object> FormerDefaults { get; set; }
         public List<string> Choices { get; set; }
+        /// <summary>
+        /// The value of the option at each difficulty level of a settings window (Taoist S&amp;M Configs: Level 0 .. 10,
+        /// ModOptionsHelper.LevelValue), optional: 2 numbers are the values at the first and the last level (the levels
+        /// between on the line), 11 numbers one a level; a bool is on from 0.5. Null: the levels leave the option alone.
+        /// </summary>
+        public List<double> Levels { get; set; }
         /// <summary>localText keys: the label, a hint after the value, the group (a title over the options of a group).</summary>
         public string Label { get; set; }
         public string Desc { get; set; }

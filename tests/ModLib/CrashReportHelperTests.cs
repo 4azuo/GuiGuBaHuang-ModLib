@@ -167,5 +167,99 @@ namespace UnitTests.ModLib
             Check.Eq(DebugHelper.GetErrorKey(Make("a")), DebugHelper.GetErrorKey(Make("a")), "same");
             Check.True(DebugHelper.GetErrorKey(Make("a")) != DebugHelper.GetErrorKey(Make("b")), "different");
         }
+
+        [TestMethod, Description("Endpoint: https only (http to this machine for tests); its host is shown and keyed")]
+        public void Endpoint_Valid()
+        {
+            Check.True(CrashReportHelper.IsValidEndpoint("https://fpage.site/api/crash"), "https");
+            Check.True(CrashReportHelper.IsValidEndpoint("http://127.0.0.1:8080/crash"), "local http");
+            Check.False(CrashReportHelper.IsValidEndpoint("http://fpage.site/api/crash"), "http");
+            Check.False(CrashReportHelper.IsValidEndpoint("https://user:pw@fpage.site/x"), "credentials in the address");
+            Check.False(CrashReportHelper.IsValidEndpoint("ftp://fpage.site/x"), "ftp");
+            Check.False(CrashReportHelper.IsValidEndpoint(" "), "empty");
+            Check.Eq("fpage.site", CrashReportHelper.EndpointHost("https://FPage.site/api/crash"), "host");
+            Check.Eq("127.0.0.1:8080", CrashReportHelper.EndpointHost("http://127.0.0.1:8080/crash"), "host with port");
+
+            var bugsplat = new CrashReportHelper.ModSettings { Database = "db", ModName = "Taoist" };
+            var both = new CrashReportHelper.ModSettings { Database = "db", Endpoint = "https://fpage.site/api/crash", ModName = "Taoist" };
+            var own = new CrashReportHelper.ModSettings { Endpoint = "https://fpage.site/api/crash", ModName = "Taoist" };
+            Check.Eq("taoist", CrashReportHelper.ConsentPart("Taoist", bugsplat), "BugSplat only: key of former versions");
+            Check.Eq("taoist@fpage.site", CrashReportHelper.ConsentPart("Taoist", both), "endpoint in the key");
+            Check.Eq("Taoist (BugSplat)", CrashReportHelper.DisplayName(bugsplat), "shown: BugSplat");
+            Check.Eq("Taoist (BugSplat, fpage.site)", CrashReportHelper.DisplayName(both), "shown: both");
+            Check.Eq("Taoist (fpage.site)", CrashReportHelper.DisplayName(own), "shown: endpoint");
+        }
+
+        [TestMethod, Description("Endpoint payload: one JSON with the report, its attributes and the time")]
+        public void Endpoint_Payload()
+        {
+            var r = Sample();
+            r.AppName = "Taoist";
+            r.Log = "line";
+            r.Attributes["modId"] = "tzPClH";
+            r.Attributes["language"] = "vi";
+            var o = Newtonsoft.Json.Linq.JObject.Parse(CrashReportHelper.BuildEndpointPayload(r, 1700000000));
+            Check.Eq(1, (int)o["v"], "version");
+            Check.Eq("tzPClH", (string)o["modId"], "mod id");
+            Check.Eq("Taoist", (string)o["appName"], "app name");
+            Check.Eq("2.2.32", (string)o["appVersion"], "app version");
+            Check.Eq("abc", (string)o["user"], "anonymous id");
+            Check.Eq(r.Callstack, (string)o["callstack"], "callstack");
+            Check.Eq("line", (string)o["log"], "log");
+            Check.Eq("vi", (string)o["attributes"]["language"], "attributes");
+            Check.Eq(1700000000L, (long)o["time"], "time");
+        }
+
+        [TestMethod, Description("Endpoint upload: one POST of the JSON to the mod's server (a local stand-in), 2xx = sent; no place = error")]
+        public void Endpoint_Send()
+        {
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            string request = null;
+            var server = System.Threading.Tasks.Task.Run(() =>
+            {
+                using (var c = listener.AcceptTcpClient())
+                using (var ns = c.GetStream())
+                {
+                    var buf = new byte[65536];
+                    var all = new StringBuilder();
+                    int length = -1, headerEnd = -1;
+                    while (headerEnd < 0 || Encoding.UTF8.GetByteCount(all.ToString().Substring(headerEnd)) < length)
+                    {
+                        var n = ns.Read(buf, 0, buf.Length);
+                        if (n <= 0) break;
+                        all.Append(Encoding.UTF8.GetString(buf, 0, n));
+                        var text = all.ToString();
+                        if (headerEnd < 0 && text.Contains("\r\n\r\n"))
+                        {
+                            headerEnd = text.IndexOf("\r\n\r\n") + 4;
+                            var line = text.Split('\n').FirstOrDefault(x => x.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase));
+                            length = line == null ? 0 : int.Parse(line.Substring(15).Trim());
+                        }
+                    }
+                    request = all.ToString();
+                    var answer = Encoding.ASCII.GetBytes("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+                    ns.Write(answer, 0, answer.Length);
+                }
+            });
+            try
+            {
+                var r = Sample();
+                r.Database = null;
+                r.Endpoint = $"http://127.0.0.1:{port}/api/crash";
+                r.Attributes["modId"] = "tzPClH";
+                Check.Eq("sent", CrashReportHelper.SendAllAsync(r).Result, "sent");
+                Check.True(server.Wait(5000), "server done");
+                Check.True(request.StartsWith("POST /api/crash HTTP/1.1"), "POST to the path", request);
+                Check.True(request.IndexOf("Content-Type: application/json", StringComparison.OrdinalIgnoreCase) >= 0, "json", request);
+                Check.True(request.Contains("\"modId\":\"tzPClH\""), "payload", request);
+            }
+            finally { listener.Stop(); }
+
+            var none = Sample();
+            none.Database = null;
+            Check.Eq("error: no place to send", CrashReportHelper.SendAllAsync(none).Result, "no place");
+        }
     }
 }

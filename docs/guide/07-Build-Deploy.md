@@ -110,6 +110,13 @@ public const string LICENSE_RENEW_URL = "https://.../renew";            // optio
 
 Dao of Creation does it with a Cloudflare Worker fed by the Ko-fi webhook (in its own repository: `license-worker/`). An older ModLib (before 2.3.05) knows no key and loads the whole mod: the mod checks its key itself too (Dao of Creation: `ModMain.CheckLicense` calls `LicenseHelper.IsUnlocked` by reflection, not active without it; its events refuse to load in `OnCacheHandler`). Like `PRIVATE_MOD`, it keeps the honest players honest: the check can be removed from a DLL.
 
+## Signed mods
+
+A mod whose releases are signed (`SIGNATURE_KEY_URL`, `scripts/release/sign-mod.ps1` after the last build, before the
+copy to the Workshop / the upload / the zip; `build-project.ps1` removes the signature of the former build): the game
+shows the players whether their copy has the files the author signed, the keys of the author and the Steam publisher.
+See [10-Signing](10-Signing.md).
+
 ## Release
 
 Each repository releases its own projects (`<ModLib>/scripts/release/`):

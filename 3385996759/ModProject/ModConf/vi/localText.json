@@ -100,11 +100,6 @@
 		"en|ch|tc|kr": "Báo cáo lỗi"
 	},
 	{
-		"id": "999990020",
-		"key": "libtxt999990020",
-		"en|ch|tc|kr": "Khi một trong các mod sau gặp lỗi, cho phép ModLib gửi báo cáo lỗi cho tác giả của mod đó (dịch vụ BugSplat)?\n{2}\n\nĐược gửi: thông báo lỗi và vị trí lỗi trong mã, các dòng cuối của log mod (đã bỏ thư mục người dùng, tài khoản Windows và id người chơi), phiên bản game, ModLib và các mod, id các mod đang bật, ngôn ngữ và một id ngẫu nhiên ẩn danh.\nKhông bao giờ gửi: save hay tài khoản Steam của bạn.\n\nCó thể đổi lựa chọn bất cứ lúc nào: màn hình tiêu đề > {0} > {1}."
-	},
-	{
 		"id": "999990021",
 		"key": "libtxt999990021",
 		"en|ch|tc|kr": "Đã cho phép: lỗi được gửi cho tác giả mod."
@@ -113,11 +108,6 @@
 		"id": "999990022",
 		"key": "libtxt999990022",
 		"en|ch|tc|kr": "Không cho phép: không gửi gì cả."
-	},
-	{
-		"id": "999990023",
-		"key": "libtxt999990023",
-		"en|ch|tc|kr": "Lỗi này đã được báo cho tác giả mod (BugSplat). Cảm ơn bạn!"
 	},
 	{
 		"id": "999990024",
@@ -168,11 +158,6 @@
 		"id": "999990033",
 		"key": "libtxt999990033",
 		"en|ch|tc|kr": "Ẩn tiêu đề game trên hình nền mod"
-	},
-	{
-		"id": "999990034",
-		"key": "libtxt999990034",
-		"en|ch|tc|kr": "Khi một trong các mod này gặp lỗi, ModLib có được gửi báo cáo lỗi cho tác giả của nó không (dịch vụ BugSplat)?"
 	},
 	{
 		"id": "999990035",
@@ -593,5 +578,160 @@
 		"id": "999990125",
 		"key": "libtxt999990125",
 		"en|ch|tc|kr": "{0}: đã liên kết tài khoản {1}."
+	},
+	{
+		"id": "999990020",
+		"key": "libtxt999990020",
+		"en|ch|tc|kr": "Khi một trong các mod này gặp lỗi, ModLib có được gửi báo cáo lỗi cho tác giả không (nơi nhận ghi cạnh từng mod)?\n{2}\n\nGửi: thông báo lỗi và vị trí lỗi trong code, các dòng cuối của log mod (đã bỏ thư mục người dùng, tài khoản Windows và id người chơi), phiên bản game, ModLib và các mod, id các mod đang tải, ngôn ngữ và một id ngẫu nhiên ẩn danh.\nKhông bao giờ gửi: save game hay tài khoản Steam của bạn.\n\nBạn có thể đổi câu trả lời bất cứ lúc nào: màn hình tiêu đề > {0} > {1}."
+	},
+	{
+		"id": "999990023",
+		"key": "libtxt999990023",
+		"en|ch|tc|kr": "Lỗi này đã được báo cho tác giả mod. Cảm ơn bạn!"
+	},
+	{
+		"id": "999990034",
+		"key": "libtxt999990034",
+		"en|ch|tc|kr": "Khi một trong các mod này gặp lỗi, ModLib có được gửi báo cáo lỗi cho tác giả không (nơi nhận ghi cạnh từng mod)?"
+	},
+	{
+		"id": "999990097",
+		"key": "libtxt999990097",
+		"en|ch|tc|kr": "Thành tựu của mod"
+	},
+	{
+		"id": "999990098",
+		"key": "libtxt999990098",
+		"en|ch|tc|kr": "Tìm"
+	},
+	{
+		"id": "999990099",
+		"key": "libtxt999990099",
+		"en|ch|tc|kr": "Đã đạt"
+	},
+	{
+		"id": "999990100",
+		"key": "libtxt999990100",
+		"en|ch|tc|kr": "Chưa đạt"
+	},
+	{
+		"id": "999990101",
+		"key": "libtxt999990101",
+		"en|ch|tc|kr": "Bật tất cả"
+	},
+	{
+		"id": "999990102",
+		"key": "libtxt999990102",
+		"en|ch|tc|kr": "Tắt tất cả"
+	},
+	{
+		"id": "999990103",
+		"key": "libtxt999990103",
+		"en|ch|tc|kr": "Trang"
+	},
+	{
+		"id": "999990126",
+		"key": "libtxt999990126",
+		"en|ch|tc|kr": "Chữ ký mod"
+	},
+	{
+		"id": "999990127",
+		"key": "libtxt999990127",
+		"en|ch|tc|kr": "Tệp"
+	},
+	{
+		"id": "999990128",
+		"key": "libtxt999990128",
+		"en|ch|tc|kr": "Nguồn khóa"
+	},
+	{
+		"id": "999990129",
+		"key": "libtxt999990129",
+		"en|ch|tc|kr": "{0}: một số tệp không phải tệp tác giả đã ký ({1}). Hãy cài lại mod từ trang chính thức."
+	},
+	{
+		"id": "999990130",
+		"key": "libtxt999990130",
+		"en|ch|tc|kr": "{0}: chữ ký các tệp không phải của tác giả."
+	},
+	{
+		"id": "999990131",
+		"key": "libtxt999990131",
+		"en|ch|tc|kr": "{0}: mod này từng được ký, bản này thì không. Có thể đây là bản đã bị sửa."
+	},
+	{
+		"id": "999990132",
+		"key": "libtxt999990132",
+		"en|ch|tc|kr": "{0}: chữ ký không khớp với các khóa công bố tại {1}."
+	},
+	{
+		"id": "999990133",
+		"key": "libtxt999990133",
+		"en|ch|tc|kr": "{0}: khóa đã ký bản này đã bị tác giả thu hồi ({1})."
+	},
+	{
+		"id": "999990134",
+		"key": "libtxt999990134",
+		"en|ch|tc|kr": "{0}: tác giả đã rút phiên bản này ({1}). Hãy cập nhật mod."
+	},
+	{
+		"id": "999990135",
+		"key": "libtxt999990135",
+		"en|ch|tc|kr": "{0}: nguồn khóa đổi từ {1} sang {2}. Chỉ tin nếu tác giả đã thông báo thay đổi."
+	},
+	{
+		"id": "999990136",
+		"key": "libtxt999990136",
+		"en|ch|tc|kr": "{0}: nguồn khóa {1} không trả lời hợp lệ cho mod này."
+	},
+	{
+		"id": "999990137",
+		"key": "libtxt999990137",
+		"en|ch|tc|kr": "{0}: mod khai báo nguồn khóa ({1}) nhưng các tệp chưa được ký."
+	},
+	{
+		"id": "999990138",
+		"key": "libtxt999990138",
+		"en|ch|tc|kr": "{0}: mục Steam Workshop này ({1}, đăng bởi {2}) không thuộc các mục của tác giả. Có thể là bản đăng lại."
+	},
+	{
+		"id": "999990139",
+		"key": "libtxt999990139",
+		"en|ch|tc|kr": "{0}: người đăng trên Steam Workshop đổi từ {1} sang {2}."
+	},
+	{
+		"id": "999990140",
+		"key": "libtxt999990140",
+		"en|ch|tc|kr": "Các kiểm tra này cảnh báo bạn về bản đã bị sửa; một bản đã sửa tất cả các kiểm tra vẫn có thể trông hợp lệ. Chỉ tải mod từ trang của tác giả. Kết quả luôn hiện ở góc trên bên trái màn hình."
+	},
+	{
+		"id": "999990141",
+		"key": "libtxt999990141",
+		"en|ch|tc|kr": "Tin thay đổi này"
+	},
+	{
+		"id": "999990142",
+		"key": "libtxt999990142",
+		"en|ch|tc|kr": "Code"
+	},
+	{
+		"id": "999990143",
+		"key": "libtxt999990143",
+		"en|ch|tc|kr": "{0}: code đang chạy không phải code tác giả đã ký ({1}). Hãy cài lại mod từ trang chính thức."
+	},
+	{
+		"id": "999990144",
+		"key": "libtxt999990144",
+		"en|ch|tc|kr": "{0}: code của mod bị một mod khác sửa trong lúc chơi ({1}). Mod đó có thể độc hại."
+	},
+	{
+		"id": "999990145",
+		"key": "libtxt999990145",
+		"en|ch|tc|kr": "ModLib: các kiểm tra mod bị một mod khác sửa ({0}). Không thể tin kết quả kiểm tra; mod đó có thể độc hại."
+	},
+	{
+		"id": "999990146",
+		"key": "libtxt999990146",
+		"en|ch|tc|kr": "{0} cần {1} của tác giả, nhưng {1} đã cài thì không phải ({2}). Hãy cài lại {1} từ trang chính thức."
 	}
 ]

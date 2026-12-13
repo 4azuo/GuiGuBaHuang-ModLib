@@ -1,21 +1,73 @@
-MIT License
+Fouru Mod License 1.0
 
-Copyright (c) 2024 Huỳnh Chí Phong
+Copyright (c) 2024-2026 Huỳnh Chí Phong (Fouru)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This license applies to this repository and to every release built from it (Steam
+Workshop items, zips, DLLs, configs, images, texts), together "the Software". It is
+the same license for every mod of Fouru (ModLib, Taoist, Dao of Creation, Myriad
+Races...).
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. YOU MAY
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   a. Read, study and learn from the Software, and use it as a reference.
+   b. Develop your own mod: reuse ideas, techniques and parts of the code of the
+      Software in a mod of your own that is substantially different from the
+      Software (its own purpose, content and name), and publish that mod, as long
+      as you follow section 3.
+   c. Modify the Software for your own private use, without distributing it.
+   d. Propose changes to this repository (issues, pull requests).
+   e. ModLib only: build your own mod on top of ModLib (call it, require it as a
+      dependency, keep it as a git submodule) and ship the unmodified files of a
+      ModLib release that your mod needs (e.g. the loader of a MelonLoader build)
+      together with your mod.
+
+2. YOU MAY NOT
+
+   a. Re-release the Software, or a release of it, in its original form: upload it
+      to the Steam Workshop or anywhere else, mirror it, bundle it with other
+      content (except as allowed by 1.e).
+   b. Re-release a copy with minor changes: changed values, configs, texts,
+      translations, images, names or packaging, removed or changed checks (license
+      keys, signatures), or anything else that is still essentially the Software.
+   c. Embed or distribute with the Software, or with any work made from it, code
+      or content that is malicious or deceptive: malware, viruses, stealers,
+      miners, hidden data collection, ads, phishing, fake updates, or anything
+      meant to scam or mislead its users.
+   d. Present a copy, or your own mod, as the official Software or as made or
+      endorsed by its author, or sign it with keys that are not yours.
+   e. Sell the Software or a copy of it, or put it behind a paywall.
+
+3. CONDITIONS FOR YOUR OWN MOD (1.b)
+
+   a. Credit the author and link to the original repository in its description
+      and its source.
+   b. Use its own name and its own Steam Workshop item, published by you; do not
+      reuse the name, the images or the description of the Software.
+   c. Keep this copyright notice in the files where you reuse code of the Software.
+
+4. OTHER USES
+
+   Anything not allowed above (a translation to publish, a port, a re-upload kept
+   alive for a game version) needs the written permission of the author: ask on
+   the Discord server or the GitHub repository.
+
+5. TERMINATION
+
+   Any breach of this license ends your rights under it at once. The author may
+   ask the platforms (Steam Workshop, GitHub, websites) to remove the copies that
+   break it.
+
+6. EARLIER VERSIONS
+
+   Versions of the Software released before this license under the MIT License
+   remain available under the MIT License for those versions only. Every later
+   version is released under this license.
+
+7. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+   FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE
+   LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+   CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

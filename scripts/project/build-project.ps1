@@ -98,6 +98,18 @@ if ($LASTEXITCODE -eq 0) {
     
     Write-Host "✅ Resources copied successfully!" -ForegroundColor Green
 
+    # A signature of the former build (release/sign-mod.ps1) no longer matches the new files: removed, so that a deploy
+    # of this build is not reported as a changed copy (sign again before a release: docs/guide/10-Signing.md)
+    if (-not $ResourcesOnly) {
+        foreach ($sigFile in 'ModSignature.json', 'ModSignature.sig') {
+            $p = Join-Path $debugPath $sigFile
+            if (Test-Path -LiteralPath $p) {
+                Remove-Item -LiteralPath $p -Force
+                Write-Host "  Removed $sigFile of the former build (sign again before a release)" -ForegroundColor Yellow
+            }
+        }
+    }
+
     # The version of the mod editor's project (ModProject.cache "ver" and "curUpdateDesc", sent with an upload)
     # follows the version of the source code (versionFile / versionPattern of settings.json, as the release tag).
     # Not in the CI (-ResourcesOnly): it changes a file of the repository.

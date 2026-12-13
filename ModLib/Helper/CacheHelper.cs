@@ -605,6 +605,9 @@ namespace ModLib.Helper
                 //the support page of ModLib (SUPPORT_* of its entry class MOD_<id>.ModMain)
                 try { SupportHelper.Read(ModMaster.ModObj.ModId, ModMaster.ModObj.GetType()); }
                 catch (Exception ex) { DebugHelper.WriteLine($"Support: {ModMaster.ModObj.ModId} not read: {ex.Message}"); }
+                //the signature of ModLib (SIGNATURE_KEY_URL of its entry class; ModSignatureHelper, checks in the background)
+                try { ModSignatureHelper.Register(ModMaster.ModObj.ModId, ModMaster.ModObj.GetType()); }
+                catch (Exception ex) { DebugHelper.WriteLine($"Signature: {ModMaster.ModObj.ModId} not read: {ex.Message}"); }
 
                 foreach (var mod in g.mod.allModPaths)
                 {
@@ -679,6 +682,9 @@ namespace ModLib.Helper
             //its support page (SupportHelper: the "Support" window of the title screen), locked or not
             try { SupportHelper.Read(modId, child.Item3); }
             catch (Exception ex) { DebugHelper.WriteLine($"Support: {modId} not read: {ex.Message}"); }
+            //its signature (ModSignatureHelper: files, key source, Steam publisher, in the background), locked or not
+            try { ModSignatureHelper.Register(modId, child.Item3); }
+            catch (Exception ex) { DebugHelper.WriteLine($"Signature: {modId} not read: {ex.Message}"); }
             //licensed mod without a valid key: nothing of it is loaded (LicenseHelper; the title screen asks for a key)
             if (!LicenseHelper.IsUnlocked(modId, child.Item3))
                 return EMPTY;

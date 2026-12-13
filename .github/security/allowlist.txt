@@ -3,11 +3,13 @@
 # Reviewed 2026-12-10 (WebsiteHelper: 2026-12-11; WebAccount, which replaced FouruWebsiteHelper: 2026-12-13):
 # - dynamic-code: ModLib loads the DLLs of the mods it runs (AssemblyHelper, AttributeHelper, PrivateModHelper,
 #   EffectHelper, the ML 0.7 loader GgbhModLoader); the unit tests load the build output (TestSetup).
-# - network-http: crash reports to BugSplat only with the player's consent (CrashReportHelper, HttpHelper,
+# - network-http: crash reports to BugSplat or to the HTTPS Endpoint a mod declares, only with the player's consent
+#   (CrashReportHelper, HttpHelper,
 #   WebClientWithTimeout), the license / version check of the mods (LicenseHelper), translations (TranslateHelper),
 #   the website accounts declared by the mods (WebAccount: JSON / bytes to the API address the mod gives);
 #   the autotest mock of BugSplat (MockBugSplatServer, local only).
-# - network-socket: the local mock server of the autotest (MockBugSplatServer).
+# - network-socket: the local mock server of the autotest (MockBugSplatServer); the local stand-in of a crash
+#   report Endpoint in the unit tests (CrashReportHelperTests, 127.0.0.1 only; reviewed 2026-12-13).
 # - process-start: opening a link (https) or a folder / log for the player (explorer, notepad): LicenseHelper,
 #   SupportHelper (the support page of a mod), TitleScreenKit, ModMaster (the error log), ModTitleEvent,
 #   WebsiteHelper.OpenUrl (only an absolute http / https address: IsWebUrl).
@@ -40,4 +42,5 @@ ModLib/Helper/WebsiteHelper.cs|process-start
 ModLib/Mod/Base/ModMaster.cs|process-start
 ModLib/Mod/ModTitleEvent.cs|process-start
 ModLib/Object/WebClientWithTimeout.cs|network-http
+tests/ModLib/CrashReportHelperTests.cs|network-socket
 tests/Shared/TestSetup.cs|dynamic-code

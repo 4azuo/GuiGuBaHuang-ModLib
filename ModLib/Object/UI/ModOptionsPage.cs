@@ -29,13 +29,24 @@ namespace ModLib.Object
         /// shows it whole. sliderValueW: room kept before the description of a slider for a value the window shows there.
         /// </summary>
         public static Func<Dictionary<string, object>> AddPages(UICustomBase ui, string modId, ModOptions schema, IDictionary<string, object> values,
+            int[] columns = null, Action<UICustomBase> onPage = null, Func<float> hintRight = null, float sliderValueW = 0f) =>
+            AddPages(ui, modId, schema, values, out _, columns, onPage, hintRight, sliderValueW);
+
+        /// <summary>
+        /// The pages of the options of a mod (as the other AddPages), and <paramref name="set"/> (2.4.8): puts values on
+        /// the items of the pages (key -> value, within their bounds; keys not on the pages left alone), as a difficulty
+        /// preset of the window does (ModOptionsHelper.LevelValues).
+        /// </summary>
+        public static Func<Dictionary<string, object>> AddPages(UICustomBase ui, string modId, ModOptions schema, IDictionary<string, object> values,
+            out Action<IDictionary<string, object>> set,
             int[] columns = null, Action<UICustomBase> onPage = null, Func<float> hintRight = null, float sliderValueW = 0f)
         {
             values = values ?? new Dictionary<string, object>();
             var rows = new List<KeyValuePair<ModOption, UIItemComposite>>();
             // where each item is (its page, its column): the room of the descriptions, measured once every page is built
             var placed = new List<(UIItemPage page, int ci, UIItemComposite comp, UIItemText text, string type, string hint)>();
-            if (ui == null || schema == null) return () => new Dictionary<string, object>(values);
+            set = _ => { };
+            if (ui == null || schema == null) { var v0 = values; return () => new Dictionary<string, object>(v0); }
             columns = (columns ?? new[] { 2, 16 }).Where(c => c >= 0 && c < ui.Columns.Count).DefaultIfEmpty(0).ToArray();
             int ci = 0, row = 0;
             void NewPage()
@@ -104,9 +115,30 @@ namespace ModLib.Object
             }
             try { FitHints(ui, columns, placed, hintRight?.Invoke() ?? 0f, sliderValueW); }
             catch (Exception ex) { DebugHelper.WriteLine($"Mod options {modId}: descriptions not fitted: {ex.Message}"); }
+            set = vs =>
+            {
+                if (vs == null) return;
+                foreach (var x in rows)
+                {
+                    if (!vs.TryGetValue(x.Key.Key, out var nv)) continue;
+                    try
+                    {
+                        var cv = ModOptionsHelper.Clamp(x.Key, nv);
+                        switch ((x.Key.Type ?? "float").ToLowerInvariant())
+                        {
+                            case "bool": x.Value.Set(Convert.ToBoolean(cv, CultureInfo.InvariantCulture)); break;
+                            case "select": x.Value.Set(Convert.ToInt32(cv, CultureInfo.InvariantCulture)); break;
+                            // an int is a slider as a float (AddCompositeSlider)
+                            default: x.Value.Set(Convert.ToSingle(cv, CultureInfo.InvariantCulture)); break;
+                        }
+                    }
+                    catch (Exception ex) { DebugHelper.WriteLine($"Mod option {modId} {x.Key.Key}: {ex.Message}"); }
+                }
+            };
+            var vals = values;
             return () =>
             {
-                var rs = new Dictionary<string, object>(values);
+                var rs = new Dictionary<string, object>(vals);
                 foreach (var x in rows)
                 {
                     try { rs[x.Key.Key] = ModOptionsHelper.Clamp(x.Key, x.Value.Get()); }

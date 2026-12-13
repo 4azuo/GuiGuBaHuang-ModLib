@@ -31,6 +31,30 @@ namespace UnitTests.ModLib
             Check.Eq(2, (int)ModOptionsHelper.Clamp(s.Options[3], 7), 0, "select: the last choice at most");
         }
 
+        [TestMethod, Description("LevelValue: 2 numbers on the line from level 0 to 10, 11 numbers one a level, a bool on from 0.5, within the bounds on the step; no levels: null")]
+        public void LevelValue_Levels()
+        {
+            var s = ModOptionsHelper.ParseSchema(@"{ ""Options"": [
+                { ""Key"": ""a"", ""Type"": ""float"", ""Min"": 0, ""Max"": 10, ""Step"": 0.5, ""Levels"": [ 1, 6 ] },
+                { ""Key"": ""b"", ""Type"": ""int"", ""Min"": 0, ""Max"": 50, ""Step"": 1, ""Levels"": [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 90, 100 ] },
+                { ""Key"": ""c"", ""Type"": ""bool"", ""Levels"": [ 0, 1 ] },
+                { ""Key"": ""d"", ""Type"": ""float"", ""Min"": 0, ""Max"": 1 },
+                { ""Key"": ""e"", ""Type"": ""float"", ""Min"": 0, ""Max"": 1, ""Levels"": [ 1, 2, 3 ] } ] }");
+            Check.Eq(1.0, (double)ModOptionsHelper.LevelValue(s.Options[0], 0), 1e-9, "level 0: the first");
+            Check.Eq(6.0, (double)ModOptionsHelper.LevelValue(s.Options[0], 10), 1e-9, "level 10: the last");
+            Check.Eq(2.0, (double)ModOptionsHelper.LevelValue(s.Options[0], 2), 1e-9, "level 2 on the line");
+            Check.Eq(3.5, (double)ModOptionsHelper.LevelValue(s.Options[0], 5), 1e-9, "level 5: 3.5 on the step");
+            Check.Eq(6.0, (double)ModOptionsHelper.LevelValue(s.Options[0], 15), 1e-9, "above 10: level 10");
+            Check.Eq(3, (int)ModOptionsHelper.LevelValue(s.Options[1], 3), 0, "one a level");
+            Check.Eq(50, (int)ModOptionsHelper.LevelValue(s.Options[1], 9), 0, "within the max");
+            Check.Eq(false, (bool)ModOptionsHelper.LevelValue(s.Options[2], 4), "bool off under 0.5");
+            Check.Eq(true, (bool)ModOptionsHelper.LevelValue(s.Options[2], 5), "bool on from 0.5");
+            Check.True(ModOptionsHelper.LevelValue(s.Options[3], 3) == null, "no levels: null");
+            Check.True(ModOptionsHelper.LevelValue(s.Options[4], 3) == null, "a list of another length: null");
+            var all = ModOptionsHelper.LevelValues(s, 10);
+            Check.Eq(3, all.Count, 0, "the options with levels");
+        }
+
         [TestMethod, Description("Apply: the values set by dotted path within their bounds; unknown keys / missing properties ignored; Current reads them back")]
         public void Apply_And_Current()
         {

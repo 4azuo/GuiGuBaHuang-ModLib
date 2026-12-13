@@ -39,6 +39,9 @@ namespace ModLib.AutoTest
         /// <summary>Result of the last watched battle.</summary>
         public static bool LastBattleWin { get; set; }
 
+        /// <summary>A promo run is going on (screenshots of the store page: ModLib's own texts on the screen hidden).</summary>
+        public static bool IsPromoRun => Instance?._request?.Promo == true;
+
         // ------------------------------------------------------------------ hooks of the mod
 
         /// <summary>Version of the mod, written into results.json ("modVersion").</summary>

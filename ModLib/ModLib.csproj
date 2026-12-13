@@ -175,6 +175,7 @@
     <Compile Include="Helper\ParseHelper.cs" />
     <Compile Include="Helper\PrivateModHelper.cs" />
     <Compile Include="Helper\LicenseHelper.cs" />
+    <Compile Include="Helper\ModSignatureHelper.cs" />
     <Compile Include="Helper\WebAccount.cs" />
     <Compile Include="Helper\WebsiteHelper.cs" />
     <Compile Include="Helper\SupportHelper.cs" />

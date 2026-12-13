@@ -183,6 +183,40 @@ namespace ModLib.Helper
             }
         }
 
+        /// <summary>The last difficulty level of a settings window (levels 0 .. LEVEL_MAX).</summary>
+        public const int LEVEL_MAX = 10;
+
+        /// <summary>
+        /// The value of an option at a difficulty level (ModOption.Levels: 2 numbers = the first and the last level, the
+        /// levels between on the line; LEVEL_MAX + 1 numbers = one a level), within its bounds and on its step; null: the
+        /// option has no levels (or a level list of another length).
+        /// </summary>
+        public static object LevelValue(ModOption o, int level)
+        {
+            var ls = o?.Levels;
+            if (ls == null) return null;
+            level = Math.Max(0, Math.Min(LEVEL_MAX, level));
+            double v;
+            if (ls.Count == 2) v = ls[0] + (ls[1] - ls[0]) * level / LEVEL_MAX;
+            else if (ls.Count == LEVEL_MAX + 1) v = ls[level];
+            else return null;
+            if ((o.Type ?? "float").ToLowerInvariant() == "bool") return v >= 0.5;
+            return Clamp(o, v);
+        }
+
+        /// <summary>The values of every option with levels at a difficulty level (key -> value).</summary>
+        public static Dictionary<string, object> LevelValues(ModOptions schema, int level)
+        {
+            var rs = new Dictionary<string, object>();
+            if (schema?.Options == null) return rs;
+            foreach (var o in schema.Options)
+            {
+                var v = LevelValue(o, level);
+                if (o?.Key != null && v != null) rs[o.Key] = v;
+            }
+            return rs;
+        }
+
         private static double ToDouble(object v)
         {
             try { return v == null ? 0 : Convert.ToDouble(v, CultureInfo.InvariantCulture); } catch { return 0; }

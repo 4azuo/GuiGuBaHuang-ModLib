@@ -147,10 +147,10 @@
 	{
 		"id": "999990020",
 		"key": "libtxt999990020",
-		"en": "When an error happens in one of these mods, may ModLib send an error report to its author (BugSplat service)?\n{2}\n\nSent: the error message and where it happened in the code, the last lines of the mod log (your user folder, Windows account and player id removed), the versions of the game, ModLib and the mods, the ids of the loaded mods, the language and an anonymous random id.\nNever sent: your saves or Steam account.\n\nYou can change your answer at any time: title screen > {0} > {1}.",
-		"ch": "当以下模组出错时，是否允许 ModLib 向其作者发送错误报告（BugSplat 服务）？\n{2}\n\n发送内容：错误信息及其在代码中的位置、模组日志的最后几行（已去除你的用户文件夹、Windows 账户和玩家 ID）、游戏/ModLib/模组的版本、已加载模组的 ID、语言和一个匿名随机 ID。\n绝不发送：存档或 Steam 账号。\n\n随时可以更改：标题画面 > {0} > {1}。",
-		"tc": "當以下模組出錯時，是否允許 ModLib 向其作者傳送錯誤報告（BugSplat 服務）？\n{2}\n\n傳送內容：錯誤訊息及其在程式碼中的位置、模組日誌的最後幾行（已去除你的使用者資料夾、Windows 帳戶和玩家 ID）、遊戲/ModLib/模組的版本、已載入模組的 ID、語言和一個匿名隨機 ID。\n絕不傳送：存檔或 Steam 帳號。\n\n隨時可以更改：標題畫面 > {0} > {1}。",
-		"kr": "아래 모드에서 오류가 발생하면 ModLib가 제작자에게 오류 보고서를 보내도 될까요? (BugSplat 서비스)\n{2}\n\n보내는 내용: 오류 메시지와 코드상의 위치, 모드 로그의 마지막 줄들(사용자 폴더, Windows 계정, 플레이어 ID는 제거됨), 게임/ModLib/모드 버전, 로드된 모드 ID, 언어, 익명 무작위 ID.\n절대 보내지 않음: 세이브, Steam 계정.\n\n언제든지 변경 가능: 타이틀 화면 > {0} > {1}."
+		"en": "When an error happens in one of these mods, may ModLib send an error report to its author (where, next to each mod)?\n{2}\n\nSent: the error message and where it happened in the code, the last lines of the mod log (your user folder, Windows account and player id removed), the versions of the game, ModLib and the mods, the ids of the loaded mods, the language and an anonymous random id.\nNever sent: your saves or Steam account.\n\nYou can change your answer at any time: title screen > {0} > {1}.",
+		"ch": "当以下模组出错时，是否允许 ModLib 向其作者发送错误报告（发送去向见各模组旁）？\n{2}\n\n发送内容：错误信息及其在代码中的位置、模组日志的最后几行（已去除你的用户文件夹、Windows 账户和玩家 ID）、游戏/ModLib/模组的版本、已加载模组的 ID、语言和一个匿名随机 ID。\n绝不发送：存档或 Steam 账号。\n\n随时可以更改：标题画面 > {0} > {1}。",
+		"tc": "當以下模組出錯時，是否允許 ModLib 向其作者傳送錯誤報告（傳送去向見各模組旁）？\n{2}\n\n傳送內容：錯誤訊息及其在程式碼中的位置、模組日誌的最後幾行（已去除你的使用者資料夾、Windows 帳戶和玩家 ID）、遊戲/ModLib/模組的版本、已載入模組的 ID、語言和一個匿名隨機 ID。\n絕不傳送：存檔或 Steam 帳號。\n\n隨時可以更改：標題畫面 > {0} > {1}。",
+		"kr": "아래 모드에서 오류가 발생하면 ModLib가 제작자에게 오류 보고서를 보내도 될까요? (보내는 곳은 각 모드 옆에 표시)\n{2}\n\n보내는 내용: 오류 메시지와 코드상의 위치, 모드 로그의 마지막 줄들(사용자 폴더, Windows 계정, 플레이어 ID는 제거됨), 게임/ModLib/모드 버전, 로드된 모드 ID, 언어, 익명 무작위 ID.\n절대 보내지 않음: 세이브, Steam 계정.\n\n언제든지 변경 가능: 타이틀 화면 > {0} > {1}."
 	},
 	{
 		"id": "999990021",
@@ -171,10 +171,10 @@
 	{
 		"id": "999990023",
 		"key": "libtxt999990023",
-		"en": "This error has been reported to the mod author (BugSplat). Thank you!",
-		"ch": "此错误已报告给模组作者（BugSplat）。谢谢！",
-		"tc": "此錯誤已回報給模組作者（BugSplat）。謝謝！",
-		"kr": "이 오류는 모드 제작자에게 보고되었습니다 (BugSplat). 감사합니다!"
+		"en": "This error has been reported to the mod author. Thank you!",
+		"ch": "此错误已报告给模组作者。谢谢！",
+		"tc": "此錯誤已回報給模組作者。謝謝！",
+		"kr": "이 오류는 모드 제작자에게 보고되었습니다. 감사합니다!"
 	},
 	{
 		"id": "999990024",
@@ -259,10 +259,10 @@
 	{
 		"id": "999990034",
 		"key": "libtxt999990034",
-		"en": "When an error happens in one of these mods, may ModLib send an error report to its author (BugSplat service)?",
-		"ch": "当以下模组出错时，是否允许 ModLib 向其作者发送错误报告（BugSplat 服务）？",
-		"tc": "當以下模組出錯時，是否允許 ModLib 向其作者發送錯誤報告（BugSplat 服務）？",
-		"kr": "아래 모드에서 오류가 발생하면 ModLib가 작성자에게 오류 보고서를 보내도 될까요? (BugSplat 서비스)"
+		"en": "When an error happens in one of these mods, may ModLib send an error report to its author (where, next to each mod)?",
+		"ch": "当以下模组出错时，是否允许 ModLib 向其作者发送错误报告（发送去向见各模组旁）？",
+		"tc": "當以下模組出錯時，是否允許 ModLib 向其作者發送錯誤報告（發送去向見各模組旁）？",
+		"kr": "아래 모드에서 오류가 발생하면 ModLib가 작성자에게 오류 보고서를 보내도 될까요? (보내는 곳은 각 모드 옆에 표시)"
 	},
 	{
 		"id": "999990035",
@@ -991,5 +991,173 @@
 		"ch": "{0}：已链接账号 {1}。",
 		"tc": "{0}：已連結帳號 {1}。",
 		"kr": "{0}: 계정 {1} 연결됨."
+	},
+	{
+		"id": "999990126",
+		"key": "libtxt999990126",
+		"en": "Mod signatures",
+		"ch": "模组签名",
+		"tc": "模組簽名",
+		"kr": "모드 서명"
+	},
+	{
+		"id": "999990127",
+		"key": "libtxt999990127",
+		"en": "Files",
+		"ch": "文件",
+		"tc": "檔案",
+		"kr": "파일"
+	},
+	{
+		"id": "999990128",
+		"key": "libtxt999990128",
+		"en": "Key source",
+		"ch": "密钥来源",
+		"tc": "金鑰來源",
+		"kr": "키 출처"
+	},
+	{
+		"id": "999990129",
+		"key": "libtxt999990129",
+		"en": "{0}: some files are not the ones its author signed ({1}). Reinstall the mod from its official page.",
+		"ch": "{0}：部分文件不是作者签名的文件（{1}）。请从官方页面重新安装该模组。",
+		"tc": "{0}：部分檔案不是作者簽名的檔案（{1}）。請從官方頁面重新安裝該模組。",
+		"kr": "{0}: 일부 파일이 제작자가 서명한 파일이 아닙니다 ({1}). 공식 페이지에서 모드를 다시 설치하세요."
+	},
+	{
+		"id": "999990130",
+		"key": "libtxt999990130",
+		"en": "{0}: the signature of its files is not the one of its author.",
+		"ch": "{0}：其文件的签名不是作者的签名。",
+		"tc": "{0}：其檔案的簽名不是作者的簽名。",
+		"kr": "{0}: 파일의 서명이 제작자의 서명이 아닙니다."
+	},
+	{
+		"id": "999990131",
+		"key": "libtxt999990131",
+		"en": "{0}: this mod was signed before, this copy is not signed. It may be a modified copy.",
+		"ch": "{0}：该模组以前有签名，此副本没有签名。它可能是被修改过的副本。",
+		"tc": "{0}：該模組以前有簽名，此副本沒有簽名。它可能是被修改過的副本。",
+		"kr": "{0}: 이 모드는 이전에 서명되어 있었지만 이 사본은 서명되지 않았습니다. 수정된 사본일 수 있습니다."
+	},
+	{
+		"id": "999990132",
+		"key": "libtxt999990132",
+		"en": "{0}: the signature does not match the keys published at {1}.",
+		"ch": "{0}：签名与 {1} 公布的密钥不符。",
+		"tc": "{0}：簽名與 {1} 公布的金鑰不符。",
+		"kr": "{0}: 서명이 {1}에 공개된 키와 일치하지 않습니다."
+	},
+	{
+		"id": "999990133",
+		"key": "libtxt999990133",
+		"en": "{0}: the key that signed this copy was revoked by its author ({1}).",
+		"ch": "{0}：签署此副本的密钥已被作者吊销（{1}）。",
+		"tc": "{0}：簽署此副本的金鑰已被作者撤銷（{1}）。",
+		"kr": "{0}: 이 사본에 서명한 키는 제작자가 폐기했습니다 ({1})."
+	},
+	{
+		"id": "999990134",
+		"key": "libtxt999990134",
+		"en": "{0}: its author withdrew this version ({1}). Update the mod.",
+		"ch": "{0}：作者已撤回此版本（{1}）。请更新该模组。",
+		"tc": "{0}：作者已撤回此版本（{1}）。請更新該模組。",
+		"kr": "{0}: 제작자가 이 버전({1})을 철회했습니다. 모드를 업데이트하세요."
+	},
+	{
+		"id": "999990135",
+		"key": "libtxt999990135",
+		"en": "{0}: the key source changed from {1} to {2}. Trust it only if the author announced the change.",
+		"ch": "{0}：密钥来源从 {1} 变为 {2}。只有在作者公布了此变更时才信任它。",
+		"tc": "{0}：金鑰來源從 {1} 變為 {2}。只有在作者公布了此變更時才信任它。",
+		"kr": "{0}: 키 출처가 {1}에서 {2}(으)로 바뀌었습니다. 제작자가 변경을 공지한 경우에만 신뢰하세요."
+	},
+	{
+		"id": "999990136",
+		"key": "libtxt999990136",
+		"en": "{0}: the key source {1} gives no valid answer for this mod.",
+		"ch": "{0}：密钥来源 {1} 没有为该模组给出有效的回答。",
+		"tc": "{0}：金鑰來源 {1} 沒有為該模組給出有效的回答。",
+		"kr": "{0}: 키 출처 {1}이(가) 이 모드에 대해 올바른 응답을 주지 않습니다."
+	},
+	{
+		"id": "999990137",
+		"key": "libtxt999990137",
+		"en": "{0}: it names a key source ({1}) but its files are not signed.",
+		"ch": "{0}：它指定了密钥来源（{1}），但其文件没有签名。",
+		"tc": "{0}：它指定了金鑰來源（{1}），但其檔案沒有簽名。",
+		"kr": "{0}: 키 출처({1})를 지정했지만 파일이 서명되지 않았습니다."
+	},
+	{
+		"id": "999990138",
+		"key": "libtxt999990138",
+		"en": "{0}: this Steam Workshop item ({1}, published by {2}) is not one of the items of its author. It may be a re-upload.",
+		"ch": "{0}：此创意工坊物品（{1}，发布者 {2}）不是作者的物品之一。它可能是重新上传的副本。",
+		"tc": "{0}：此工作坊物品（{1}，發布者 {2}）不是作者的物品之一。它可能是重新上傳的副本。",
+		"kr": "{0}: 이 창작마당 아이템({1}, 게시자 {2})은 제작자의 아이템이 아닙니다. 재업로드된 사본일 수 있습니다."
+	},
+	{
+		"id": "999990139",
+		"key": "libtxt999990139",
+		"en": "{0}: the Steam Workshop publisher changed from {1} to {2}.",
+		"ch": "{0}：创意工坊发布者从 {1} 变为 {2}。",
+		"tc": "{0}：工作坊發布者從 {1} 變為 {2}。",
+		"kr": "{0}: 창작마당 게시자가 {1}에서 {2}(으)로 바뀌었습니다."
+	},
+	{
+		"id": "999990140",
+		"key": "libtxt999990140",
+		"en": "These checks warn you about modified copies; a copy that changed all of them can still look valid. Download the mods only from the pages of their authors. The results stay in the top-left corner of the screen.",
+		"ch": "这些检查会提醒你被修改过的副本；但一个修改了所有检查的副本仍可能看起来有效。请只从作者的页面下载模组。检查结果会一直显示在屏幕左上角。",
+		"tc": "這些檢查會提醒你被修改過的副本；但一個修改了所有檢查的副本仍可能看起來有效。請只從作者的頁面下載模組。檢查結果會一直顯示在螢幕左上角。",
+		"kr": "이 검사는 수정된 사본을 알려 줍니다. 모든 검사를 바꾼 사본은 여전히 정상으로 보일 수 있습니다. 모드는 제작자의 페이지에서만 받으세요. 결과는 화면 왼쪽 위에 계속 표시됩니다."
+	},
+	{
+		"id": "999990141",
+		"key": "libtxt999990141",
+		"en": "Trust the change",
+		"ch": "信任此变更",
+		"tc": "信任此變更",
+		"kr": "변경 신뢰"
+	},
+	{
+		"id": "999990142",
+		"key": "libtxt999990142",
+		"en": "Code",
+		"ch": "代码",
+		"tc": "代碼",
+		"kr": "코드"
+	},
+	{
+		"id": "999990143",
+		"key": "libtxt999990143",
+		"en": "{0}: the code running is not the code its author signed ({1}). Reinstall the mod from its official page.",
+		"ch": "{0}：正在运行的代码不是作者签名的代码（{1}）。请从官方页面重新安装该模组。",
+		"tc": "{0}：正在執行的程式碼不是作者簽署的程式碼（{1}）。請從官方頁面重新安裝該模組。",
+		"kr": "{0}: 실행 중인 코드가 제작자가 서명한 코드가 아닙니다({1}). 공식 페이지에서 모드를 다시 설치하세요."
+	},
+	{
+		"id": "999990144",
+		"key": "libtxt999990144",
+		"en": "{0}: its code was changed while the game runs by another mod ({1}). That mod may be malicious.",
+		"ch": "{0}：其代码在游戏运行时被另一个模组修改（{1}）。该模组可能是恶意的。",
+		"tc": "{0}：其程式碼在遊戲執行時被另一個模組修改（{1}）。該模組可能是惡意的。",
+		"kr": "{0}: 게임 실행 중 다른 모드가 이 모드의 코드를 바꿨습니다({1}). 그 모드는 악성일 수 있습니다."
+	},
+	{
+		"id": "999990145",
+		"key": "libtxt999990145",
+		"en": "ModLib: its checks of the mods were changed by another mod ({0}). The results of the checks cannot be trusted; that mod may be malicious.",
+		"ch": "ModLib：其模组检查被另一个模组修改（{0}）。检查结果不可信；该模组可能是恶意的。",
+		"tc": "ModLib：其模組檢查被另一個模組修改（{0}）。檢查結果不可信；該模組可能是惡意的。",
+		"kr": "ModLib: 다른 모드가 모드 검사를 바꿨습니다({0}). 검사 결과를 믿을 수 없으며, 그 모드는 악성일 수 있습니다."
+	},
+	{
+		"id": "999990146",
+		"key": "libtxt999990146",
+		"en": "{0} expects {1} from its author, but the {1} installed is not ({2}). Reinstall {1} from its official page.",
+		"ch": "{0} 需要作者发布的 {1}，但已安装的 {1} 不是（{2}）。请从官方页面重新安装 {1}。",
+		"tc": "{0} 需要作者發布的 {1}，但已安裝的 {1} 不是（{2}）。請從官方頁面重新安裝 {1}。",
+		"kr": "{0}은(는) 제작자가 배포한 {1}을(를) 요구하지만 설치된 {1}은(는) 그렇지 않습니다({2}). 공식 페이지에서 {1}을(를) 다시 설치하세요."
 	}
 ]

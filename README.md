@@ -1,7 +1,7 @@
 # Fouru's ModLib
 
 [![Steam Workshop](https://img.shields.io/badge/Steam%20Workshop-Fouru's%20ModLib-1b2838?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3385996759)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![License: Fouru Mod License](https://img.shields.io/badge/License-Fouru%20Mod%20License-blue)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi)](https://ko-fi.com/fouru)
 [![Patreon](https://img.shields.io/badge/Patreon-support-f96854?logo=patreon)](https://www.patreon.com/Fouru)
 
@@ -23,7 +23,7 @@ entirely on it.
 - **Fast**: the monthly events of the mods are dispatched quickly, and the mod data is saved in the background (only
   the files that changed).
 - Child mods load and update in a fixed order, so they do not conflict with each other.
-- Error reports to the author of a mod (BugSplat) are sent **only if you allow it** (title screen).
+- Error reports to the author of a mod (BugSplat or the author's own server, shown next to each mod) are sent **only if you allow it** (title screen).
 
 ## For modders
 
@@ -39,7 +39,7 @@ entirely on it.
 | **Dramas and portraits** | Dialogs with options and backgrounds; characters drawn with the game's portrait art |
 | **Battle helpers** | Damage, skills, the game's visual effects ([effect viewer](effect-viewer/index.html)), the battle scene and camera |
 | **Helpers** | Units, items, async and delay functions, Workshop descriptions as rich text, UI automation for tests, and more |
-| **Debug** | Log levels, error dialogs, a monthly profile of the slowest handlers, error reports to your own BugSplat database |
+| **Debug** | Log levels, error dialogs, a monthly profile of the slowest handlers, error reports to your own BugSplat database or HTTPS server |
 
 ## Create a mod with ModLib
 
@@ -151,6 +151,9 @@ Every config type and its fields: [docs/ModConf/00-SampleConfs-List.md](docs/Mod
   { "Database": "mymod-ggbh", "ModName": "My mod", "LogLines": 200 }
   ```
 
+  Or (and) your own server: `"Endpoint": "https://my.site/api/crash"` receives one POST of a JSON report
+  (`docs/guide/06-Debug.md`).
+
   Every `DebugHelper.WriteLine(exception)` (also the errors ModLib catches in your events) goes to the database of the
   mod found in the stack trace, once per error and at most 5 per game session, and only if the player allowed it. Set
   the version of the reports with `CrashReportHelper.SetModVersion(modId, "1.0.0")` in `OnLoadClass`. Details:
@@ -190,4 +193,4 @@ Bugs and feedback: on the [Discord server](https://discord.gg/42Qw4jH8Ru).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Fouru Mod License 1.0, see [LICENSE](LICENSE): build your own mod on top of ModLib, study and reuse its code in a mod of your own (with credit); no re-release of ModLib as it is or with small changes, no malware or scam (versions released before it stay MIT).
