@@ -1,19 +1,18 @@
 # Accepted findings of scan-suspicious.py: <file or DLL name>|<indicator>. Every line was reviewed:
 # say why next to a group of lines (a comment). A new finding fails the security workflow.
-# Reviewed 2026-12-10 (FouruWebsiteHelper, WebsiteHelper: 2026-12-11):
+# Reviewed 2026-12-10 (WebsiteHelper: 2026-12-11; WebAccount, which replaced FouruWebsiteHelper: 2026-12-13):
 # - dynamic-code: ModLib loads the DLLs of the mods it runs (AssemblyHelper, AttributeHelper, PrivateModHelper,
 #   EffectHelper, the ML 0.7 loader GgbhModLoader); the unit tests load the build output (TestSetup).
 # - network-http: crash reports to BugSplat only with the player's consent (CrashReportHelper, HttpHelper,
 #   WebClientWithTimeout), the license / version check of the mods (LicenseHelper), translations (TranslateHelper),
-#   the account of the Fouru website (FouruWebsiteHelper: POST to its API, ModLibConst.FOURU_API_BASE);
+#   the website accounts declared by the mods (WebAccount: JSON / bytes to the API address the mod gives);
 #   the autotest mock of BugSplat (MockBugSplatServer, local only).
 # - network-socket: the local mock server of the autotest (MockBugSplatServer).
 # - process-start: opening a link (https) or a folder / log for the player (explorer, notepad): LicenseHelper,
 #   SupportHelper (the support page of a mod), TitleScreenKit, ModMaster (the error log), ModTitleEvent,
 #   WebsiteHelper.OpenUrl (only an absolute http / https address: IsWebUrl).
-# - native-call: the Windows file dialog (FileDialogHelper); Windows DPAPI keeping the keys of the Fouru account
-#   encrypted for the Windows user (FouruWebsiteHelper: crypt32 CryptProtectData / CryptUnprotectData, kernel32
-#   LocalFree).
+# - native-call: the Windows file dialog (FileDialogHelper); Windows DPAPI keeping the keys of the website accounts
+#   encrypted for the Windows user (WebAccount: crypt32 CryptProtectData / CryptUnprotectData, kernel32 LocalFree).
 # - ModLib.dll: the same, compiled.
 ModLib.ML07/Loader/GgbhModLoader.cs|dynamic-code
 ModLib.dll|dynamic-code
@@ -28,8 +27,6 @@ ModLib/Helper/AttributeHelper.cs|dynamic-code
 ModLib/Helper/CrashReportHelper.cs|network-http
 ModLib/Helper/EffectHelper.cs|dynamic-code
 ModLib/Helper/FileDialogHelper.cs|native-call
-ModLib/Helper/FouruWebsiteHelper.cs|native-call
-ModLib/Helper/FouruWebsiteHelper.cs|network-http
 ModLib/Helper/HttpHelper.cs|network-http
 ModLib/Helper/LicenseHelper.cs|network-http
 ModLib/Helper/LicenseHelper.cs|process-start
@@ -37,6 +34,8 @@ ModLib/Helper/PrivateModHelper.cs|dynamic-code
 ModLib/Helper/SupportHelper.cs|process-start
 ModLib/Helper/TitleScreenKit.cs|process-start
 ModLib/Helper/TranslateHelper.cs|network-http
+ModLib/Helper/WebAccount.cs|native-call
+ModLib/Helper/WebAccount.cs|network-http
 ModLib/Helper/WebsiteHelper.cs|process-start
 ModLib/Mod/Base/ModMaster.cs|process-start
 ModLib/Mod/ModTitleEvent.cs|process-start
