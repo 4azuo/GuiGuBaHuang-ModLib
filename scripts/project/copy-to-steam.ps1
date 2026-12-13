@@ -39,6 +39,8 @@ $destination = Join-Path $steamWorkshopPath $projectId
 try { $failed = Copy-ToWorkshop $sourcePath $destination }
 catch { Write-Host "❌ $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 if ($failed -gt 0) { Write-Host "⚠️  $failed file(s) not copied (in use)" -ForegroundColor Yellow }
+# the folder uploaded, signed as it is (signingKeyId of settings.json, key in %USERPROFILE%\.modsign)
+if (-not (Invoke-WorkshopSign $sourcePath $destination)) { exit 1 }
 
 Write-Host "`n========================================" -ForegroundColor Green
 Write-Host "✅ COPY COMPLETED SUCCESSFULLY!" -ForegroundColor Green

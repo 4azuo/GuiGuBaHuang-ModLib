@@ -25,7 +25,9 @@ param(
     [string]$KeyFile,
     [string]$KeyId,
     [string]$Version,
-    [string]$PublicKey
+    [string]$PublicKey,
+    # mod id of a folder not named Mod_<id> (the Workshop folder <project id> of copy-to-steam)
+    [string]$ModId
 )
 
 $ErrorActionPreference = "Stop"
@@ -71,8 +73,9 @@ if (-not $ModFolder) {
 }
 $ModFolder = (Resolve-Path -LiteralPath $ModFolder).Path.TrimEnd('\', '/')
 $folderName = Split-Path -Leaf $ModFolder
-if ($folderName -notmatch '^Mod_(.+)$') { throw "$ModFolder is not a Mod_<id> folder" }
-$modId = $Matches[1]
+if ($ModId) { $modId = $ModId }
+elseif ($folderName -match '^Mod_(.+)$') { $modId = $Matches[1] }
+else { throw "$ModFolder is not a Mod_<id> folder: pass -ModId" }
 
 if (-not $Version -and $projSettings -and $projSettings.versionFile) {
     $vf = Join-Path $RepoRoot (Join-Path $Project $projSettings.versionFile)

@@ -68,6 +68,32 @@ function Copy-ToWorkshop([string]$ProjectDir, [string]$Destination) {
     return $failed
 }
 
+# Signs a Workshop folder as it is (docs/guide/10-Signing.md) when the project names its key: "signingKeyId" of
+# <project>/scripts/settings.json, key file %USERPROFILE%\.modsign\<signingKeyId>.xml (new-signing-key.ps1). No key id:
+# nothing (an unsigned mod); a key id but no key file on this machine: a warning, not signed. Returns $false when the
+# signature failed.
+function Invoke-WorkshopSign([string]$ProjectDir, [string]$Destination) {
+    $settingsFile = Join-Path $ProjectDir 'scripts\settings.json'
+    if (-not (Test-Path -LiteralPath $settingsFile)) { return $true }
+    $keyId = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).signingKeyId
+    if (-not $keyId) { return $true }
+    $keyFile = Join-Path (Join-Path $env:USERPROFILE '.modsign') "$keyId.xml"
+    if (-not (Test-Path -LiteralPath $keyFile)) {
+        Write-Host "Not signed: key $keyId not on this machine ($keyFile)" -ForegroundColor Yellow
+        return $true
+    }
+    $modId = (Split-Path (Get-ModBuildFolder $ProjectDir) -Leaf) -replace '^Mod_', ''
+    $project = Split-Path $ProjectDir -Leaf
+    $repo = Split-Path $ProjectDir -Parent
+    $sign = Join-Path (Split-Path $PSScriptRoot -Parent) 'release\sign-mod.ps1'
+    try {
+        & $sign -RepoRoot $repo -Project $project -ModFolder $Destination -ModId $modId -KeyFile $keyFile -KeyId $keyId | Out-Null
+        Write-Host "Signed with key $keyId ($Destination)" -ForegroundColor Green
+        return $true
+    }
+    catch { Write-Host "Signature failed: $($_.Exception.Message)" -ForegroundColor Red; return $false }
+}
+
 # Copies a Workshop folder back into its project: ModProject\<3 files> into ModProject, the rest into debug\Mod_<id>;
 # returns the number of files not copied (in use).
 # The game's mod editor takes the Workshop folder for the project folder: an export / upload writes its files

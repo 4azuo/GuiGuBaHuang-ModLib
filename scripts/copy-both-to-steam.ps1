@@ -45,6 +45,8 @@ foreach ($projectPath in @($settings.dependencies | Where-Object { $_ }) + @($se
     try { $failed = Copy-ToWorkshop $projectDir $dest }
     catch { Write-Host "❌ $($_.Exception.Message)" -ForegroundColor Red; continue }
     if ($failed -gt 0) { Write-Host "⚠️  $failed file(s) not copied (in use)" -ForegroundColor Yellow }
+    # signed as it is when the project names its key (signingKeyId of its scripts\settings.json)
+    if (-not (Invoke-WorkshopSign $projectDir $dest)) { continue }
     Write-Host "✅ $projectId copied successfully" -ForegroundColor Green
 }
 

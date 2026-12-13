@@ -104,7 +104,17 @@ The patches of the methods of a mod made by a mod it trusts are not warned (an a
 
 ### 4. Sign each release
 
-After the last build, **before** the copy to the Workshop folder, the upload and the zip:
+**Steam Workshop: automatic.** Give the project its key id, `"signingKeyId": "2026-12"` in
+`<ProjectId>/scripts/settings.json`: `copy-to-steam.ps1` (and `copy-both-to-steam.ps1`, `rebuild-and-deploy`, the
+VS Code tasks that copy to Steam) signs the Workshop folder `<workshop>/<project id>` right after the copy, with
+`%USERPROFILE%\.modsign\<signingKeyId>.xml`; the folder uploaded is then the folder signed. A machine without that key
+file copies the mod unsigned, with a warning; a failed signature stops `copy-to-steam` (exit 1). A dependency copied by
+`copy-both-to-steam` (the ModLib submodule) is signed by its own `signingKeyId` when its key is on the machine. Do not
+change a file of the Workshop folder between the copy and the upload (the game's mod editor writes only into
+`debug/Mod_<id>` there: no file of code, not checked).
+
+**By hand** (another folder, a build released without `copy-to-steam`): after the last build, **before** the upload
+and the zip:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/sign-mod.ps1 -KeyFile $env:USERPROFILE\.modsign\2026-12.xml -KeyId 2026-12
@@ -113,7 +123,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/
 It writes `ModSignature.json` (mod id, version, key id, SHA-256 of every file of `debug/Mod_<id>` except
 `ModProject/`) and `ModSignature.sig` (RSASSA-PKCS1-v1_5 SHA-256, base64url) at the root of `debug/Mod_<id>`, then
 checks the signature. `-ModFolder` signs another folder (a `debug-ml-<version>` build: each folder released is signed).
-`-PublicKey` refuses a private key that is not the published one.
+`-PublicKey` refuses a private key that is not the published one. `-ModId` signs a folder not named `Mod_<id>` (the
+Workshop folder `<project id>`: `copy-to-steam` passes it).
 
 `build-project.ps1` removes the signature of the former build (it no longer matches): sign again after the last
 build. Check the result as the game does, also on the Workshop folder after an upload:
@@ -150,8 +161,8 @@ input of `gh secret set` (never on a command line or in a file) with its id, and
 "Release: New Signing Key" and "Release: Set Signing Secrets".
 
 A repository releasing several mods with different keys: `MOD_SIGNING_KEY_<mod id>` / `MOD_SIGNING_KEY_ID_<mod id>`.
-Without a key the release is made unsigned (a warning). The Steam Workshop upload is not made by the CI: sign the
-folder uploaded on the machine of the author (`sign-mod.ps1`, above) with the same key.
+Without a key the release is made unsigned (a warning). The Steam Workshop upload is not made by the CI: the folder
+uploaded is signed on the machine of the author by `copy-to-steam` (`signingKeyId`, above) with the same key.
 
 On the machine of the author, `MODLIB_SIGNATURE_DEV=1` (environment variable) stops the warning "signed before, not
 signed now" while unsigned builds are tested; it changes nothing for the players.
