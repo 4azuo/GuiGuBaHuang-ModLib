@@ -140,10 +140,14 @@ folder as it is zipped (the main build and each `-ml-<version>` folder, whose re
 (Settings > Secrets and variables > Actions, or `gh secret set`), never from a file of the repository:
 
 ```powershell
-# the key as base64 (one line, safe in any shell), then its id
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.modsign\2026-12.xml")) | gh secret set MOD_SIGNING_KEY --repo <owner>/<repo>
-gh secret set MOD_SIGNING_KEY_ID --repo <owner>/<repo> --body 2026-12
+# gh auth login once; the repository: the GitHub remote origin of the current folder (or -Repo <owner>/<name>)
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/set-signing-secrets.ps1 -KeyId 2026-12 -ModId <mod id>
 ```
+
+`set-signing-secrets.ps1` checks the key (private, RSA-2048+, exponent 65537), sends it as base64 through the standard
+input of `gh secret set` (never on a command line or in a file) with its id, and prints the public key and the
+`SIGNATURE_TRUSTS` anchor; `-WhatIf` checks only, `-PerMod` names the secrets `..._<mod id>`. VS Code (ModLib): tasks
+"Release: New Signing Key" and "Release: Set Signing Secrets".
 
 A repository releasing several mods with different keys: `MOD_SIGNING_KEY_<mod id>` / `MOD_SIGNING_KEY_ID_<mod id>`.
 Without a key the release is made unsigned (a warning). The Steam Workshop upload is not made by the CI: sign the
