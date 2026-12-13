@@ -5,6 +5,9 @@ obj/
 3385996759/debug/*/ModConf/
 3385996759/debug/*/ModImg/
 3385996759/debug/*/SteamImg/
+# Signature of a local build (sign-mod.ps1 before the Workshop upload; the CI signs the zips itself)
+3385996759/debug*/*/ModSignature.json
+3385996759/debug*/*/ModSignature.sig
 # Auto-build watcher errors, release zips
 **/scripts/auto-built-errors.log
 dist/
