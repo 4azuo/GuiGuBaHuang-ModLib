@@ -41,10 +41,10 @@ namespace ModLib.Helper
         private static GameObject CopyHidden(GameObject go, Transform parent)
         {
             if (go == null) return null;
-            var copy = UnityEngine.Object.Instantiate(go, parent, false);
-            copy.name = "ModLib_Sample_" + go.name;
-            copy.SetActive(false);
-            return copy;
+            var clone = UnityEngine.Object.Instantiate(go, parent, false);
+            clone.name = "ModLib_Sample_" + go.name;
+            clone.SetActive(false);
+            return clone;
         }
 
         /// <summary>The objects of a sample (names, components, sprites, sizes), a few levels deep: the log tells its parts.</summary>
