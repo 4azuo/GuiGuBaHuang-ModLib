@@ -9,10 +9,10 @@ using static ModLib.Object.UIItemBase;
 namespace ModLib.Object
 {
     /// <summary>
-    /// Dropdown: a toggle shows the current value; a click opens the options in a UIPopupMenu right under it (2.4.8: rows of
+    /// Dropdown: a toggle shows the current value; a click opens the options in a UIPopupMenu right under it (2.4.9: rows of
     /// the same height, the current one chosen, scrolled when the list is long; a click outside, a right click or Escape
     /// closes it), in the look of the game's dropdowns (SelectStyle.Game, the default) or of ModLib (SelectStyle.ModLib:
-    /// dark, gold border). Before 2.4.8 the options were copies of the toggle.
+    /// dark, gold border). Before 2.4.9 the options were copies of the toggle.
     /// </summary>
     public class UIItemSelect : UIItem<Toggle>
     {
@@ -53,7 +53,7 @@ namespace ModLib.Object
         }
 
         public string[] Selections { get; set; }
-        /// <summary>Not filled since 2.4.8 (the options show in a UIPopupMenu: OptionMenu); kept for the mods built before.</summary>
+        /// <summary>Not filled since 2.4.9 (the options show in a UIPopupMenu: OptionMenu); kept for the mods built before.</summary>
         public List<Toggle> SelectionItems { get; } = new List<Toggle>();
         public int SelectedIndex { get; set; } = 0;
         /// <summary>The menu of the options while it is open (null: closed).</summary>
@@ -194,7 +194,7 @@ namespace ModLib.Object
         }
 
         /// <summary>
-        /// Positions the option list under the main toggle (since 2.4.8 the list is placed when it opens: an open list is closed).
+        /// Positions the option list under the main toggle (since 2.4.9 the list is placed when it opens: an open list is closed).
         /// </summary>
         public virtual void UpdatePos()
         {

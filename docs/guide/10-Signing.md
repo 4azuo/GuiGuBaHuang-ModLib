@@ -197,7 +197,7 @@ signed now" while unsigned builds are tested; it changes nothing for the players
 `ModSignatureHelper` (ModLib 2.4.8+): `Register(modId, entryType)`, `Mods`, `Get(modId)` (an `Info`: `Files`, `Source`,
 `Steam`, `Runtime`, `RuntimeDetail`, `Peers`, `Domain`, `PublisherName`, `WorkshopId`, `Manifest`, `Pin`), `OnChecked`
 (worker thread), `Verify(peerModId)`, `CorePatchedBy`, `ScanPatches(force)`, `AcceptChanges`, `OverlayOff`,
-`CheckRows(modId)` / `VerdictOf(modId)` (the checks of a mod as the player sees them, `Confirmed` / `Warning` / `Danger`),
+2.4.9: `CheckRows(modId)` / `VerdictOf(modId)` (the checks of a mod as the player sees them, `Confirmed` / `Warning` / `Danger`),
 `OpenCheckWindow(modId, title)`, `VerdictIcon(verdict)`; pure: `Evaluate(modId, info, mods, corePatchedBy)`, `VerdictOf(rows)`,
 `CheckFiles`, `CheckWithSource`, `VerifySignature`, `ParseManifest`, `ParseKeySource`, `ParseKeyUrl`,
 `WorkshopIdOfPath`, `EvaluateSteam`, `ParseTrusts`, `CheckPeerFiles`, `IsProtectedCheck`.

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace ModLib.Object
 {
     /// <summary>
-    /// A popup menu (2.4.8): a panel in a MenuStyle (ModLib: dark, gold border, as UISideRail; Game: the light frames of the
+    /// A popup menu (2.4.9): a panel in a MenuStyle (ModLib: dark, gold border, as UISideRail; Game: the light frames of the
     /// game's dropdowns), above every window, opened
     /// where the player clicked (Show) or right under a component (ShowBelow: a dropdown, UIItemSelect), moved inside the
     /// screen; an optional title, then a row an item: an icon, a text, a line under it, the row lit under the mouse, the

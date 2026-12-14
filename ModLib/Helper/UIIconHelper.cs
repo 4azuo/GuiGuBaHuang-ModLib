@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ModLib.Helper
 {
     /// <summary>
-    /// Small icons drawn by code (2.4.8; no file, no atlas of the game): a disc with a check mark, '!', a cross, three dots,
+    /// Small icons drawn by code (2.4.9; no file, no atlas of the game): a disc with a check mark, '!', a cross, three dots,
     /// 'i', and a folder. For the windows and menus of ModLib (UIPopupMenu, the check window of the signed mods): a sprite
     /// of ICON_SIZE pixels, drawn once, kept for the whole game.
     /// </summary>

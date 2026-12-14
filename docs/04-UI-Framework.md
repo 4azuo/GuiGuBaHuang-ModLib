@@ -23,7 +23,7 @@ Grid: `Columns`/`Rows` are coordinates built from the bounds and `UIHelper.GetUI
 
 An input keeps its focus (`UIInputFocusGuard`, 2.3.11): the game selects the OK button of its window (`UITextInfoLong`'s `G:btnOK`) as soon as an input is selected, so the caret showed for a frame and nothing could be typed. `EventSystem.SetSelectedGameObject` is patched once (the first `AddInput`): while an input of a mod is selected, a new selection is refused unless the player clicks on that object (the mouse pressed over it); clearing the selection stays allowed. Every `UIItemInput` registers itself (`Dispose` unregisters it), nothing to do in a mod.
 
-`AddText`, `AddButton(…, Action act, string text)`, `AddToggle`, `AddSlider`, `AddInput`, `AddSelect` (dropdown: a toggle shows the value, its options open in a `UIPopupMenu` right under it, 2.4.8: `SelectedIndex`, `Selections`, `SetSelections`, `SelectIndex`, `IsShownList`, `OptionMenu`; the look of the game's dropdowns by default, `SetStyle(UIItemSelect.SelectStyle.ModLib)` for the dark one of ModLib, `UIItemSelect.DefaultStyle` for every dropdown that does not choose, `CustomStyle` for its own `MenuStyle`), `AddImage`, and composites `AddCompositeSlider/Toggle/Select/Input` ("prefix + component + postfix"). Each item is fluent:
+`AddText`, `AddButton(…, Action act, string text)`, `AddToggle`, `AddSlider`, `AddInput`, `AddSelect` (dropdown: a toggle shows the value, its options open in a `UIPopupMenu` right under it, 2.4.9: `SelectedIndex`, `Selections`, `SetSelections`, `SelectIndex`, `IsShownList`, `OptionMenu`; the look of the game's dropdowns by default, `SetStyle(UIItemSelect.SelectStyle.ModLib)` for the dark one of ModLib, `UIItemSelect.DefaultStyle` for every dropdown that does not choose, `CustomStyle` for its own `MenuStyle`), `AddImage`, and composites `AddCompositeSlider/Toggle/Select/Input` ("prefix + component + postfix"). Each item is fluent:
 
 ```csharp
 var ui = new UICover<UIFateFeature>(e.ui);
@@ -81,7 +81,7 @@ measured in it, so an item placed on the grid keeps its place on a panel at any 
 followed the canvas: their rows spread out on 16:10, their columns on 21:9). The canvas itself:
 `GetUIScreenWidth()` / `GetUIScreenHeight()` (an item at an edge of the screen).
 
-## Popup menu at the mouse (2.4.8)
+## Popup menu at the mouse (2.4.9)
 
 `UIPopupMenu` is a menu opened where the player clicked (moved inside the screen: left of the point / above it when there
 is no room), above every window, in the look of `UISideRail` (dark panel, gold border): an optional title, then a row an

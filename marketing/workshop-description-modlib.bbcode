@@ -1,4 +1,4 @@
-[h1]Fouru's ModLib — v2.4.8[/h1]
+[h1]Fouru's ModLib — v2.4.9[/h1]
 A shared framework library used by my mods (e.g. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3161035078]Taoist[/url]). It does nothing on its own — it just lets other mods run.
 
 [h2]⚠ Installation[/h2]
@@ -18,6 +18,7 @@ A shared framework library used by my mods (e.g. [url=https://steamcommunity.com
 [*][b]Widescreen:[/b] the windows of the mods keep their layout on 16:10 and 21:9 screens (2.4.5).
 [*][b]Fixed: breakthroughs[/b] (2.4.6): a unit at full experience gets the breakthrough of its phase back (units could be stuck without the breakthrough button), checked after loading a save and every month.
 [*]Translations: each mod's text can be replaced through LocalText.json; any mod can add a language to the language selector of the title screen (2.4.8).
+[*][b]Genuine mods[/b] (2.4.9): the button of each signed mod on the title screen shows whether it is the one of its author (green: confirmed, amber: not verified yet, red: a problem); a click shows the result of each check. A mod with a problem is listed in the top-left corner with a warning: a fake copy may carry malware.
 [/list]
 
 [h2]Features (for modders)[/h2]
@@ -33,6 +34,7 @@ A shared framework library used by my mods (e.g. [url=https://steamcommunity.com
 [*][b]Achievements and battle power (2.4.0):[/b] a mod declares its achievements in its ModChild (conditions checked every month, a bonus of its own); the battle power of a unit is shared, each mod adds what it gives.
 [*][b]Websites (2.4.6):[/b] a mod adds its own website to the Websites window ([i]WebsiteHelper.Register[/i]: a link, or a page of its own); the Fouru account is shared by every mod.
 [*][b]Game rules (2.4.6, 2.4.7):[/b] which battles are spars or arenas, so a death there is not a kill ([i]DungeonHelper[/i]); the special NPCs of the game that random events should leave alone, such as the heroines of the Five Blooms DLC ([i]SpecialNpcHelper[/i]).
+[*][b]Popup menus and dropdowns (2.4.9):[/b] [i]UIPopupMenu[/i] opens a menu at the mouse or under a component (the look of the game or of ModLib); the dropdowns open their options in it, in the look of the game's own dropdowns.
 [*][b]Languages (2.4.8):[/b] a mod adds a language with [i]ModConf/languages.json[/i] and its texts in [i]ModConf/<code>/[/i].
 [*][b]Helpers:[/b] units, items, async and delay functions, Workshop descriptions as rich text, UI automation for tests, and more.
 [*][b]Debug and logging:[/b] several log levels, error dialogs, and a profiler (the time spent by each mod, event handler and section of code, apart from the game's own work).

@@ -32,7 +32,7 @@ namespace ModLib.Helper
         public static TextMeshProUGUI TmpSample { get; private set; }
         /// <summary>
         /// The list of the game's language dropdown (UIGameSetting.goLanguageRoot) and one of its rows (goLanguageItem), hidden
-        /// copies: the look of UIPopupMenu.MenuStyle.Game (2.4.8; null when the game has no such objects).
+        /// copies: the look of UIPopupMenu.MenuStyle.Game (2.4.9; null when the game has no such objects).
         /// </summary>
         public static GameObject SelectListSample { get; private set; }
         public static GameObject SelectItemSample { get; private set; }
