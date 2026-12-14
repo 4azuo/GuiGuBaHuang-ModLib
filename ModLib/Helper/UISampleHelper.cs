@@ -30,6 +30,49 @@ namespace ModLib.Helper
         public static Toggle ToggleSample { get; private set; }
         /// <summary>Sample TextMeshPro text (game font and sprites) for the twins of TextIconHelper</summary>
         public static TextMeshProUGUI TmpSample { get; private set; }
+        /// <summary>
+        /// The list of the game's language dropdown (UIGameSetting.goLanguageRoot) and one of its rows (goLanguageItem), hidden
+        /// copies: the look of UIPopupMenu.MenuStyle.Game (2.4.8; null when the game has no such objects).
+        /// </summary>
+        public static GameObject SelectListSample { get; private set; }
+        public static GameObject SelectItemSample { get; private set; }
+
+        /// <summary>A hidden copy of a game object (a sample).</summary>
+        private static GameObject CopyHidden(GameObject go, Transform parent)
+        {
+            if (go == null) return null;
+            var copy = UnityEngine.Object.Instantiate(go, parent, false);
+            copy.name = "ModLib_Sample_" + go.name;
+            copy.SetActive(false);
+            return copy;
+        }
+
+        /// <summary>The objects of a sample (names, components, sprites, sizes), a few levels deep: the log tells its parts.</summary>
+        public static string Describe(GameObject go, int depth = 3)
+        {
+            if (go == null) return "null";
+            var sb = new System.Text.StringBuilder();
+            void Walk(Transform t, int level)
+            {
+                var rt = t.GetComponent<RectTransform>();
+                sb.Append(new string(' ', level * 2)).Append(t.name).Append(rt != null ? $" [{rt.rect.width:0}x{rt.rect.height:0}]" : string.Empty).Append(':');
+                foreach (var c in t.GetComponents<Component>())
+                {
+                    var name = c.GetIl2CppType().Name;
+                    if (name == "RectTransform" || name == "CanvasRenderer") continue;
+                    sb.Append(' ').Append(name);
+                    var img = c.TryCast<Image>();
+                    if (img != null) sb.Append($"({(img.sprite != null ? img.sprite.name : "-")},{img.type},{img.color})");
+                    var txt = c.TryCast<Text>();
+                    if (txt != null) sb.Append($"({txt.fontSize},{txt.color},{txt.alignment})");
+                }
+                sb.Append('\n');
+                if (level < depth)
+                    for (var i = 0; i < t.childCount; i++) Walk(t.GetChild(i), level + 1);
+            }
+            Walk(go.transform, 0);
+            return sb.ToString();
+        }
 
         /// <summary>
         /// Loads UI sample components from game UIs for cloning.
@@ -57,6 +100,13 @@ namespace ModLib.Helper
                     SliderSample = s.ui.sliSoundMain.Create(canvasGO.transform);
                     TextSample = s.ui.textSystemOK.Create(canvasGO.transform);
                     ToggleSample = s.ui.tglWindow.Create(canvasGO.transform);
+                    try
+                    {
+                        SelectListSample = CopyHidden(s.ui.goLanguageRoot, canvasGO.transform);
+                        SelectItemSample = CopyHidden(s.ui.goLanguageItem, canvasGO.transform);
+                        DebugHelper.WriteLine($"UISample select list:\n{Describe(SelectListSample, 2)}UISample select item:\n{Describe(SelectItemSample)}");
+                    }
+                    catch (System.Exception ex) { DebugHelper.WriteLine($"UISample select list: {ex.Message}"); }
                 }
 
                 using (var s = new UISample<UIModWorkshopUpload>(UIType.ModWorkshopUpload))

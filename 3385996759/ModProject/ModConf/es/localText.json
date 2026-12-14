@@ -733,5 +733,150 @@
 		"id": "999990146",
 		"key": "libtxt999990146",
 		"en|ch|tc|kr": "{0} espera {1} de su autor, pero el {1} instalado no lo es ({2}). Reinstala {1} desde su página oficial."
+	},
+	{
+		"id": "999990150",
+		"key": "libtxt999990150",
+		"en|ch|tc|kr": "Los archivos del mod son los que firmó su autor."
+	},
+	{
+		"id": "999990151",
+		"key": "libtxt999990151",
+		"en|ch|tc|kr": "La firma de los archivos, con las claves que el autor publica en {0}."
+	},
+	{
+		"id": "999990152",
+		"key": "libtxt999990152",
+		"en|ch|tc|kr": "Elemento {0} del Steam Workshop, publicado por {1}."
+	},
+	{
+		"id": "999990153",
+		"key": "libtxt999990153",
+		"en|ch|tc|kr": "La DLL en ejecución es la firmada y ningún otro mod la parcheó."
+	},
+	{
+		"id": "999990154",
+		"key": "libtxt999990154",
+		"en|ch|tc|kr": "Verificación cruzada de {0}"
+	},
+	{
+		"id": "999990155",
+		"key": "libtxt999990155",
+		"en|ch|tc|kr": "Superado"
+	},
+	{
+		"id": "999990156",
+		"key": "libtxt999990156",
+		"en|ch|tc|kr": "Problema"
+	},
+	{
+		"id": "999990157",
+		"key": "libtxt999990157",
+		"en|ch|tc|kr": "Comprobando"
+	},
+	{
+		"id": "999990158",
+		"key": "libtxt999990158",
+		"en|ch|tc|kr": "{0}: comprobación de mod auténtico"
+	},
+	{
+		"id": "999990159",
+		"key": "libtxt999990159",
+		"en|ch|tc|kr": "Verde: superado. Ámbar: sin verificar (sin conexión, aún sin clave publicada...): no indica una copia falsa. Rojo: se encontró un problema. Una comprobación que el mod no declara no se muestra."
+	},
+	{
+		"id": "999990160",
+		"key": "libtxt999990160",
+		"en|ch|tc|kr": "Otro mod parcheó las comprobaciones de ModLib ({0}): ningún resultado de abajo es fiable."
+	},
+	{
+		"id": "999990161",
+		"key": "libtxt999990161",
+		"en|ch|tc|kr": "Otro mod parcheó el código de este mod ({0}): ningún resultado de abajo es fiable."
+	},
+	{
+		"id": "999990162",
+		"key": "libtxt999990162",
+		"en|ch|tc|kr": "Este mod no declara ninguna comprobación (sin firma, sin fuente de claves, ningún mod lo respalda): no se puede confirmar que sea el de su autor."
+	},
+	{
+		"id": "999990163",
+		"key": "libtxt999990163",
+		"en|ch|tc|kr": "Un mod falso puede contener malware o un virus: revisa tú mismo estos mods y reinstálalos desde las páginas de sus autores."
+	},
+	{
+		"id": "999990164",
+		"key": "libtxt999990164",
+		"en|ch|tc|kr": "Comprobar mod auténtico"
+	},
+	{
+		"id": "999990165",
+		"key": "libtxt999990165",
+		"en|ch|tc|kr": "Abrir carpeta de datos guardados"
+	},
+	{
+		"id": "999990166",
+		"key": "libtxt999990166",
+		"en|ch|tc|kr": "{0} declara que confía en este mod y lo comprobó con las claves o el publicador de Steam escritos en su propio código."
+	},
+	{
+		"id": "999990167",
+		"key": "libtxt999990167",
+		"en|ch|tc|kr": "Confirmado: el mod de su autor"
+	},
+	{
+		"id": "999990168",
+		"key": "libtxt999990168",
+		"en|ch|tc|kr": "Sin verificar"
+	},
+	{
+		"id": "999990169",
+		"key": "libtxt999990169",
+		"en|ch|tc|kr": "Posiblemente una copia falsa"
+	},
+	{
+		"id": "999990170",
+		"key": "libtxt999990170",
+		"en|ch|tc|kr": "Todas las comprobaciones que declara este mod se superaron."
+	},
+	{
+		"id": "999990171",
+		"key": "libtxt999990171",
+		"en|ch|tc|kr": "No se encontró ningún problema, pero no todas las comprobaciones pudieron confirmarlo: una sin terminar, sin conexión o el mod aún no está firmado."
+	},
+	{
+		"id": "999990172",
+		"key": "libtxt999990172",
+		"en|ch|tc|kr": "Una comprobación encontró un problema: esta copia puede no ser la de su autor."
+	},
+	{
+		"id": "999990173",
+		"key": "libtxt999990173",
+		"en|ch|tc|kr": "Comprobaciones"
+	},
+	{
+		"id": "999990174",
+		"key": "libtxt999990174",
+		"en|ch|tc|kr": "no se pudo conectar (¿sin conexión?)"
+	},
+	{
+		"id": "999990175",
+		"key": "libtxt999990175",
+		"en|ch|tc|kr": "el autor aún no ha publicado una clave"
+	},
+	{
+		"id": "999990176",
+		"key": "libtxt999990176",
+		"en|ch|tc|kr": "aún no hay clave guardada: se comprobará en el próximo inicio"
+	},
+	{
+		"id": "999990177",
+		"key": "libtxt999990177",
+		"en|ch|tc|kr": "Sin verificar"
+	},
+	{
+		"id": "999990178",
+		"key": "libtxt999990178",
+		"en|ch|tc|kr": "Sin verificar (sin conexión, aún sin clave publicada...): no indica una copia falsa; se comprobará en el próximo inicio."
 	}
 ]

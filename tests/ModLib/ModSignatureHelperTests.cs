@@ -208,5 +208,96 @@ namespace UnitTests.ModLib
             Check.False(ModSignatureHelper.IsProtectedCheck(typeof(Check).GetMethod(nameof(Check.True))), "other code");
             Check.False(ModSignatureHelper.IsProtectedCheck(null), "null");
         }
+
+        private static ModSignatureHelper.Info Signed(string id, string name = null) => new ModSignatureHelper.Info
+        {
+            ModId = id,
+            Name = name ?? id,
+            Files = ModSignatureHelper.FilesStatus.Valid,
+            Source = ModSignatureHelper.SourceStatus.Verified,
+            Domain = "fpage.example",
+            Steam = ModSignatureHelper.SteamStatus.Listed,
+            WorkshopId = "123",
+            PublisherName = "Fouru",
+            Runtime = ModSignatureHelper.RuntimeStatus.Intact,
+        };
+
+        [TestMethod, Description("Evaluate: the declared checks only, the cross-checks of the mods trusting it; VerdictOf Confirmed / Warning / Danger")]
+        public void Evaluate_RowsAndVerdict()
+        {
+            var taoist = Signed("taoist");
+            var dao = Signed("dao", "Dao of Creation");
+            dao.Peers["taoist"] = new ModSignatureHelper.Peer { ModId = "taoist", Status = ModSignatureHelper.PeerStatus.Genuine };
+            var mods = new[] { taoist, dao };
+            var rows = ModSignatureHelper.Evaluate("taoist", taoist, mods, null);
+            Check.True(rows.Count == 5, "4 own checks and the cross-check", rows.Count);
+            Check.True(rows[4].Kind == ModSignatureHelper.CheckKind.Peer && rows[4].Subject == "dao", "the cross-check names the mod that made it", rows[4].Subject);
+            Check.True(ModSignatureHelper.VerdictOf(rows) == ModSignatureHelper.Verdict.Confirmed, "every check passed", null);
+
+            //not declared: left out
+            var local = new ModSignatureHelper.Info { ModId = "local", Files = ModSignatureHelper.FilesStatus.Unsigned, Source = ModSignatureHelper.SourceStatus.NotDeclared,
+                Steam = ModSignatureHelper.SteamStatus.NotWorkshop, Runtime = ModSignatureHelper.RuntimeStatus.NotChecked };
+            Check.True(ModSignatureHelper.Evaluate("local", local, mods, null).Count == 0, "no check declared", null);
+            Check.True(ModSignatureHelper.VerdictOf(ModSignatureHelper.Evaluate("none", null, mods, null)) == ModSignatureHelper.Verdict.Warning, "not registered: warning", null);
+
+            //offline: red, not a problem
+            taoist.Steam = ModSignatureHelper.SteamStatus.Unreachable;
+            rows = ModSignatureHelper.Evaluate("taoist", taoist, mods, null);
+            Check.True(rows[2].Ok == false && !rows[2].Problem, "offline: not passed, no problem", null);
+            Check.True(rows[2].State == ModSignatureHelper.RowState.Unverified, "offline: not verified", rows[2].State);
+            Check.True(rows[0].State == ModSignatureHelper.RowState.Passed, "files: passed", rows[0].State);
+            Check.True(ModSignatureHelper.VerdictOf(rows) == ModSignatureHelper.Verdict.Warning, "offline: warning", null);
+
+            //pending: neither
+            taoist.Steam = ModSignatureHelper.SteamStatus.Pending;
+            rows = ModSignatureHelper.Evaluate("taoist", taoist, mods, null);
+            Check.True(rows[2].Ok == null && ModSignatureHelper.VerdictOf(rows) == ModSignatureHelper.Verdict.Warning, "pending: warning", null);
+            Check.True(rows[2].State == ModSignatureHelper.RowState.Checking, "pending: checking", rows[2].State);
+
+            //a fake peer: danger of the peer, not of the mod that found it
+            taoist.Steam = ModSignatureHelper.SteamStatus.Listed;
+            dao.Peers["taoist"].Status = ModSignatureHelper.PeerStatus.Fake;
+            Check.True(ModSignatureHelper.VerdictOf(ModSignatureHelper.Evaluate("taoist", taoist, mods, null)) == ModSignatureHelper.Verdict.Danger, "fake by the cross-check", null);
+            Check.True(ModSignatureHelper.VerdictOf(ModSignatureHelper.Evaluate("dao", dao, mods, null)) == ModSignatureHelper.Verdict.Confirmed, "the checking mod stays confirmed", null);
+
+            //patched: nothing green
+            dao.Peers["taoist"].Status = ModSignatureHelper.PeerStatus.Genuine;
+            rows = ModSignatureHelper.Evaluate("taoist", taoist, mods, "evil (MOD_evil)");
+            Check.True(rows.TrueForAll(x => x.Ok == false && x.State == ModSignatureHelper.RowState.Problem), "the checks of ModLib patched: every check a problem", null);
+            taoist.Runtime = ModSignatureHelper.RuntimeStatus.Patched;
+            rows = ModSignatureHelper.Evaluate("taoist", taoist, mods, null);
+            Check.True(rows.TrueForAll(x => x.Ok == false) && ModSignatureHelper.VerdictOf(rows) == ModSignatureHelper.Verdict.Danger, "the code of the mod patched: danger", null);
+        }
+
+        [TestMethod, Description("UIIconHelper: distances of the shapes; the icons: a clear corner, a white glyph on a colored disc")]
+        public void UIIconHelper_Shapes()
+        {
+            Check.True(Math.Abs(UIIconHelper.SegmentDistance(5, 3, 0, 0, 10, 0) - 3) < 1e-4, "above the middle", null);
+            Check.True(Math.Abs(UIIconHelper.SegmentDistance(13, 4, 0, 0, 10, 0) - 5) < 1e-4, "past the end", null);
+            Check.True(Math.Abs(UIIconHelper.SegmentDistance(3, 4, 0, 0, 0, 0) - 5) < 1e-4, "a point segment", null);
+            Check.True(UIIconHelper.RoundRectDistance(10, 10, 10, 10, 5, 5, 1) < 0, "inside a rounded rectangle", null);
+            Check.True(Math.Abs(UIIconHelper.RoundRectDistance(20, 10, 10, 10, 5, 5, 1) - 5) < 1e-4, "right of it", null);
+            foreach (UIIconHelper.Icon icon in Enum.GetValues(typeof(UIIconHelper.Icon)))
+                Check.True(UIIconHelper.Pixel(icon, 0.5f, 0.5f).a == 0f, $"{icon}: the corner is clear", null);
+            var ok = UIIconHelper.Pixel(UIIconHelper.Icon.Ok, 27f, 22f);
+            Check.True(ok.a == 1f && ok.r > 0.95f && ok.g > 0.95f && ok.b > 0.95f, "Ok: white on the check mark", ok);
+            var disc = UIIconHelper.Pixel(UIIconHelper.Icon.Danger, 32f, 52f);
+            Check.True(disc.a == 1f && disc.r > disc.g, "Danger: a red disc", disc);
+        }
+
+        [TestMethod, Description("UIPopupMenu.Place: at the wanted corner, else its right edge / bottom at the flip lines, inside the screen")]
+        public void UIPopupMenu_Place()
+        {
+            var p = global::ModLib.Object.UIPopupMenu.Place(102, 498, 200, 100, 1920, 1080, 98, 502);
+            Check.True(p.x == 102 && p.y == 498, "right of and under the point", p);
+            p = global::ModLib.Object.UIPopupMenu.Place(1852, 498, 200, 100, 1920, 1080, 1848, 502);
+            Check.True(p.x == 1648, "no room on the right: its right edge at the flip line", p);
+            p = global::ModLib.Object.UIPopupMenu.Place(102, 48, 200, 100, 1920, 1080, 98, 52);
+            Check.True(p.y == 152, "no room under: its bottom at the flip line", p);
+            p = global::ModLib.Object.UIPopupMenu.Place(500, 300, 170, 400, 1920, 1080, 670, 330);
+            Check.True(p.x == 500 && p.y == 730, "a dropdown near the bottom: above its toggle", p);
+            p = global::ModLib.Object.UIPopupMenu.Place(102, 48, 200, 2000, 1920, 1080, 98, 52);
+            Check.True(p.y == 1076, "higher than the screen: from its top", p);
+        }
     }
 }

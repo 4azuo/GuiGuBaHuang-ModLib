@@ -23,7 +23,7 @@ Grid: `Columns`/`Rows` are coordinates built from the bounds and `UIHelper.GetUI
 
 An input keeps its focus (`UIInputFocusGuard`, 2.3.11): the game selects the OK button of its window (`UITextInfoLong`'s `G:btnOK`) as soon as an input is selected, so the caret showed for a frame and nothing could be typed. `EventSystem.SetSelectedGameObject` is patched once (the first `AddInput`): while an input of a mod is selected, a new selection is refused unless the player clicks on that object (the mouse pressed over it); clearing the selection stays allowed. Every `UIItemInput` registers itself (`Dispose` unregisters it), nothing to do in a mod.
 
-`AddText`, `AddButton(…, Action act, string text)`, `AddToggle`, `AddSlider`, `AddInput`, `AddSelect` (dropdown made of toggles), `AddImage`, and composites `AddCompositeSlider/Toggle/Select/Input` ("prefix + component + postfix"). Each item is fluent:
+`AddText`, `AddButton(…, Action act, string text)`, `AddToggle`, `AddSlider`, `AddInput`, `AddSelect` (dropdown: a toggle shows the value, its options open in a `UIPopupMenu` right under it, 2.4.8: `SelectedIndex`, `Selections`, `SetSelections`, `SelectIndex`, `IsShownList`, `OptionMenu`; the look of the game's dropdowns by default, `SetStyle(UIItemSelect.SelectStyle.ModLib)` for the dark one of ModLib, `UIItemSelect.DefaultStyle` for every dropdown that does not choose, `CustomStyle` for its own `MenuStyle`), `AddImage`, and composites `AddCompositeSlider/Toggle/Select/Input` ("prefix + component + postfix"). Each item is fluent:
 
 ```csharp
 var ui = new UICover<UIFateFeature>(e.ui);
@@ -80,6 +80,36 @@ The panels of the game keep a 16:9 box in the middle of the canvas (on 16:10 the
 measured in it, so an item placed on the grid keeps its place on a panel at any window shape (before 2.4.5 the grids
 followed the canvas: their rows spread out on 16:10, their columns on 21:9). The canvas itself:
 `GetUIScreenWidth()` / `GetUIScreenHeight()` (an item at an edge of the screen).
+
+## Popup menu at the mouse (2.4.8)
+
+`UIPopupMenu` is a menu opened where the player clicked (moved inside the screen: left of the point / above it when there
+is no room), above every window, in the look of `UISideRail` (dark panel, gold border): an optional title, then a row an
+item (an icon, its text, a line under it), the row lit under the mouse, separators, grey disabled items. The chosen item
+(`Item.Selected`) is gold with a bar on its left; a list higher than `MAX_HEIGHT_SHARE` of the screen scrolls (the chosen
+item in view). A click on an item closes the menu and runs its action; a click outside, a right click or Escape closes it
+(`ModMaster.OnMonoUpdate` calls `UIPopupMenu.Update()`); `onClosed` runs whatever closed it. Not a game UI: its own canvas (`SORTING_ORDER` 31000, scaled to a 1080 high screen), one
+menu at a time.
+
+```csharp
+UIPopupMenu.Show(new[]
+{
+    new UIPopupMenu.Item("Check genuine mod", () => Check(), UIIconHelper.Get(UIIconHelper.Icon.Ok)) { Hint = "Confirmed" },
+    UIPopupMenu.Item.Separator(),
+    new UIPopupMenu.Item("Open save data folder", () => OpenFolder(), UIIconHelper.Get(UIIconHelper.Icon.Folder)),
+    new UIPopupMenu.Item("Not yet", null) { Enabled = false },
+}, "Taoist 6.6.4");             // screenPoint: default the mouse; width: 0 = as wide as the texts
+```
+
+Its look is a `UIPopupMenu.MenuStyle` (`style` of `Show` / `ShowBelow`): `MenuStyle.ModLib()` (the default: dark panel,
+gold border, light texts) or `MenuStyle.Game(font, fontSize)` (the game's own dropdown: the panel drawn with the sprite of
+the list of the language dropdown of the game settings, a copy of its row for each item, `UISampleHelper.SelectListSample`
+/ `SelectItemSample`, their structure written in the log at start, "UISample select list"; without them
+`MenuStyle.GameFlat`: paper panel, dark border, black texts, the chosen item in the red of the game's titles); or a mod's own (colors, border, outline of the texts, font, sizes).
+`ShowBelow(rectTransform, items, title, onClosed, width, style)` opens it right under a component, at least as wide (above it when there
+is no room under; closed when the component is hidden: its window closed): the dropdown `UIItemSelect` uses it.
+`Current`, `CloseCurrent()`, `Click(index)` / `Texts` (tests), `Place(...)` (pure: where the top left corner goes).
+`UIIconHelper.Get(icon)`: small icons drawn by code (`Ok`, `Warning`, `Danger`, `Pending`, `Info`, `Folder`; no file).
 
 ## Rail beside a window (2.4.4)
 

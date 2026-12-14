@@ -9,11 +9,27 @@ ModLib holds **no key and no address**: each mod declares where its public keys 
 
 ## What the player sees
 
+- **On the title screen**: the version button of each mod (`TitleScreenKit`) shows the **verdict** of its checks as an
+  icon left of its name: green check mark **Confirmed** (every check the mod declares passed), amber `!` **Not verified**
+  (no problem found, but not every check could tell: a check not ended, offline, no key published yet, not signed, no
+  check declared), red cross **Danger** (a check found a problem, or another mod patched the checks). A click opens a menu at the mouse (`UIPopupMenu`):
+  **Check genuine mod** (with the icon and the name of the verdict) and **Open save data folder** (the cache folder of the
+  mod).
+- **The check window** (`ModSignatureHelper.OpenCheckWindow(modId, title)`): a banner with the verdict (its icon, its
+  name, what it means), then a card per check **the mod declares** (a check it does not declare is not shown: not
+  signed, no key source, not a Workshop item, code not checked): its icon, its name, what it checks, a chip (`CheckRow.State`) **Passed**
+  (green), **Not verified** (amber: the check could not tell, e.g. offline or no key published yet: not a sign of a fake
+  copy), **Problem** (red: a sign of a fake or changed copy) or **Checking** (grey), and why it did not pass; for **Peers**, a card per mod that declared it trusts this mod: **Cross-check by &lt;that mod&gt;**.
+  A check is green only when nothing patched the checks: when another mod patched the checks of ModLib
+  (`CorePatchedBy`) or the code of the mod (`Patched`), every card is a problem and the window says why. At the bottom: the
+  legend and, for a mod that did not pass, the warning of malware.
 - **On the screen, during the whole game** (title screen and in the game, top-left corner, above every window, does not
-  take clicks): a line per checked mod, e.g.
-  `Taoist  Files OK  fouru.example OK  Steam: Fouru OK  Code OK  > DaoOfCreation OK`
-  green `OK`, red `!` (a problem), grey `?` (not known yet: first start, no network). Hidden in the promo runs of the
-  autotest (`AutoTestRunner.IsPromoRun`) and with `ModSignatureHelper.OverlayOff`.
+  take clicks), two separate groups: the mods with a **problem** in red, each with the checks that found it, e.g.
+  `Taoist  Steam: SomeoneElse !  Cross-check by Dao of Creation !`, then a warning that a fake mod may carry malware or a
+  virus (check the mods, reinstall them from the pages of their authors); the mods **not verified** in amber, each with
+  the checks that could not tell, e.g. `Dao of Creation  fpage.site ?  Steam ?`, then a note that it is not a sign of a
+  fake copy (checked again at the next start). Nothing is shown when every mod passed. Hidden in the promo runs of the autotest (`AutoTestRunner.IsPromoRun`) and with
+  `ModSignatureHelper.OverlayOff`.
 - **At the start of the game** (from the title screen, when the checks ended or after `WARN_WAIT_MS` = 20 s): a window
   with the problems of every mod (texts `libtxt999990129`-`146`); **later in the game**, a new problem (a patch found by
   the Code check) opens it again, each problem once. A change of the key source domain or of the Workshop publisher gets
@@ -180,7 +196,9 @@ signed now" while unsigned builds are tested; it changes nothing for the players
 
 `ModSignatureHelper` (ModLib 2.4.8+): `Register(modId, entryType)`, `Mods`, `Get(modId)` (an `Info`: `Files`, `Source`,
 `Steam`, `Runtime`, `RuntimeDetail`, `Peers`, `Domain`, `PublisherName`, `WorkshopId`, `Manifest`, `Pin`), `OnChecked`
-(worker thread), `Verify(peerModId)`, `CorePatchedBy`, `ScanPatches(force)`, `AcceptChanges`, `OverlayOff`; pure:
+(worker thread), `Verify(peerModId)`, `CorePatchedBy`, `ScanPatches(force)`, `AcceptChanges`, `OverlayOff`,
+`CheckRows(modId)` / `VerdictOf(modId)` (the checks of a mod as the player sees them, `Confirmed` / `Warning` / `Danger`),
+`OpenCheckWindow(modId, title)`, `VerdictIcon(verdict)`; pure: `Evaluate(modId, info, mods, corePatchedBy)`, `VerdictOf(rows)`,
 `CheckFiles`, `CheckWithSource`, `VerifySignature`, `ParseManifest`, `ParseKeySource`, `ParseKeyUrl`,
 `WorkshopIdOfPath`, `EvaluateSteam`, `ParseTrusts`, `CheckPeerFiles`, `IsProtectedCheck`.
 

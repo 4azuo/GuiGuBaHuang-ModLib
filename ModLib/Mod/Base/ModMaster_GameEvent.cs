@@ -763,6 +763,8 @@ namespace ModLib.Mod
         {
             // windows waiting for their UI of the game (UICustom1.WhenFree / UICustom2.WhenFree)
             ModLib.Object.UICustomQueue.Update();
+            // the popup menu: a right click or Escape closes it
+            ModLib.Object.UIPopupMenu.Update();
             EventHelper.RunMinorEvents("OnMonoUpdate");
         }
         #endregion

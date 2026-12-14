@@ -34,8 +34,9 @@ namespace ModLib.Helper
     ///          written in the code of the declaring mod, so a copy of the peer cannot change them), checked for it.
     /// A mod declares its key source with a constant of its entry class:
     ///   namespace MOD_&lt;id&gt; { public class ModMain ... { public const string SIGNATURE_KEY_URL = "https://.../&lt;id&gt;.json"; } }
-    /// The results show on the screen during the whole game (a small text in a corner) and the problems in a window when the
-    /// game starts. Nothing is blocked: the checks tell the player, they cannot stop a copy whose every check was changed
+    /// The mods that did not pass show on the screen during the whole game (a small text in a corner), the problems in a
+    /// window when the game starts, and the result of each check of a mod in its check window (its title button, whose icon
+    /// tells the verdict: TitleScreenKit). Nothing is blocked: the checks tell the player, they cannot stop a copy whose every check was changed
     /// (the code of the mod, the URL, the keys are all in its folder); the Steam publisher is the part a copy cannot change.
     /// </summary>
     [ActionCat("Signature")]
@@ -415,6 +416,110 @@ namespace ModLib.Helper
             var problems = CheckFiles(m, folder);
             if (problems.Count > 0) { detail = string.Join(", ", problems.Take(3)) + (problems.Count > 3 ? $" (+{problems.Count - 3})" : string.Empty); return PeerStatus.Fake; }
             return PeerStatus.Genuine;
+        }
+
+        /// <summary>The five checks, as the check window of a mod shows them.</summary>
+        public enum CheckKind { Files, Source, Steam, Code, Peer }
+
+        /// <summary>How sure the player can be that a mod is the one of its author (the icon of its title button).</summary>
+        public enum Verdict
+        {
+            /// <summary>Every check the mod declares passed, and nothing patched the checks.</summary>
+            Confirmed,
+            /// <summary>No problem found, but not confirmed: a check not ended, offline, not signed, no check declared.</summary>
+            Warning,
+            /// <summary>A check found a problem (a changed file, another publisher, a fake peer...), or the checks were patched.</summary>
+            Danger,
+        }
+
+        /// <summary>
+        /// The state of a check as the player sees it: Passed (green), Unverified (amber: the check could not tell, e.g.
+        /// offline or no key published yet: not a sign of a fake copy), Problem (red: a sign of a fake or changed copy, or
+        /// the checks patched), Checking (grey: not ended).
+        /// </summary>
+        public enum RowState { Passed, Unverified, Problem, Checking }
+
+        /// <summary>A check of a mod as the player sees it: shown only when the mod declares it.</summary>
+        public class CheckRow
+        {
+            public CheckKind Kind { get; set; }
+            /// <summary>true passed (green), false not passed (red), null not ended.</summary>
+            public bool? Ok { get; set; }
+            /// <summary>Not passed because of a problem (a copy, a change), not because a check could not tell (offline).</summary>
+            public bool Problem { get; set; }
+            /// <summary>Passed, Unverified, Problem or Checking.</summary>
+            [JsonIgnore] public RowState State => Problem ? RowState.Problem : Ok == true ? RowState.Passed : Ok == null ? RowState.Checking : RowState.Unverified;
+            /// <summary>The result (the name of the status).</summary>
+            public string Status { get; set; }
+            public string Detail { get; set; }
+            /// <summary>Source: the domain; Steam: the Workshop item; Peer: the id of the mod that checked it.</summary>
+            public string Subject { get; set; }
+            /// <summary>Steam: the publisher (name, else SteamID64).</summary>
+            public string Publisher { get; set; }
+        }
+
+        /// <summary>
+        /// The checks of a mod (pure): its own four (a check it does not declare is left out: not signed, no key source, not
+        /// a Workshop item, code not checked) and the cross-checks of the mods that declared they trust it (Peers: which mod
+        /// checked it). A check is passed only when nothing patched the checks (the mod's code or ModLib's): a patch can
+        /// make any result say OK. info: null when the mod is not registered (no own check).
+        /// </summary>
+        public static List<CheckRow> Evaluate(string modId, Info info, IEnumerable<Info> mods, string corePatchedBy)
+        {
+            var rows = new List<CheckRow>();
+            var patched = corePatchedBy != null || info?.Runtime == RuntimeStatus.Patched;
+            void Add(CheckKind kind, bool pending, bool ok, bool problem, string status, string detail, string subject = null, string publisher = null) =>
+                rows.Add(new CheckRow
+                {
+                    Kind = kind,
+                    Ok = pending && !patched ? (bool?)null : ok && !patched,
+                    Problem = patched || (!pending && problem),
+                    Status = status,
+                    Detail = detail,
+                    Subject = subject,
+                    Publisher = publisher,
+                });
+            if (info != null)
+            {
+                if (info.Files != FilesStatus.Unsigned)
+                    Add(CheckKind.Files, info.Files == FilesStatus.Pending, info.Files == FilesStatus.Valid, IsProblem(info.Files), info.Files.ToString(), info.FilesDetail);
+                if (info.Source != SourceStatus.NotDeclared)
+                    Add(CheckKind.Source, info.Source == SourceStatus.Pending, info.Source == SourceStatus.Verified, IsProblem(info.Source), info.Source.ToString(), info.SourceDetail,
+                        info.Domain ?? info.Pin?.Domain);
+                if (info.Steam != SteamStatus.NotWorkshop)
+                    Add(CheckKind.Steam, info.Steam == SteamStatus.Pending, info.Steam == SteamStatus.Listed || info.Steam == SteamStatus.Published, IsProblem(info.Steam),
+                        info.Steam.ToString(), null, info.WorkshopId, info.PublisherName ?? info.Pin?.PublisherName ?? info.PublisherId);
+                if (info.Runtime != RuntimeStatus.NotChecked)
+                    Add(CheckKind.Code, info.Runtime == RuntimeStatus.Pending, info.Runtime == RuntimeStatus.Intact, IsProblem(info.Runtime), info.Runtime.ToString(), info.RuntimeDetail);
+            }
+            foreach (var other in (mods ?? Enumerable.Empty<Info>()).Where(x => x != null && !string.Equals(x.ModId, modId, StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.Name))
+            {
+                if (modId == null || !other.Peers.TryGetValue(modId, out var p)) continue;
+                Add(CheckKind.Peer, p.Status == PeerStatus.Pending, p.Status == PeerStatus.Genuine, IsProblem(p.Status), p.Status.ToString(), p.Detail, other.ModId);
+            }
+            return rows;
+        }
+
+        /// <summary>The verdict of the checks of a mod (pure): Danger on a problem, Confirmed when every shown check passed.</summary>
+        public static Verdict VerdictOf(IList<CheckRow> rows)
+        {
+            if (rows == null || rows.Count == 0) return Verdict.Warning;
+            if (rows.Any(x => x.Problem)) return Verdict.Danger;
+            return rows.All(x => x.Ok == true) ? Verdict.Confirmed : Verdict.Warning;
+        }
+
+        /// <summary>The checks of a loaded mod now (Evaluate with the registered mods and the patches of ModLib's checks).</summary>
+        public static List<CheckRow> CheckRows(string modId) => Evaluate(modId, Get(modId), Mods, CorePatchedBy);
+
+        /// <summary>The verdict of a loaded mod now.</summary>
+        public static Verdict VerdictOf(string modId) => VerdictOf(CheckRows(modId));
+
+        /// <summary>The ids of every mod with a check: registered, or declared trusted by a registered mod.</summary>
+        public static List<string> CheckedModIds()
+        {
+            var mods = Mods;
+            return mods.Select(x => x.ModId).Concat(mods.SelectMany(x => x.Peers.Values.Where(p => p.Status != PeerStatus.Missing).Select(p => p.ModId)))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         /// <summary>Namespaces of the framework the checks run on: a patch of them changes the results.</summary>
@@ -879,17 +984,39 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// The overlay (main thread, every second: ModMaster.OnTimeUpdate1000ms): a line per checked mod in the top-left corner of the screen,
-        /// above every UI, during the whole game; it does not take the clicks.
+        /// The overlay (main thread, every second: ModMaster.OnTimeUpdate1000ms): in the top-left corner of the screen, above
+        /// every UI, during the whole game: a red line per mod with a problem (the checks that found it), then a warning that
+        /// a fake mod may carry malware; an amber line per mod not verified (the checks that could not tell: offline, no key
+        /// published yet), then a note that it is not a sign of a fake copy; nothing when every mod passed. It does not take
+        /// the clicks.
+        /// The results of every check of a mod: its check window (OpenCheckWindow, from its title button).
         /// </summary>
         public static void UpdateOverlay()
         {
             try { ScanPatches(); }
             catch (Exception ex) { DebugHelper.WriteLine($"Signature: patches: {ex.Message}"); }
-            var mods = Mods;
-            var lines = mods.OrderBy(x => x.Name).Select(OverlayLine).ToList();
-            if (CorePatchedBy != null) lines.Insert(0, $"<color=#ff5040><b>ModLib</b> {GameTool.LS("libtxt999990142")} ! {CorePatchedBy}</color>");
-            var text = OverlayOff || lines.Count == 0 || AutoTest.AutoTestRunner.IsPromoRun ? string.Empty : string.Join("\n", lines);
+            //the mods with a problem (red, the checks that found it), then the warning of malware; the mods not verified
+            //(amber, the checks that could not tell: not a sign of a fake copy), then what that means
+            var problems = new List<(string name, string line)>();
+            var unverified = new List<(string name, string line)>();
+            foreach (var id in CheckedModIds())
+            {
+                var rows = CheckRows(id);
+                var name = NameOf(id);
+                if (rows.Any(x => x.State == RowState.Problem))
+                    problems.Add((name, $"<b>{name}</b>  " + string.Join("  ", rows.Where(x => x.State == RowState.Problem).Select(x => $"<color=#ff5040>{ShortLabel(x)} !</color>"))));
+                else if (rows.Any(x => x.State == RowState.Unverified))
+                    unverified.Add((name, $"<b>{name}</b>  " + string.Join("  ", rows.Where(x => x.State == RowState.Unverified).Select(x => $"<color=#ffc040>{ShortLabel(x)} ?</color>"))));
+            }
+            var shown = problems.OrderBy(x => x.name).Select(x => x.line).ToList();
+            if (CorePatchedBy != null) shown.Insert(0, $"<color=#ff5040><b>ModLib</b> {GameTool.LS("libtxt999990142")} ! {CorePatchedBy}</color>");
+            if (shown.Count > 0) shown.Add($"<color=#ff8060>{GameTool.LS("libtxt999990163")}</color>");
+            if (unverified.Count > 0)
+            {
+                shown.AddRange(unverified.OrderBy(x => x.name).Select(x => x.line));
+                shown.Add($"<color=#ffc040>{GameTool.LS("libtxt999990178")}</color>");
+            }
+            var text = OverlayOff || shown.Count == 0 || AutoTest.AutoTestRunner.IsPromoRun ? string.Empty : string.Join("\n", shown);
             try
             {
                 if (_overlay == null || _overlayText == null)
@@ -1006,6 +1133,182 @@ namespace ModLib.Helper
             });
             DebugHelper.WriteLine($"Signature: problems shown: {string.Join(" | ", fresh)}");
         }
+
+        /// <summary>The short name of a check (overlay, title of its card).</summary>
+        public static string ShortLabel(CheckRow r)
+        {
+            switch (r.Kind)
+            {
+                case CheckKind.Files: return GameTool.LS("libtxt999990127");
+                case CheckKind.Source: return r.Subject ?? GameTool.LS("libtxt999990128");
+                case CheckKind.Steam: return r.Publisher == null ? "Steam" : $"Steam: {r.Publisher}";
+                case CheckKind.Code: return GameTool.LS("libtxt999990142");
+                default: return string.Format(GameTool.LS("libtxt999990154"), NameOf(r.Subject));
+            }
+        }
+
+        /// <summary>The name of a check on its card.</summary>
+        public static string CardTitle(CheckRow r)
+        {
+            switch (r.Kind)
+            {
+                case CheckKind.Source: return GameTool.LS("libtxt999990128");
+                case CheckKind.Steam: return "Steam Workshop";
+                default: return ShortLabel(r);
+            }
+        }
+
+        /// <summary>What a check checks (the line under its name).</summary>
+        public static string Description(CheckRow r)
+        {
+            switch (r.Kind)
+            {
+                case CheckKind.Files: return GameTool.LS("libtxt999990150");
+                case CheckKind.Source: return string.Format(GameTool.LS("libtxt999990151"), r.Subject ?? "-");
+                case CheckKind.Steam: return string.Format(GameTool.LS("libtxt999990152"), r.Subject ?? "-", r.Publisher ?? "?");
+                case CheckKind.Code: return GameTool.LS("libtxt999990153");
+                default: return string.Format(GameTool.LS("libtxt999990166"), NameOf(r.Subject));
+            }
+        }
+
+        /// <summary>Why a check did not pass (null: passed or not ended): the usual results in words, else the result and its detail.</summary>
+        public static string Reason(CheckRow r)
+        {
+            if (r.Ok != false) return null;
+            string text;
+            switch (r.Status)
+            {
+                case nameof(SourceStatus.Unreachable): text = GameTool.LS("libtxt999990174"); break;
+                case nameof(SourceStatus.NoKeys): text = GameTool.LS("libtxt999990175"); break;
+                case nameof(FilesStatus.NoKey): text = GameTool.LS("libtxt999990176"); break;
+                default: text = r.Status; break;
+            }
+            return string.IsNullOrEmpty(r.Detail) ? text : $"{text} ({r.Detail})";
+        }
+
+        /// <summary>The color of a verdict, of a check (passed, not passed, not ended).</summary>
+        public static Color VerdictColor(Verdict v) => v == Verdict.Confirmed ? new Color(0.12f, 0.48f, 0.18f) : v == Verdict.Warning ? new Color(0.72f, 0.45f, 0.04f) : new Color(0.72f, 0.12f, 0.08f);
+        public static Color RowColor(CheckRow r)
+        {
+            switch (r.State)
+            {
+                case RowState.Passed: return VerdictColor(Verdict.Confirmed);
+                case RowState.Unverified: return VerdictColor(Verdict.Warning);
+                case RowState.Problem: return VerdictColor(Verdict.Danger);
+                default: return new Color(0.45f, 0.45f, 0.45f);
+            }
+        }
+
+        /// <summary>The text of the chip of a check: Passed, Not verified, Problem, Checking.</summary>
+        public static string StateText(RowState s) =>
+            GameTool.LS(s == RowState.Passed ? "libtxt999990155" : s == RowState.Unverified ? "libtxt999990177" : s == RowState.Problem ? "libtxt999990156" : "libtxt999990157");
+
+        /// <summary>The name of a verdict and what it means.</summary>
+        public static string VerdictTitle(Verdict v) => GameTool.LS(v == Verdict.Confirmed ? "libtxt999990167" : v == Verdict.Warning ? "libtxt999990168" : "libtxt999990169");
+        public static string VerdictText(Verdict v) => GameTool.LS(v == Verdict.Confirmed ? "libtxt999990170" : v == Verdict.Warning ? "libtxt999990171" : "libtxt999990172");
+
+        /// <summary>Sizes of the check window (units of the window).</summary>
+        public const float CARD_H = 62f, CARD_H_REASON = 80f, CARD_GAP = 8f, BANNER_H = 92f, CHIP_W = 120f, CHIP_H = 28f;
+
+        /// <summary>
+        /// The check window of a mod (UITextInfoLong, drawn with UIPanelHelper): a banner with the verdict (its icon, what it
+        /// means), the patches of the checks if any, then a card per check the mod declares (a check it does not declare is
+        /// not shown): its icon, its name, what it checks, a green / amber / red / grey chip (passed, not verified, problem, not ended) and why
+        /// it did not pass; Peers: a card per mod that declared it trusts this mod (Cross-check by that mod). The legend and,
+        /// for a mod that did not pass, the warning of malware at the bottom.
+        /// </summary>
+        public static void OpenCheckWindow(string modId, string title)
+        {
+            UICustom1.WhenFree(() =>
+            {
+                var ui = new UICustom1(string.Format(GameTool.LS("libtxt999990158"), title ?? NameOf(modId)));
+                try { BuildCheckWindow(ui, modId); }
+                catch (Exception ex) { DebugHelper.WriteLine($"Signature: check window of {modId}: {ex}"); }
+            });
+        }
+
+        private static void BuildCheckWindow(UICustomBase ui, string modId)
+        {
+            var info = Get(modId);
+            var rows = CheckRows(modId);
+            var verdict = VerdictOf(rows);
+            var colors = UIPanelHelper.Colors;
+            float left = UIPanelHelper.Left(ui), right = UIPanelHelper.Right(ui), top = UIPanelHelper.Top(ui), bottom = UIPanelHelper.Bottom(ui);
+            var w = right - left;
+            var vc = VerdictColor(verdict);
+            UIItemImage Icon(Sprite s, float cx, float cy, float side)
+            {
+                var img = ui.AddImage(cx, cy, s);
+                img.Size(side, side);
+                img.Item.raycastTarget = false;
+                return img;
+            }
+
+            //the verdict
+            var y = top;
+            UIPanelHelper.Box(ui, left, y, w, BANNER_H, new Color(vc.r, vc.g, vc.b, 0.14f));
+            UIPanelHelper.Box(ui, left, y, 6f, BANNER_H, vc);
+            Icon(VerdictIcon(verdict), left + 52f, y - BANNER_H / 2f, 60f);
+            UIPanelHelper.Text(ui, left + 98f, y - 30f, VerdictTitle(verdict), vc, 22, FontStyle.Bold);
+            UIPanelHelper.Text(ui, left + 98f, y - 62f, VerdictText(verdict), colors.Note, 14);
+            y -= BANNER_H + 12f;
+
+            //the patches: no result can be trusted
+            var notes = new List<string>();
+            if (CorePatchedBy != null) notes.Add(string.Format(GameTool.LS("libtxt999990160"), CorePatchedBy));
+            if (info?.Runtime == RuntimeStatus.Patched) notes.Add(string.Format(GameTool.LS("libtxt999990161"), info.RuntimeDetail));
+            foreach (var n in notes)
+            {
+                UIPanelHelper.Text(ui, left + 8f, y - 11f, n, VerdictColor(Verdict.Danger), 14, FontStyle.Bold);
+                y -= 24f;
+            }
+
+            //the checks
+            y = UIPanelHelper.Group(ui, left, y, w, null, GameTool.LS("libtxt999990173"));
+            y -= 4f;
+            var footer = bottom + (verdict == Verdict.Danger ? 52f : 28f);
+            if (rows.Count == 0)
+            {
+                UIPanelHelper.Box(ui, left, y, w, CARD_H, colors.Card);
+                Icon(UIIconHelper.Get(UIIconHelper.Icon.Info), left + 30f, y - CARD_H / 2f, 30f);
+                UIPanelHelper.Text(ui, left + 58f, y - CARD_H / 2f, GameTool.LS("libtxt999990162"), colors.Text, 14);
+                y -= CARD_H + CARD_GAP;
+            }
+            foreach (var r in rows)
+            {
+                var reason = Reason(r);
+                var h = reason == null ? CARD_H : CARD_H_REASON;
+                if (y - h < footer) break;
+                var rc = RowColor(r);
+                UIPanelHelper.Box(ui, left, y, w, h, colors.Card);
+                UIPanelHelper.Box(ui, left, y, 4f, h, rc);
+                Icon(RowIcon(r), left + 30f, y - h / 2f, 30f);
+                UIPanelHelper.Text(ui, left + 58f, y - 19f, CardTitle(r), colors.Text, 17, FontStyle.Bold);
+                UIPanelHelper.Text(ui, left + 58f, y - 42f, Description(r), colors.Note, 13);
+                if (reason != null) UIPanelHelper.Text(ui, left + 58f, y - 62f, reason, rc, 13, FontStyle.Italic);
+                //the chip
+                var chipLeft = right - CHIP_W - 14f;
+                var chipTop = y - (h - CHIP_H) / 2f;
+                UIPanelHelper.Box(ui, chipLeft, chipTop, CHIP_W, CHIP_H, rc);
+                UIPanelHelper.Center(ui, chipLeft + CHIP_W / 2f, chipTop - CHIP_H / 2f,
+                    StateText(r.State), Color.white, 14, FontStyle.Bold);
+                y -= h + CARD_GAP;
+            }
+
+            //the bottom: the warning of malware, the legend
+            if (verdict == Verdict.Danger)
+                UIPanelHelper.Text(ui, left + 8f, bottom + 36f, GameTool.LS("libtxt999990163"), VerdictColor(Verdict.Danger), 14, FontStyle.Bold);
+            UIPanelHelper.Text(ui, left + 8f, bottom + 12f, GameTool.LS("libtxt999990159"), colors.Grey, 12, FontStyle.Italic);
+        }
+
+        /// <summary>The icon of a verdict (UIIconHelper): a green check mark (Confirmed), an amber '!' (Warning), a red cross (Danger).</summary>
+        public static Sprite VerdictIcon(Verdict v) =>
+            UIIconHelper.Get(v == Verdict.Confirmed ? UIIconHelper.Icon.Ok : v == Verdict.Warning ? UIIconHelper.Icon.Warning : UIIconHelper.Icon.Danger);
+
+        /// <summary>The icon of a check: passed, not verified, problem, not ended.</summary>
+        public static Sprite RowIcon(CheckRow r) =>
+            UIIconHelper.Get(r.State == RowState.Passed ? UIIconHelper.Icon.Ok : r.State == RowState.Unverified ? UIIconHelper.Icon.Warning
+                : r.State == RowState.Problem ? UIIconHelper.Icon.Danger : UIIconHelper.Icon.Pending);
 
         #endregion
     }

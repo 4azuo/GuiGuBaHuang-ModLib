@@ -1,4 +1,5 @@
 ﻿using ModLib.Helper;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -8,14 +9,56 @@ using static ModLib.Object.UIItemBase;
 namespace ModLib.Object
 {
     /// <summary>
-    /// Dropdown made of toggles: a main toggle shows the current value and opens the option list.
+    /// Dropdown: a toggle shows the current value; a click opens the options in a UIPopupMenu right under it (2.4.8: rows of
+    /// the same height, the current one chosen, scrolled when the list is long; a click outside, a right click or Escape
+    /// closes it), in the look of the game's dropdowns (SelectStyle.Game, the default) or of ModLib (SelectStyle.ModLib:
+    /// dark, gold border). Before 2.4.8 the options were copies of the toggle.
     /// </summary>
     public class UIItemSelect : UIItem<Toggle>
     {
+        /// <summary>The look of the list of options.</summary>
+        public enum SelectStyle
+        {
+            /// <summary>The light frames of the game's dropdowns, the font and size of the toggle.</summary>
+            Game,
+            /// <summary>The dark panel of ModLib (UIPopupMenu.MenuStyle.ModLib), gold border.</summary>
+            ModLib,
+        }
+
+        /// <summary>The look of the dropdowns that do not choose theirs (Style null).</summary>
+        public static SelectStyle DefaultStyle { get; set; } = SelectStyle.Game;
+
+        /// <summary>The look of this dropdown (null: DefaultStyle).</summary>
+        public SelectStyle? Style { get; set; }
+
+        /// <summary>A custom look of the list (wins over Style; a new one each time: ShowBelow fits it to the toggle).</summary>
+        public Func<UIPopupMenu.MenuStyle> CustomStyle { get; set; }
+
+        /// <summary>Chooses the look of the list (fluent).</summary>
+        public UIItemSelect SetStyle(SelectStyle style)
+        {
+            Style = style;
+            return this;
+        }
+
+        /// <summary>The look of the list now (MenuStyle): CustomStyle, else Style / DefaultStyle.</summary>
+        public UIPopupMenu.MenuStyle MenuStyleNow()
+        {
+            var custom = CustomStyle?.Invoke();
+            if (custom != null) return custom;
+            if ((Style ?? DefaultStyle) == SelectStyle.ModLib) return UIPopupMenu.MenuStyle.ModLib();
+            Text label = null;
+            try { label = Item.GetComponentInChildren<Text>(); } catch { }
+            return UIPopupMenu.MenuStyle.Game(label?.font, label != null && label.fontSize > 0 ? label.fontSize : 14);
+        }
+
         public string[] Selections { get; set; }
+        /// <summary>Not filled since 2.4.8 (the options show in a UIPopupMenu: OptionMenu); kept for the mods built before.</summary>
         public List<Toggle> SelectionItems { get; } = new List<Toggle>();
         public int SelectedIndex { get; set; } = 0;
-        public bool IsShownList => Item.isOn;
+        /// <summary>The menu of the options while it is open (null: closed).</summary>
+        public UIPopupMenu OptionMenu { get; private set; }
+        public bool IsShownList => OptionMenu != null && OptionMenu.IsAlive;
 
         /// <summary>
         /// Creates the item and registers it in the owner UI (and the current page when paging is used).
@@ -37,28 +80,12 @@ namespace ModLib.Object
         }
 
         /// <summary>
-        /// Rebuilds the option list.
+        /// Sets the options (an open list is closed).
         /// </summary>
         public void SetSelections(string[] selections)
         {
-            //clear
-            foreach (var item in SelectionItems)
-            {
-                // the whole option (its label and background), not only its Toggle
-                try { if (item != null && item.gameObject != null) UnityEngine.Object.Destroy(item.gameObject); } catch { }
-            }
-            SelectionItems.Clear();
-
-            //add new
-            Selections = selections;
-            for (var i = 0; i < selections.Length; i++)
-            {
-                var comp = Item.Copy(UI.UIBase).Set(false, $"　{selections[i]}");
-                comp.gameObject.SetActive(false);
-                comp.onValueChanged.AddListener(ActionHelper.TracedUnityAction<bool>((v) => OnSubChanged(comp), fin: (v) => UI.UpdateUI()));
-                SelectionItems.Add(comp);
-            }
-            UpdatePos();
+            if (IsShownList) CloseList();
+            Selections = selections ?? new string[0];
         }
 
         /// <summary>
@@ -78,7 +105,8 @@ namespace ModLib.Object
         /// </summary>
         public void UpdateSelectedIndex()
         {
-            Item.Set(false, SelectionItems[SelectedIndex].GetComponentInChildren<Text>().text);
+            var text = Selections != null && SelectedIndex >= 0 && SelectedIndex < Selections.Length ? Selections[SelectedIndex] : string.Empty;
+            Item.Set(false, $"\u3000{text}");
         }
 
         /// <summary>
@@ -108,16 +136,28 @@ namespace ModLib.Object
         }
 
         /// <summary>
-        /// Opens the option list.
+        /// Opens the option list: a UIPopupMenu right under the toggle, at least as wide, the current option chosen, in the
+        /// look of MenuStyleNow.
         /// </summary>
         public void ShowList()
         {
-            foreach (var comp in SelectionItems)
+            var items = new List<UIPopupMenu.Item>();
+            for (var i = 0; i < (Selections?.Length ?? 0); i++)
             {
-                comp.transform.SetAsLastSibling();
-                comp.gameObject.SetActive(true);
-                comp.SetIsOnWithoutNotify(false);
+                var index = i;
+                items.Add(new UIPopupMenu.Item(Selections[i], () =>
+                {
+                    SelectIndex(index);
+                    UI.UpdateUI();
+                }) { Selected = i == SelectedIndex });
             }
+            Item.SetIsOnWithoutNotify(true);
+            OptionMenu = UIPopupMenu.ShowBelow(((Component)Item).GetComponent<RectTransform>(), items, null, () =>
+            {
+                OptionMenu = null;
+                try { if (Item != null) Item.SetIsOnWithoutNotify(false); } catch { }
+            }, 0f, MenuStyleNow());
+            if (OptionMenu == null) Item.SetIsOnWithoutNotify(false);
         }
 
         /// <summary>
@@ -125,10 +165,10 @@ namespace ModLib.Object
         /// </summary>
         public void CloseList()
         {
-            foreach (var comp in SelectionItems)
-            {
-                comp.gameObject.SetActive(false);
-            }
+            var list = OptionMenu;
+            OptionMenu = null;
+            list?.Close();
+            try { Item.SetIsOnWithoutNotify(false); } catch { }
         }
 
         /// <summary>
@@ -143,15 +183,6 @@ namespace ModLib.Object
         }
 
         /// <summary>
-        /// Option clicked: selects it and closes the list.
-        /// </summary>
-        private void OnSubChanged(Toggle comp)
-        {
-            SelectIndex(SelectionItems.IndexOf(comp));
-            CloseList();
-        }
-
-        /// <summary>
         /// Refreshes the component from its UIItemData/UIItemWork (formatter, enable/visible conditions).
         /// </summary>
         public override void Update()
@@ -163,13 +194,11 @@ namespace ModLib.Object
         }
 
         /// <summary>
-        /// Positions the option list under the main toggle.
+        /// Positions the option list under the main toggle (since 2.4.8 the list is placed when it opens: an open list is closed).
         /// </summary>
         public virtual void UpdatePos()
         {
-            var y = (SelectionItems.FirstOrDefault()?.GetSize().y ?? 24) - 4;
-            for (var i = 0; i < SelectionItems.Count; i++)
-                SelectionItems[i].Pos(Item, 0f, -y * (i + 1));
+            if (IsShownList) CloseList();
         }
 
         /// <summary>
@@ -240,8 +269,6 @@ namespace ModLib.Object
         public UIItemSelect Align(TextAnchor tanchor = TextAnchor.MiddleLeft, VerticalWrapMode vMode = VerticalWrapMode.Overflow, HorizontalWrapMode hMode = HorizontalWrapMode.Overflow)
         {
             Item.Align(tanchor, vMode, hMode);
-            foreach (var comp in SelectionItems)
-                comp.Align(tanchor, vMode, hMode);
             return this;
         }
 
@@ -251,8 +278,6 @@ namespace ModLib.Object
         public UIItemSelect Format(Color? color = null, int fsize = 14, FontStyle fstype = FontStyle.Normal)
         {
             Item.Format(color, fsize, fstype);
-            foreach (var comp in SelectionItems)
-                comp.Format(color, fsize, fstype);
             return this;
         }
 
@@ -262,8 +287,6 @@ namespace ModLib.Object
         public UIItemSelect Size(float scaleX = 0f, float scaleY = 0f)
         {
             Item.Size(scaleX, scaleY);
-            foreach (var comp in SelectionItems)
-                comp.Size(scaleX, scaleY);
             UpdatePos();
             return this;
         }
@@ -274,8 +297,6 @@ namespace ModLib.Object
         public UIItemSelect AddSize(float scaleX = 0f, float scaleY = 0f)
         {
             Item.AddSize(scaleX, scaleY);
-            foreach (var comp in SelectionItems)
-                comp.AddSize(scaleX, scaleY);
             UpdatePos();
             return this;
         }
@@ -285,10 +306,6 @@ namespace ModLib.Object
         /// </summary>
         public override UIItemBase SetParentTransform(Transform t)
         {
-            foreach (var comp in SelectionItems)
-            {
-                comp.transform.SetParent(t);
-            }
             base.SetParentTransform(t);
             UpdatePos();
             return this;

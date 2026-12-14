@@ -1159,5 +1159,237 @@
 		"ch": "{0} 需要作者发布的 {1}，但已安装的 {1} 不是（{2}）。请从官方页面重新安装 {1}。",
 		"tc": "{0} 需要作者發布的 {1}，但已安裝的 {1} 不是（{2}）。請從官方頁面重新安裝 {1}。",
 		"kr": "{0}은(는) 제작자가 배포한 {1}을(를) 요구하지만 설치된 {1}은(는) 그렇지 않습니다({2}). 공식 페이지에서 {1}을(를) 다시 설치하세요."
+	},
+	{
+		"id": "999990150",
+		"key": "libtxt999990150",
+		"en": "The files of the mod are the ones its author signed.",
+		"ch": "模组文件与作者签名的一致。",
+		"tc": "模組檔案與作者簽名的一致。",
+		"kr": "모드 파일이 제작자가 서명한 파일과 같습니다."
+	},
+	{
+		"id": "999990151",
+		"key": "libtxt999990151",
+		"en": "The signature of the files, with the keys the author publishes on {0}.",
+		"ch": "用作者在 {0} 公布的密钥验证文件签名。",
+		"tc": "用作者在 {0} 公布的金鑰驗證檔案簽名。",
+		"kr": "제작자가 {0}에 공개한 키로 파일 서명을 확인합니다."
+	},
+	{
+		"id": "999990152",
+		"key": "libtxt999990152",
+		"en": "Item {0} of the Steam Workshop, published by {1}.",
+		"ch": "Steam 创意工坊项目 {0}，发布者 {1}。",
+		"tc": "Steam 工作坊項目 {0}，發布者 {1}。",
+		"kr": "Steam 창작마당 항목 {0}, 게시자 {1}."
+	},
+	{
+		"id": "999990153",
+		"key": "libtxt999990153",
+		"en": "The DLL running is the signed one, and no other mod patched it.",
+		"ch": "运行中的 DLL 是已签名的，且未被其他模组修补。",
+		"tc": "執行中的 DLL 是已簽名的，且未被其他模組修補。",
+		"kr": "실행 중인 DLL이 서명된 것이며 다른 모드가 패치하지 않았습니다."
+	},
+	{
+		"id": "999990154",
+		"key": "libtxt999990154",
+		"en": "Cross-check by {0}",
+		"ch": "由 {0} 交叉验证",
+		"tc": "由 {0} 交叉驗證",
+		"kr": "{0}의 교차 확인"
+	},
+	{
+		"id": "999990155",
+		"key": "libtxt999990155",
+		"en": "Passed",
+		"ch": "通过",
+		"tc": "通過",
+		"kr": "통과"
+	},
+	{
+		"id": "999990156",
+		"key": "libtxt999990156",
+		"en": "Problem",
+		"ch": "有问题",
+		"tc": "有問題",
+		"kr": "문제"
+	},
+	{
+		"id": "999990157",
+		"key": "libtxt999990157",
+		"en": "Checking",
+		"ch": "检查中",
+		"tc": "檢查中",
+		"kr": "확인 중"
+	},
+	{
+		"id": "999990158",
+		"key": "libtxt999990158",
+		"en": "{0}: genuine mod check",
+		"ch": "{0}：正版模组检查",
+		"tc": "{0}：正版模組檢查",
+		"kr": "{0}: 정품 모드 확인"
+	},
+	{
+		"id": "999990159",
+		"key": "libtxt999990159",
+		"en": "Green: passed. Amber: not verified (offline, no key published yet...): not a sign of a fake. Red: a problem found. A check the mod does not declare is not shown.",
+		"ch": "绿色：通过。黄色：未验证（离线、尚未公布密钥……）：并非假冒迹象。红色：发现问题。模组未声明的检查不显示。",
+		"tc": "綠色：通過。黃色：未驗證（離線、尚未公布金鑰……）：並非假冒跡象。紅色：發現問題。模組未聲明的檢查不顯示。",
+		"kr": "초록: 통과. 노랑: 확인 불가(오프라인, 아직 키 미공개 등): 가짜라는 뜻은 아닙니다. 빨강: 문제 발견. 모드가 선언하지 않은 확인은 표시되지 않습니다."
+	},
+	{
+		"id": "999990160",
+		"key": "libtxt999990160",
+		"en": "Another mod patched the checks of ModLib ({0}): no result below can be trusted.",
+		"ch": "其他模组修补了 ModLib 的检查（{0}）：以下结果均不可信。",
+		"tc": "其他模組修補了 ModLib 的檢查（{0}）：以下結果均不可信。",
+		"kr": "다른 모드가 ModLib의 확인을 패치했습니다({0}): 아래 결과는 신뢰할 수 없습니다."
+	},
+	{
+		"id": "999990161",
+		"key": "libtxt999990161",
+		"en": "Another mod patched the code of this mod ({0}): no result below can be trusted.",
+		"ch": "其他模组修补了本模组的代码（{0}）：以下结果均不可信。",
+		"tc": "其他模組修補了本模組的代碼（{0}）：以下結果均不可信。",
+		"kr": "다른 모드가 이 모드의 코드를 패치했습니다({0}): 아래 결과는 신뢰할 수 없습니다."
+	},
+	{
+		"id": "999990162",
+		"key": "libtxt999990162",
+		"en": "This mod declares no check (not signed, no key source, no mod vouches for it): it cannot be confirmed as the one of its author.",
+		"ch": "此模组未声明任何检查（未签名、无密钥来源、无其他模组担保）：无法确认是作者发布的版本。",
+		"tc": "此模組未聲明任何檢查（未簽名、無金鑰來源、無其他模組擔保）：無法確認是作者發布的版本。",
+		"kr": "이 모드는 확인을 선언하지 않았습니다(서명 없음, 키 출처 없음, 보증하는 모드 없음): 제작자의 모드인지 확인할 수 없습니다."
+	},
+	{
+		"id": "999990163",
+		"key": "libtxt999990163",
+		"en": "A fake mod may carry malware or a virus: check these mods yourself and reinstall them from the pages of their authors.",
+		"ch": "假冒模组可能携带恶意软件或病毒：请自行检查这些模组，并从作者页面重新安装。",
+		"tc": "假冒模組可能攜帶惡意軟體或病毒：請自行檢查這些模組，並從作者頁面重新安裝。",
+		"kr": "가짜 모드에는 악성코드나 바이러스가 있을 수 있습니다: 이 모드들을 직접 확인하고 제작자 페이지에서 다시 설치하세요."
+	},
+	{
+		"id": "999990164",
+		"key": "libtxt999990164",
+		"en": "Check genuine mod",
+		"ch": "检查正版模组",
+		"tc": "檢查正版模組",
+		"kr": "정품 모드 확인"
+	},
+	{
+		"id": "999990165",
+		"key": "libtxt999990165",
+		"en": "Open save data folder",
+		"ch": "打开存档数据文件夹",
+		"tc": "開啟存檔資料夾",
+		"kr": "저장 데이터 폴더 열기"
+	},
+	{
+		"id": "999990166",
+		"key": "libtxt999990166",
+		"en": "{0} declares it trusts this mod and checked it with the keys or the Steam publisher written in its own code.",
+		"ch": "{0} 声明信任此模组，并用写在自身代码中的密钥或 Steam 发布者进行了检查。",
+		"tc": "{0} 聲明信任此模組，並用寫在自身代碼中的金鑰或 Steam 發布者進行了檢查。",
+		"kr": "{0}이(가) 이 모드를 신뢰한다고 선언했고, 자신의 코드에 적힌 키나 Steam 게시자로 확인했습니다."
+	},
+	{
+		"id": "999990167",
+		"key": "libtxt999990167",
+		"en": "Confirmed: the mod of its author",
+		"ch": "已确认：作者发布的模组",
+		"tc": "已確認：作者發布的模組",
+		"kr": "확인됨: 제작자의 모드"
+	},
+	{
+		"id": "999990168",
+		"key": "libtxt999990168",
+		"en": "Not verified",
+		"ch": "未验证",
+		"tc": "未驗證",
+		"kr": "확인 불가"
+	},
+	{
+		"id": "999990169",
+		"key": "libtxt999990169",
+		"en": "Possibly a fake copy",
+		"ch": "可能是假冒副本",
+		"tc": "可能是假冒副本",
+		"kr": "가짜 사본일 수 있음"
+	},
+	{
+		"id": "999990170",
+		"key": "libtxt999990170",
+		"en": "Every check this mod declares passed.",
+		"ch": "此模组声明的所有检查均已通过。",
+		"tc": "此模組聲明的所有檢查均已通過。",
+		"kr": "이 모드가 선언한 모든 확인을 통과했습니다."
+	},
+	{
+		"id": "999990171",
+		"key": "libtxt999990171",
+		"en": "No problem found, but not every check could confirm it: a check not ended, offline, or the mod is not signed yet.",
+		"ch": "未发现问题，但并非所有检查都能确认：检查未完成、离线，或模组尚未签名。",
+		"tc": "未發現問題，但並非所有檢查都能確認：檢查未完成、離線，或模組尚未簽名。",
+		"kr": "문제는 없지만 모든 확인이 이를 확인하지는 못했습니다: 확인 미완료, 오프라인, 또는 아직 서명되지 않은 모드."
+	},
+	{
+		"id": "999990172",
+		"key": "libtxt999990172",
+		"en": "A check found a problem: this copy may not be the one of its author.",
+		"ch": "检查发现了问题：此副本可能不是作者发布的。",
+		"tc": "檢查發現了問題：此副本可能不是作者發布的。",
+		"kr": "확인에서 문제가 발견되었습니다: 이 사본은 제작자의 것이 아닐 수 있습니다."
+	},
+	{
+		"id": "999990173",
+		"key": "libtxt999990173",
+		"en": "Checks",
+		"ch": "检查",
+		"tc": "檢查",
+		"kr": "확인"
+	},
+	{
+		"id": "999990174",
+		"key": "libtxt999990174",
+		"en": "could not be reached (offline?)",
+		"ch": "无法连接（离线？）",
+		"tc": "無法連線（離線？）",
+		"kr": "연결할 수 없음(오프라인?)"
+	},
+	{
+		"id": "999990175",
+		"key": "libtxt999990175",
+		"en": "the author has not published a key yet",
+		"ch": "作者尚未公布密钥",
+		"tc": "作者尚未公布金鑰",
+		"kr": "제작자가 아직 키를 공개하지 않았습니다"
+	},
+	{
+		"id": "999990176",
+		"key": "libtxt999990176",
+		"en": "no key kept yet: checked again at the next start",
+		"ch": "尚未保存密钥：下次启动时再次检查",
+		"tc": "尚未保存金鑰：下次啟動時再次檢查",
+		"kr": "저장된 키 없음: 다음 시작 시 다시 확인합니다"
+	},
+	{
+		"id": "999990177",
+		"key": "libtxt999990177",
+		"en": "Not verified",
+		"ch": "未验证",
+		"tc": "未驗證",
+		"kr": "확인 불가"
+	},
+	{
+		"id": "999990178",
+		"key": "libtxt999990178",
+		"en": "Not verified (offline, no key published yet...): not a sign of a fake copy; checked again at the next start.",
+		"ch": "未验证（离线、尚未公布密钥……）：并非假冒迹象；下次启动时再次检查。",
+		"tc": "未驗證（離線、尚未公布金鑰……）：並非假冒跡象；下次啟動時再次檢查。",
+		"kr": "확인 불가(오프라인, 아직 키 미공개 등): 가짜라는 뜻은 아니며 다음 시작 시 다시 확인합니다."
 	}
 ]
