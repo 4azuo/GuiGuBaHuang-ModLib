@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Belum terverifikasi (offline, belum ada kunci yang dipublikasikan...): bukan tanda salinan palsu; diperiksa lagi saat peluncuran berikutnya."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0}: sumber kunci {1} memiliki kunci baru yang tidak disahkan oleh kunci sebelumnya ({2}): kunci pembuat mungkin telah diganti (situs diambil alih?). Percayai hanya jika pembuat telah mengumumkan kunci baru."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "kunci baru yang tidak disahkan oleh kunci sebelumnya"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "file yang tidak ditandatangani pembuat telah ditambahkan"
 	}
 ]

@@ -66,7 +66,12 @@ namespace UnitTests.ModLib
             Check.Eq(0, ModSignatureHelper.CheckFiles(m, _dir).Count, "signed files");
 
             File.WriteAllText(Path.Combine(_dir, "ModConf", "extra.json"), "{}");
-            Check.Eq(0, ModSignatureHelper.CheckFiles(m, _dir).Count, "an added config is not code");
+            Check.Eq(0, ModSignatureHelper.CheckFiles(m, _dir, out var extras).Count, "an added config is not code");
+            Check.Eq(1, extras.Count, "an added config is an extra file");
+            Check.Eq("ModConf/extra.json", extras[0], "extra file path");
+            File.WriteAllText(Path.Combine(_dir, ModSignatureHelper.MANIFEST_FILE), "{}");
+            ModSignatureHelper.CheckFiles(m, _dir, out extras);
+            Check.Eq(1, extras.Count, "the manifest is not an extra file");
 
             File.WriteAllText(Path.Combine(_dir, "ModCode", "dll", "Evil.dll"), "x");
             var p = ModSignatureHelper.CheckFiles(m, _dir);
@@ -79,6 +84,95 @@ namespace UnitTests.ModLib
 
             File.Delete(Path.Combine(_dir, "ModCode", "dll", "MOD_abc.dll"));
             Check.Eq("missing ModCode/dll/MOD_abc.dll", ModSignatureHelper.CheckFiles(m, _dir)[0], "missing dll");
+        }
+
+        [TestMethod, Description("VerifySignature: a key smaller than RSA-2048 is refused, even with a valid signature")]
+        public void VerifySignature_MinKeySize()
+        {
+            var data = Encoding.UTF8.GetBytes("manifest");
+            Check.True(ModSignatureHelper.VerifySignature(data, Sign(data), _pub), "RSA-2048");
+            using (var small = new RSACng(1024))
+            {
+                var sig = LicenseHelper.ToBase64Url(small.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+                var pub = LicenseHelper.ToBase64Url(small.ExportParameters(false).Modulus);
+                Check.True(LicenseHelper.VerifyRsaSha256(data, LicenseHelper.FromBase64Url(sig), LicenseHelper.FromBase64Url(pub)), "valid RSA-1024 signature");
+                Check.False(ModSignatureHelper.VerifySignature(data, sig, pub), "RSA-1024 refused");
+            }
+        }
+
+        private static ModSignatureHelper.KeyEntry Key(string id, RSA rsa, RSA endorser = null, string endorsedBy = null, string modId = "abc")
+        {
+            var pub = LicenseHelper.ToBase64Url(rsa.ExportParameters(false).Modulus);
+            var e = new ModSignatureHelper.KeyEntry { Id = id, PublicKey = pub };
+            if (endorser != null)
+            {
+                e.EndorsedBy = endorsedBy;
+                e.Endorsement = LicenseHelper.ToBase64Url(endorser.SignData(ModSignatureHelper.EndorsementBytes(modId, id, pub), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+            }
+            return e;
+        }
+
+        private static ModSignatureHelper.KeySource KeySourceOf(params ModSignatureHelper.KeyEntry[] keys) =>
+            new ModSignatureHelper.KeySource { ModId = "abc", Keys = new List<ModSignatureHelper.KeyEntry>(keys) };
+
+        [TestMethod, Description("PinKeys: the first keys are pinned; a new key is trusted only when endorsed by a pinned key; a replaced key is not")]
+        public void PinKeys_Endorsements()
+        {
+            using (var k2 = new RSACng(2048))
+            using (var k3 = new RSACng(2048))
+            using (var evil = new RSACng(2048))
+            {
+                var k1 = new ModSignatureHelper.KeyEntry { Id = "k1", PublicKey = _pub };
+                var first = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1), new ModSignatureHelper.Pin());
+                Check.Eq(0, first.Changed.Count, "first time: trusted");
+                Check.Eq(_pub, first.Trusted["k1"], "first key pinned");
+                var pin = new ModSignatureHelper.Pin { Keys = first.Trusted, Source = first.Effective };
+
+                var endorsed = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1, Key("k2", k2, _rsa, "k1")), pin);
+                Check.Eq(0, endorsed.Changed.Count, "endorsed by k1");
+                Check.True(endorsed.Trusted.ContainsKey("k2"), "k2 pinned");
+
+                var chain = ModSignatureHelper.PinKeys("abc", KeySourceOf(Key("k3", k3, k2, "k2"), k1, Key("k2", k2, _rsa, "k1")), pin);
+                Check.Eq(0, chain.Changed.Count, "a chain of endorsements, in any order");
+
+                var unendorsed = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1, Key("k9", evil)), pin);
+                Check.Eq("k9", string.Join(",", unendorsed.Changed), "a new key not endorsed");
+                Check.False(unendorsed.Trusted.ContainsKey("k9"), "not pinned");
+                Check.False(unendorsed.Effective.Keys.Exists(x => x.Id == "k9"), "not used to check");
+
+                var selfSigned = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1, Key("k9", evil, evil, "k9")), pin);
+                Check.Eq("k9", string.Join(",", selfSigned.Changed), "endorsed by itself");
+
+                var forged = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1, Key("k9", evil, evil, "k1")), pin);
+                Check.Eq("k9", string.Join(",", forged.Changed), "endorsement not made by k1");
+
+                var otherMod = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1, Key("k2", k2, _rsa, "k1", "xyz")), pin);
+                Check.Eq("k2", string.Join(",", otherMod.Changed), "endorsement of another mod");
+
+                var replaced = ModSignatureHelper.PinKeys("abc", KeySourceOf(Key("k1", evil)), pin);
+                Check.Eq("k1", string.Join(",", replaced.Changed), "a pinned id with another key");
+                Check.Eq(_pub, replaced.Effective.Keys.Find(x => x.Id == "k1").PublicKey, "the pinned key is kept");
+
+                //a revoked key cannot endorse, and a revocation stays
+                var revokedSource = KeySourceOf(new ModSignatureHelper.KeyEntry { Id = "k1", PublicKey = _pub, Revoked = true }, Key("k2", k2, _rsa, "k1"));
+                var byRevoked = ModSignatureHelper.PinKeys("abc", revokedSource, pin);
+                Check.Eq("k2", string.Join(",", byRevoked.Changed), "endorsed by a revoked key");
+                var pinRevoked = new ModSignatureHelper.Pin { Keys = byRevoked.Trusted, RevokedKeys = byRevoked.Revoked, Source = byRevoked.Effective };
+                var unrevoked = ModSignatureHelper.PinKeys("abc", KeySourceOf(k1), pinRevoked);
+                Check.True(unrevoked.Effective.Keys.Find(x => x.Id == "k1").Revoked, "a revocation cannot be taken back");
+            }
+        }
+
+        [TestMethod, Description("PinKeys: a pin of before 2.4.13 trusts the keys of its kept key source; revoked versions are kept")]
+        public void PinKeys_OldPinAndVersions()
+        {
+            using (var evil = new RSACng(2048))
+            {
+                var old = new ModSignatureHelper.Pin { Source = new ModSignatureHelper.KeySource { ModId = "abc", Keys = { new ModSignatureHelper.KeyEntry { Id = "k1", PublicKey = _pub } }, RevokedVersions = { "1.0.0" } } };
+                var r = ModSignatureHelper.PinKeys("abc", KeySourceOf(Key("k9", evil)), old);
+                Check.Eq("k9", string.Join(",", r.Changed), "a new key against the old pin");
+                Check.True(r.Effective.RevokedVersions.Contains("1.0.0"), "revoked version kept");
+            }
         }
 
         [TestMethod, Description("CheckFiles: a path of the manifest outside the folder is refused")]
@@ -129,23 +223,42 @@ namespace UnitTests.ModLib
             Check.Eq(0, s.RevokedVersions.Count, "no revokedVersions: empty");
         }
 
-        [TestMethod, Description("ParseKeyUrl: https only (http to this machine for tests)")]
+        [TestMethod, Description("ParseKeyUrl: https only; this machine only on the machine of an author (a mod could serve its own keys in the game)")]
         public void ParseKeyUrl_Https()
         {
-            Check.Eq("fouru.example", ModSignatureHelper.ParseKeyUrl("https://fouru.example/keys/abc.json").Host, "https");
-            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("http://fouru.example/keys/abc.json"), "http refused");
-            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("ftp://fouru.example/abc.json"), "ftp refused");
-            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("keys/abc.json"), "relative refused");
-            Check.Eq("127.0.0.1", ModSignatureHelper.ParseKeyUrl("http://127.0.0.1:8787/abc.json").Host, "local http");
+            Check.Eq("fouru.example", ModSignatureHelper.ParseKeyUrl("https://fouru.example/keys/abc.json", false).Host, "https");
+            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("http://fouru.example/keys/abc.json", true), "http refused");
+            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("ftp://fouru.example/abc.json", true), "ftp refused");
+            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("keys/abc.json", true), "relative refused");
+            Check.Eq("127.0.0.1", ModSignatureHelper.ParseKeyUrl("http://127.0.0.1:8787/abc.json", true).Host, "local http, author");
+            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("http://127.0.0.1:8787/abc.json", false), "local http, player");
+            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("https://localhost/abc.json", false), "local https, player");
+            Check.Eq(null, ModSignatureHelper.ParseKeyUrl("https://[::1]/abc.json", false), "local IPv6, player");
+            Check.Eq(ModSignatureHelper.IsDevMachine, ModSignatureHelper.ParseKeyUrl("http://localhost:8787/abc.json") != null, "default: the machine of an author");
         }
 
-        [TestMethod, Description("WorkshopIdOfPath: the item of steamapps/workshop/content/1468810/<item>, none elsewhere")]
+        [TestMethod, Description("WorkshopIdOfPath: the item of the real Workshop folder of the game; a folder only named like one is not")]
         public void WorkshopIdOfPath_Items()
         {
-            Check.Eq("3161035078", ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\3161035078"), "item root");
-            Check.Eq("3161035078", ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\3161035078\Mod_abc"), "inside the item");
-            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\999\3161035078"), "another game");
-            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\common\game\Mods\Mod_abc"), "local mod");
+            var root = @"D:\Steam\steamapps\workshop\content\1468810";
+            Check.Eq("3161035078", ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\3161035078", root), "item root");
+            Check.Eq("3161035078", ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\3161035078\Mod_abc", root), "inside the item");
+            Check.Eq("3161035078", ModSignatureHelper.WorkshopIdOfPath(@"d:/steam/steamapps/workshop/content/1468810/3161035078/", root), "case and separators");
+            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\999\3161035078", root), "another game");
+            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\common\game\Mods\Mod_abc", root), "local mod");
+            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"E:\x\workshop\content\1468810\3161035078", root), "a folder named like the Workshop, elsewhere");
+            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\..\..\..\..\x\workshop\content\1468810\3161035078", root), "out of the root by ..");
+            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\abc", root), "not an item number");
+            Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\3161035078", null), "no root: no Workshop item");
+        }
+
+        [TestMethod, Description("WorkshopRootOfGame: the Workshop folder of the Steam library the game is in")]
+        public void WorkshopRootOfGame_Library()
+        {
+            Check.Eq(@"D:\SteamLibrary\steamapps\workshop\content\1468810", ModSignatureHelper.WorkshopRootOfGame(@"D:\SteamLibrary\steamapps\common\鬼谷八荒"), "library");
+            Check.Eq(@"C:\Program Files (x86)\Steam\steamapps\workshop\content\1468810", ModSignatureHelper.WorkshopRootOfGame(@"C:\Program Files (x86)\Steam\steamapps\common\鬼谷八荒\"), "trailing separator");
+            Check.Eq(null, ModSignatureHelper.WorkshopRootOfGame(@"D:\Games\鬼谷八荒"), "not a Steam library");
+            Check.Eq(null, ModSignatureHelper.WorkshopRootOfGame(null), "none");
         }
 
         [TestMethod, Description("EvaluateSteam: the items of the key source decide; without them the publisher pinned the first time")]
@@ -204,9 +317,58 @@ namespace UnitTests.ModLib
             Check.True(ModSignatureHelper.IsProtectedCheck(typeof(LicenseHelper).GetMethod(nameof(LicenseHelper.VerifyRsaSha256))), "license helper");
             Check.True(ModSignatureHelper.IsProtectedCheck(typeof(SHA256).GetMethod(nameof(SHA256.Create), Type.EmptyTypes)), "hash");
             Check.True(ModSignatureHelper.IsProtectedCheck(typeof(File).GetMethod(nameof(File.ReadAllBytes))), "files");
-            Check.False(ModSignatureHelper.IsProtectedCheck(typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(string), typeof(string) })), "string");
+            Check.True(ModSignatureHelper.IsProtectedCheck(typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(string), typeof(string) })), "string");
+            Check.True(ModSignatureHelper.IsProtectedCheck(typeof(AssemblyHelper).GetMethod(nameof(AssemblyHelper.GetModPathRoot))), "folder of a mod");
+            Check.True(ModSignatureHelper.IsProtectedCheck(typeof(CacheHelper).GetMethod(nameof(CacheHelper.GetGlobalCacheFolderName))), "folder of the pins");
+            Check.True(ModSignatureHelper.IsProtectedCheck(typeof(System.Linq.Enumerable).GetMethod(nameof(System.Linq.Enumerable.Empty))), "LINQ");
+            Check.True(ModSignatureHelper.IsProtectedCheck(typeof(System.Text.RegularExpressions.Regex).GetMethod(nameof(System.Text.RegularExpressions.Regex.Match), new[] { typeof(string), typeof(string), typeof(System.Text.RegularExpressions.RegexOptions) })), "regex");
+            Check.True(ModSignatureHelper.IsProtectedCheck(typeof(System.Reflection.Assembly).GetMethod(nameof(System.Reflection.Assembly.GetCallingAssembly))), "caller");
+            Check.False(ModSignatureHelper.IsProtectedCheck(typeof(Math).GetMethod(nameof(Math.Max), new[] { typeof(int), typeof(int) })), "other framework");
             Check.False(ModSignatureHelper.IsProtectedCheck(typeof(Check).GetMethod(nameof(Check.True))), "other code");
             Check.False(ModSignatureHelper.IsProtectedCheck(null), "null");
+        }
+
+        [TestMethod, Description("IsAssemblyOfFolder: loaded from the folder of the mod, or the same bytes as its DLL; not only the same name")]
+        public void IsAssemblyOfFolder_BytesNotName()
+        {
+            var dll = Path.Combine(_dir, "ModCode", "dll", "MOD_abc.dll");
+            Check.True(ModSignatureHelper.IsAssemblyOfFolder(_dir, dll), "loaded from the folder");
+            var other = Path.Combine(Path.GetTempPath(), "modsig-other-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(other);
+            try
+            {
+                var copy = Path.Combine(other, "MOD_abc.dll");
+                File.WriteAllText(copy, "code");
+                Check.True(ModSignatureHelper.IsAssemblyOfFolder(_dir, copy), "a copy of the same bytes (run from the folder of ModLib)");
+                File.WriteAllText(copy, "evil");
+                Check.False(ModSignatureHelper.IsAssemblyOfFolder(_dir, copy), "same name, other bytes");
+                Check.False(ModSignatureHelper.IsAssemblyOfFolder(_dir, Path.Combine(other, "MOD_xyz.dll")), "no file");
+                Check.False(ModSignatureHelper.IsAssemblyOfFolder(null, dll), "no folder");
+                Check.False(ModSignatureHelper.IsAssemblyOfFolder(_dir, null), "loaded from memory");
+            }
+            finally { try { Directory.Delete(other, true); } catch { } }
+        }
+
+        [TestMethod, Description("Info.Copy: a change of the copy (status, pin, manifest, peers) leaves the result unchanged")]
+        public void InfoCopy_Isolated()
+        {
+            var info = Signed("abc");
+            info.Files = ModSignatureHelper.FilesStatus.Tampered;
+            info.Pin.Domain = "fpage.example";
+            info.Manifest = new ModSignatureHelper.Manifest { ModId = "abc", Files = new Dictionary<string, string> { ["a.dll"] = "00" } };
+            info.Peers["dao"] = new ModSignatureHelper.Peer { ModId = "dao", Status = ModSignatureHelper.PeerStatus.Fake, Anchor = new ModSignatureHelper.Anchor { Keys = { "k" } } };
+            var c = info.Copy();
+            c.Files = ModSignatureHelper.FilesStatus.Valid;
+            c.Pin.Domain = "evil.example";
+            c.Manifest.Files["a.dll"] = "11";
+            c.Peers["dao"].Status = ModSignatureHelper.PeerStatus.Genuine;
+            c.Peers["dao"].Anchor.Keys.Add("k2");
+            c.Peers.Remove("dao");
+            Check.Eq(ModSignatureHelper.FilesStatus.Tampered, info.Files, "status");
+            Check.Eq("fpage.example", info.Pin.Domain, "pin");
+            Check.Eq("00", info.Manifest.Files["a.dll"], "manifest");
+            Check.Eq(ModSignatureHelper.PeerStatus.Fake, info.Peers["dao"].Status, "peer");
+            Check.Eq(1, info.Peers["dao"].Anchor.Keys.Count, "anchor");
         }
 
         private static ModSignatureHelper.Info Signed(string id, string name = null) => new ModSignatureHelper.Info

@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Doğrulanmadı (çevrimdışı, henüz yayınlanmış anahtar yok...): sahte kopya olduğu anlamına gelmez; bir sonraki başlatmada yeniden kontrol edilecek."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0}: {1} anahtar kaynağında önceki hiçbir anahtarın onaylamadığı yeni bir anahtar var ({2}): yazarın anahtarları değiştirilmiş olabilir (site ele mi geçirildi?). Yalnızca yazar yeni bir anahtar duyurduysa güvenin."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "önceki bir anahtarın onaylamadığı yeni anahtar"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "yazarın imzalamadığı dosyalar eklendi"
 	}
 ]

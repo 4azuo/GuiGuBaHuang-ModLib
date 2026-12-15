@@ -9,13 +9,13 @@
   Folder: -ModFolder, else the single <ProjectId>/debug/Mod_<id> of the project (-Project, else "modProject" of
   <repo>/scripts/settings.json). Every file of the folder is listed, except ModSignature.* and ModProject/ (the files of
   the game's mod editor). Version: versionFile / versionPattern of <ProjectId>/scripts/settings.json (or -Version).
-  Private key: -KeyFile (XML made by new-signing-key.ps1), else the environment variable MOD_SIGNING_KEY (that XML, or
+  Private key: -KeyFile (made by new-signing-key.ps1: <id>.dpapi, encrypted for the Windows user, or the plain <id>.xml), else the environment variable MOD_SIGNING_KEY (that XML, or
   its base64); key id: -KeyId, else MOD_SIGNING_KEY_ID. The signature is checked again with the public key before the
   script ends; -PublicKey (base64url modulus, as in the key source) also checks that the key is the published one.
   Repository: -RepoRoot, else the git repository of the current folder.
 
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/sign-mod.ps1 -KeyFile $env:USERPROFILE\.modsign\2026-12.xml -KeyId 2026-12
+  powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/sign-mod.ps1 -KeyFile $env:USERPROFILE\.modsign\2026-12.dpapi -KeyId 2026-12
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/sign-mod.ps1 -ModFolder 3385996759/debug-ml-0.7.3/Mod_flQrxq
 #>
 param(
@@ -31,6 +31,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "_signing-key.ps1")
 
 $MANIFEST_NAME = "ModSignature.json"
 $SIGNATURE_NAME = "ModSignature.sig"
@@ -85,7 +86,7 @@ if (-not $Version -and $projSettings -and $projSettings.versionFile) {
 if (-not $Version) { throw "No version: pass -Version" }
 
 # private key
-if ($KeyFile) { $xml = Get-Content -LiteralPath $KeyFile -Raw }
+if ($KeyFile) { $xml = Read-SigningKeyXml $KeyFile }
 elseif ($env:MOD_SIGNING_KEY) {
     $xml = $env:MOD_SIGNING_KEY.Trim()
     if (-not $xml.StartsWith("<")) { $xml = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($xml)) }

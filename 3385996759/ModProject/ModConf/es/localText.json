@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Sin verificar (sin conexión, aún sin clave publicada...): no indica una copia falsa; se comprobará en el próximo inicio."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0}: la fuente de claves {1} tiene una clave nueva que ninguna clave anterior avaló ({2}): las claves del autor pueden haber sido reemplazadas (¿sitio comprometido?). Confía solo si el autor anunció una clave nueva."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "una clave nueva no avalada por una clave anterior"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "se añadieron archivos no firmados por el autor"
 	}
 ]

@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Non vérifié (hors ligne, aucune clé publiée...) : pas un signe de faux ; vérifié à nouveau au prochain démarrage."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0} : la source de clés {1} contient une nouvelle clé qu'aucune clé précédente n'a validée ({2}) : les clés de l'auteur ont peut-être été remplacées (site piraté ?). Ne faites confiance que si l'auteur a annoncé une nouvelle clé."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "une nouvelle clé non validée par une clé précédente"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "des fichiers non signés par l'auteur ont été ajoutés"
 	}
 ]

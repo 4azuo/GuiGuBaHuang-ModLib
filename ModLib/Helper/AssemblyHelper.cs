@@ -148,27 +148,6 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// Copies DLL assemblies from all loaded mods to the current mod's assembly folder.
-        /// Excludes the ModLib core DLL itself.
-        /// </summary>
-        public static void CopyAssemblies()
-        {
-            foreach (var mod in g.mod.allModPaths)
-            {
-                if (g.mod.IsLoadMod(mod.t1) && mod.t1 != ModMaster.ModObj.ModId)
-                {
-                    foreach (var f in Directory.GetFiles(GetModPathRootFolderAssembly(mod.t1), "*.dll"))
-                    {
-                        var fileName = Path.GetFileName(f);
-                        if (fileName == ModLibConst.MODLIB_DLL)
-                            continue;
-                        File.Copy(f, $"{GetModPathRootFolderAssembly(ModMaster.ModObj.ModId)}\\{fileName}", true);
-                    }
-                }
-            }
-        }
-
-        /// <summary>
         /// True when version <paramref name="cur"/> is the same as or newer than <paramref name="req"/>, part by part
         /// ("2.2.31" &gt;= "2.2.9"; the parts are the numbers between non-digits).
         /// </summary>

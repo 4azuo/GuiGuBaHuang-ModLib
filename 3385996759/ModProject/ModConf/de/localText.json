@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Nicht verifiziert (offline, noch kein Schlüssel veröffentlicht...): kein Zeichen einer Fälschung; beim nächsten Start erneut geprüft."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0}: Die Schlüsselquelle {1} enthält einen neuen Schlüssel, den kein bisheriger Schlüssel bestätigt hat ({2}): Die Schlüssel des Autors wurden möglicherweise ersetzt (Website übernommen?). Nur vertrauen, wenn der Autor einen neuen Schlüssel angekündigt hat."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "ein neuer Schlüssel, der von keinem bisherigen Schlüssel bestätigt wurde"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Dateien, die nicht vom Autor signiert sind, wurden hinzugefügt"
 	}
 ]

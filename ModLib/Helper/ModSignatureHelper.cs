@@ -71,12 +71,32 @@ namespace ModLib.Helper
         /// warned. Set on the machine of the author only: it changes nothing for the players.
         /// </summary>
         public const string DEV_ENV = "MODLIB_SIGNATURE_DEV";
+        /// <summary>The files and the code of the checked mods are checked again this often in the background (ms): a change after the start.</summary>
+        public const int RECHECK_MS = 300000;
 
-        /// <summary>The machine of an author (DEV_ENV set).</summary>
-        public static bool IsDevMachine => Environment.GetEnvironmentVariable(DEV_ENV) == "1";
+        /// <summary>
+        /// DEV_ENV read once, when ModLib starts its checks, from the process and from the user and machine variables: a mod
+        /// that sets it later in the game (Environment.SetEnvironmentVariable) changes nothing.
+        /// </summary>
+        private static readonly bool _devMachine = ReadDevEnv();
 
-        public enum FilesStatus { Unsigned, Pending, Valid, NoKey, Tampered, BadSignature, WrongMod, Malformed, SignatureRemoved, VersionRevoked, KeyRevoked }
-        public enum SourceStatus { NotDeclared, Pending, Verified, Unreachable, NotHttps, BadSource, Unsigned, UnknownKey, KeyRevoked, VersionRevoked, BadSignature, DomainChanged, NoKeys }
+        private static bool ReadDevEnv()
+        {
+            foreach (var target in new[] { EnvironmentVariableTarget.Process, EnvironmentVariableTarget.User, EnvironmentVariableTarget.Machine })
+            {
+                try { if (Environment.GetEnvironmentVariable(DEV_ENV, target) == "1") return true; }
+                catch { /*a target not readable: the next one*/ }
+            }
+            return false;
+        }
+
+        /// <summary>The machine of an author (DEV_ENV set when the game started).</summary>
+        public static bool IsDevMachine => _devMachine;
+
+        /// <summary>Files: ExtraFiles (2.4.13) the signed files are the author's, but files of no code were added (amber: not verified).</summary>
+        public enum FilesStatus { Unsigned, Pending, Valid, NoKey, Tampered, BadSignature, WrongMod, Malformed, SignatureRemoved, VersionRevoked, KeyRevoked, ExtraFiles }
+        /// <summary>Source: KeyChanged (2.4.13) a key not pinned before and endorsed by none of the pinned keys, or a pinned key id with another public key.</summary>
+        public enum SourceStatus { NotDeclared, Pending, Verified, Unreachable, NotHttps, BadSource, Unsigned, UnknownKey, KeyRevoked, VersionRevoked, BadSignature, DomainChanged, NoKeys, KeyChanged }
         public enum SteamStatus { NotWorkshop, Pending, Listed, Published, NotListed, PublisherChanged, Unreachable }
         /// <summary>Code: NotChecked (no manifest, or a DLL loaded from memory: the patches are still scanned).</summary>
         public enum RuntimeStatus { Pending, Intact, NotChecked, AssemblyChanged, Patched }
@@ -122,6 +142,10 @@ namespace ModLib.Helper
             /// <summary>base64url of the RSA-2048 modulus (exponent 65537), as LICENSE_PUBLIC_KEY.</summary>
             [JsonProperty("publicKey")] public string PublicKey { get; set; }
             [JsonProperty("revoked")] public bool Revoked { get; set; }
+            /// <summary>The id of the key of before that endorsed this key (2.4.13: a new key is pinned only when endorsed).</summary>
+            [JsonProperty("endorsedBy", NullValueHandling = NullValueHandling.Ignore)] public string EndorsedBy { get; set; }
+            /// <summary>base64url signature by the key EndorsedBy of EndorsementBytes(modId, id, publicKey).</summary>
+            [JsonProperty("endorsement", NullValueHandling = NullValueHandling.Ignore)] public string Endorsement { get; set; }
         }
 
         /// <summary>The key source of a mod (the JSON at SIGNATURE_KEY_URL).</summary>
@@ -146,6 +170,13 @@ namespace ModLib.Helper
             public string PublisherName { get; set; }
             /// <summary>The mod was signed once: a copy without signature is warned.</summary>
             public bool Signed { get; set; }
+            /// <summary>
+            /// The keys trusted (id -> public key, 2.4.13): the keys of the first key source seen, then each new key endorsed by
+            /// one of them (or trusted by the player). A key source of the domain cannot replace them unseen.
+            /// </summary>
+            public Dictionary<string, string> Keys { get; set; }
+            /// <summary>The ids of the keys seen revoked once: revoked for good (a key source cannot take a revocation back).</summary>
+            public List<string> RevokedKeys { get; set; }
         }
 
         /// <summary>A mod checked, and the three results.</summary>
@@ -178,7 +209,43 @@ namespace ModLib.Helper
             public bool Done => Files != FilesStatus.Pending && Source != SourceStatus.Pending && Steam != SteamStatus.Pending &&
                 Runtime != RuntimeStatus.Pending && Peers.Values.All(x => x.Status != PeerStatus.Pending);
             /// <summary>A change the player may accept (new domain, new publisher).</summary>
-            public bool HasChange => Source == SourceStatus.DomainChanged || Steam == SteamStatus.PublisherChanged;
+            public bool HasChange => Source == SourceStatus.DomainChanged || Source == SourceStatus.KeyChanged || Steam == SteamStatus.PublisherChanged;
+            /// <summary>The exact bytes of the manifest read at the start (the later checks: the manifest not changed since).</summary>
+            internal byte[] ManifestBytes;
+            /// <summary>The key source with keys not pinned (KeyChanged): its keys are pinned when the player trusts the change.</summary>
+            internal KeySource PendingSource;
+
+            /// <summary>
+            /// A copy of this result (its pin, manifest and peers too): what Get / Mods / OnChecked give, so that a change made
+            /// by a mod changes its copy, never the result ModLib shows.
+            /// </summary>
+            public Info Copy()
+            {
+                lock (this)
+                {
+                    var c = (Info)MemberwiseClone();
+                    c.ManifestBytes = null;
+                    c.PendingSource = null;
+                    c.Pin = Pin == null ? null : JsonConvert.DeserializeObject<Pin>(JsonConvert.SerializeObject(Pin));
+                    c.Manifest = Manifest == null ? null : JsonConvert.DeserializeObject<Manifest>(JsonConvert.SerializeObject(Manifest));
+                    c.Peers = new Dictionary<string, Peer>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var kv in Peers)
+                    {
+                        var p = kv.Value;
+                        c.Peers[kv.Key] = new Peer
+                        {
+                            ModId = p.ModId,
+                            Anchor = p.Anchor == null ? null : new Anchor { Keys = new List<string>(p.Anchor.Keys), Publishers = new List<string>(p.Anchor.Publishers) },
+                            Folder = p.Folder,
+                            Loaded = p.Loaded,
+                            Status = p.Status,
+                            Detail = p.Detail,
+                        };
+                    }
+                    return c;
+                }
+            }
+
             public override string ToString() => $"{ModId}: files {Files}{(FilesDetail != null ? $" ({FilesDetail})" : string.Empty)}, source {Source} {Domain}{(SourceDetail != null ? $" ({SourceDetail})" : string.Empty)}, steam {Steam} {WorkshopId} {PublisherName ?? PublisherId}, code {Runtime}{(RuntimeDetail != null ? $" ({RuntimeDetail})" : string.Empty)}" +
                 string.Concat(Peers.Values.Select(p => $", peer {p.ModId} {p.Status}{(p.Detail != null ? $" ({p.Detail})" : string.Empty)}"));
         }
@@ -187,12 +254,18 @@ namespace ModLib.Helper
         private static readonly Dictionary<string, Info> _mods = new Dictionary<string, Info>(StringComparer.OrdinalIgnoreCase);
         private static readonly DateTime _started = DateTime.UtcNow;
 
-        /// <summary>The mods checked (signed, with a key source, or signed once).</summary>
-        public static List<Info> Mods { get { lock (_lock) return _mods.Values.ToList(); } }
+        /// <summary>The mods checked (signed, with a key source, or signed once): copies (Info.Copy), a change of them changes nothing.</summary>
+        public static List<Info> Mods => LiveMods.Select(x => x.Copy()).ToList();
 
-        public static Info Get(string modId) { lock (_lock) return modId != null && _mods.TryGetValue(modId, out var i) ? i : null; }
+        /// <summary>The result of a mod now: a copy (Info.Copy), a change of it changes nothing; null when the mod is not checked.</summary>
+        public static Info Get(string modId) => Live(modId)?.Copy();
 
-        /// <summary>A check of a mod ended (worker thread): mod id.</summary>
+        /// <summary>The results ModLib keeps and shows (never given to the mods: Mods / Get give copies).</summary>
+        private static List<Info> LiveMods { get { lock (_lock) return _mods.Values.ToList(); } }
+
+        private static Info Live(string modId) { lock (_lock) return modId != null && _mods.TryGetValue(modId, out var i) ? i : null; }
+
+        /// <summary>A check of a mod ended (worker thread): a copy of its result.</summary>
         public static event Action<Info> OnChecked;
 
         #region pure (unit tests)
@@ -256,9 +329,16 @@ namespace ModLib.Helper
         /// The files of a folder against a manifest: each listed file present with its SHA-256, no unlisted file of code
         /// (a DLL added to a copy). Returns the problems (empty: the files are the signed ones).
         /// </summary>
-        public static List<string> CheckFiles(Manifest m, string folder)
+        public static List<string> CheckFiles(Manifest m, string folder) => CheckFiles(m, folder, out _);
+
+        /// <summary>
+        /// CheckFiles, and the unlisted files that are not code (<paramref name="extras"/>: a config, a text, an image added to
+        /// the folder; not a sign of a changed code, but not the author's: shown as not verified).
+        /// </summary>
+        public static List<string> CheckFiles(Manifest m, string folder, out List<string> extras)
         {
             var problems = new List<string>();
+            extras = new List<string>();
             var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var kv in m.Files)
             {
@@ -274,18 +354,28 @@ namespace ModLib.Helper
                 foreach (var f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
                 {
                     var rel = RelativePath(folder, f);
-                    if (!listed.Contains(rel) && !IsIgnored(rel) && IsCode(rel)) problems.Add($"added {rel}");
+                    if (listed.Contains(rel) || IsIgnored(rel)) continue;
+                    if (IsCode(rel)) problems.Add($"added {rel}");
+                    else extras.Add(rel);
                 }
             }
             return problems;
         }
 
-        /// <summary>The signature (base64url, RSASSA-PKCS1-v1_5 SHA-256) of the bytes of a manifest, with a public key (base64url modulus).</summary>
+        /// <summary>The smallest RSA modulus of a signing key (bytes): RSA-2048.</summary>
+        public const int MIN_KEY_BYTES = 256;
+
+        /// <summary>
+        /// The signature (base64url, RSASSA-PKCS1-v1_5 SHA-256) of the bytes of a manifest, with a public key (base64url
+        /// modulus, RSA-2048 or larger: a smaller key is refused).
+        /// </summary>
         public static bool VerifySignature(byte[] manifest, string signature, string publicKey)
         {
             try
             {
-                return LicenseHelper.VerifyRsaSha256(manifest, LicenseHelper.FromBase64Url(LicenseHelper.CleanKey(signature)), LicenseHelper.FromBase64Url(LicenseHelper.CleanKey(publicKey)));
+                var modulus = LicenseHelper.FromBase64Url(LicenseHelper.CleanKey(publicKey));
+                if (modulus.SkipWhile(b => b == 0).Count() < MIN_KEY_BYTES) return false;
+                return LicenseHelper.VerifyRsaSha256(manifest, LicenseHelper.FromBase64Url(LicenseHelper.CleanKey(signature)), modulus);
             }
             catch { return false; }
         }
@@ -320,21 +410,165 @@ namespace ModLib.Helper
             }
         }
 
-        /// <summary>A key source address: https (http only to this machine, for tests); null when refused.</summary>
-        public static Uri ParseKeyUrl(string url)
+        /// <summary>The bytes a key endorses a new key with (the same in endorse / new-signing-key.ps1): its mod, id and public key.</summary>
+        public static byte[] EndorsementBytes(string modId, string keyId, string publicKey) =>
+            new UTF8Encoding(false).GetBytes($"modlib-key-endorsement/v1\n{(modId ?? string.Empty).ToLowerInvariant()}\n{keyId}\n{LicenseHelper.CleanKey(publicKey ?? string.Empty)}");
+
+        /// <summary>The keys of a key source against the pinned keys (PinKeys).</summary>
+        public class KeyPinResult
+        {
+            /// <summary>The key source to check with: the trusted keys only, the revocations of before kept.</summary>
+            public KeySource Effective { get; set; }
+            /// <summary>The keys trusted now (id -> public key): the pinned ones and the new endorsed ones.</summary>
+            public Dictionary<string, string> Trusted { get; set; }
+            /// <summary>The ids of the keys revoked now or before.</summary>
+            public List<string> Revoked { get; set; }
+            /// <summary>The ids of the keys not trusted: new and not endorsed by a trusted key, or a trusted id with another key.</summary>
+            public List<string> Changed { get; set; }
+        }
+
+        /// <summary>
+        /// The keys of a key source against the keys pinned in the former starts (pure). The first time (no pin), every key is
+        /// trusted. Then a new key is trusted only when endorsed (EndorsedBy / Endorsement) by a trusted key not revoked (a
+        /// chain of endorsements in the same source works); a trusted id with another public key is not. A revocation stays
+        /// (revoked keys and versions of before are kept). A domain taken over can then not replace the keys unseen.
+        /// </summary>
+        public static KeyPinResult PinKeys(string modId, KeySource source, Pin pin)
+        {
+            var trusted = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (pin?.Keys != null && pin.Keys.Count > 0)
+                foreach (var kv in pin.Keys) trusted[kv.Key] = kv.Value;
+            //a pin of before 2.4.13: the keys of the last key source of the pinned domain
+            else if (pin?.Source?.Keys != null)
+                foreach (var k in pin.Source.Keys.Where(x => !string.IsNullOrEmpty(x.Id) && !string.IsNullOrEmpty(x.PublicKey))) trusted[k.Id] = k.PublicKey;
+            var revoked = new HashSet<string>(pin?.RevokedKeys ?? new List<string>(), StringComparer.Ordinal);
+            foreach (var k in (pin?.Source?.Keys ?? new List<KeyEntry>()).Concat(source.Keys).Where(x => x.Revoked && x.Id != null)) revoked.Add(k.Id);
+            var changed = new List<string>();
+            var keys = source.Keys.Where(x => !string.IsNullOrEmpty(x.Id) && !string.IsNullOrEmpty(x.PublicKey)).ToList();
+            if (trusted.Count == 0)
+            {
+                foreach (var k in keys) trusted[k.Id] = k.PublicKey;
+            }
+            else
+            {
+                foreach (var k in keys)
+                    if (trusted.TryGetValue(k.Id, out var pk) && LicenseHelper.CleanKey(pk) != LicenseHelper.CleanKey(k.PublicKey)) changed.Add(k.Id);
+                var pending = keys.Where(k => !trusted.ContainsKey(k.Id)).ToList();
+                for (var progress = true; progress && pending.Count > 0;)
+                {
+                    progress = false;
+                    foreach (var k in pending.ToList())
+                    {
+                        if (string.IsNullOrEmpty(k.EndorsedBy) || revoked.Contains(k.EndorsedBy) || !trusted.TryGetValue(k.EndorsedBy, out var by)) continue;
+                        if (!VerifySignature(EndorsementBytes(modId, k.Id, k.PublicKey), k.Endorsement ?? string.Empty, by)) continue;
+                        trusted[k.Id] = k.PublicKey;
+                        pending.Remove(k);
+                        progress = true;
+                    }
+                }
+                changed.AddRange(pending.Select(k => k.Id));
+            }
+            var revokedVersions = (pin?.Source?.RevokedVersions ?? new List<string>()).Concat(source.RevokedVersions)
+                .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return new KeyPinResult
+            {
+                Trusted = trusted,
+                Revoked = revoked.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                Changed = changed.Distinct(StringComparer.Ordinal).ToList(),
+                Effective = new KeySource
+                {
+                    ModId = source.ModId,
+                    WorkshopIds = source.WorkshopIds,
+                    Keys = trusted.Select(kv => new KeyEntry { Id = kv.Key, PublicKey = kv.Value, Revoked = revoked.Contains(kv.Key) }).ToList(),
+                    RevokedVersions = revokedVersions,
+                },
+            };
+        }
+
+        /// <summary>
+        /// A key source address: https; http to this machine only on the machine of an author (IsDevMachine): on the machine of
+        /// a player a local address would be a server run by a mod in the game itself. Null when refused.
+        /// </summary>
+        public static Uri ParseKeyUrl(string url) => ParseKeyUrl(url, IsDevMachine);
+
+        /// <summary>A key source address: https, or http to this machine when <paramref name="allowLoopback"/>; null when refused.</summary>
+        public static Uri ParseKeyUrl(string url, bool allowLoopback)
         {
             if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u)) return null;
+            var local = u.IsLoopback || string.Equals(u.Host, "localhost", StringComparison.OrdinalIgnoreCase);
+            if (local && !allowLoopback) return null;
             if (u.Scheme == Uri.UriSchemeHttps) return u;
-            if (u.Scheme == Uri.UriSchemeHttp && (u.IsLoopback || u.Host == "localhost")) return u;
+            if (local && u.Scheme == Uri.UriSchemeHttp) return u;
             return null;
         }
 
-        /// <summary>The Workshop item a mod folder is in (steamapps/workshop/content/&lt;app&gt;/&lt;item&gt;/...); null: not a Workshop item.</summary>
-        public static string WorkshopIdOfPath(string folder)
+        /// <summary>
+        /// The Workshop item a mod folder is in, inside the real Workshop folder of the game (WorkshopRoot: the steamapps of the
+        /// Steam library the game runs from); null: not a Workshop item (a local mod, or a folder only named like one: a copy
+        /// put in D:\x\workshop\content\1468810\&lt;item of the author&gt; must not borrow the publisher of that item).
+        /// </summary>
+        public static string WorkshopIdOfPath(string folder) => WorkshopIdOfPath(folder, WorkshopRoot);
+
+        /// <summary>
+        /// The Workshop item a mod folder is in (pure): the first folder under <paramref name="workshopRoot"/>
+        /// (steamapps/workshop/content/&lt;app&gt;) when it is a number; null outside it, or without a root.
+        /// </summary>
+        public static string WorkshopIdOfPath(string folder, string workshopRoot)
         {
-            if (string.IsNullOrEmpty(folder)) return null;
-            var m = Regex.Match(folder.Replace('\\', '/'), @"/workshop/content/" + STEAM_APP_ID + @"/(\d+)(/|$)", RegexOptions.IgnoreCase);
-            return m.Success ? m.Groups[1].Value : null;
+            if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(workshopRoot)) return null;
+            try
+            {
+                var root = Path.GetFullPath(workshopRoot).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                var full = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return null;
+                var item = full.Substring(root.Length).Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                return item != null && item.All(char.IsDigit) ? item : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// The Workshop folder of a game folder (pure): &lt;library&gt;/steamapps/common/&lt;game&gt; -&gt;
+        /// &lt;library&gt;/steamapps/workshop/content/&lt;app&gt; (Steam keeps the Workshop items in the library of the game); null when
+        /// the game is not in a steamapps/common folder.
+        /// </summary>
+        public static string WorkshopRootOfGame(string gameFolder)
+        {
+            if (string.IsNullOrEmpty(gameFolder)) return null;
+            try
+            {
+                var game = new DirectoryInfo(Path.GetFullPath(gameFolder).TrimEnd('\\', '/'));
+                var common = game.Parent;
+                var steamapps = common?.Parent;
+                if (common == null || steamapps == null || !string.Equals(common.Name, "common", StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(steamapps.Name, "steamapps", StringComparison.OrdinalIgnoreCase)) return null;
+                return Path.Combine(steamapps.FullName, "workshop", "content", STEAM_APP_ID);
+            }
+            catch { return null; }
+        }
+
+        private static string _workshopRoot;
+        private static bool _workshopRootRead;
+
+        /// <summary>
+        /// The real Workshop folder of the game (WorkshopRootOfGame of the folder of the game process), read once; null when the
+        /// game is not run from a Steam library (no Workshop item then).
+        /// </summary>
+        public static string WorkshopRoot
+        {
+            get
+            {
+                if (_workshopRootRead) return _workshopRoot;
+                try
+                {
+                    var exe = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+                    _workshopRoot = WorkshopRootOfGame(string.IsNullOrEmpty(exe) ? null : Path.GetDirectoryName(exe));
+                }
+                catch (Exception ex) { Log($"Workshop folder not found: {ex.Message}"); _workshopRoot = null; }
+                _workshopRootRead = true;
+                if (_workshopRoot == null) Log("the game does not run from a Steam library: no mod is a Workshop item");
+                return _workshopRoot;
+            }
         }
 
         /// <summary>
@@ -356,7 +590,7 @@ namespace ModLib.Helper
         public static bool IsProblem(FilesStatus s) => s == FilesStatus.Tampered || s == FilesStatus.BadSignature || s == FilesStatus.WrongMod ||
             s == FilesStatus.Malformed || s == FilesStatus.SignatureRemoved || s == FilesStatus.VersionRevoked || s == FilesStatus.KeyRevoked;
         public static bool IsProblem(SourceStatus s) => s == SourceStatus.NotHttps || s == SourceStatus.BadSource || s == SourceStatus.Unsigned ||
-            s == SourceStatus.UnknownKey || s == SourceStatus.KeyRevoked || s == SourceStatus.VersionRevoked || s == SourceStatus.BadSignature || s == SourceStatus.DomainChanged;
+            s == SourceStatus.UnknownKey || s == SourceStatus.KeyRevoked || s == SourceStatus.VersionRevoked || s == SourceStatus.BadSignature || s == SourceStatus.DomainChanged || s == SourceStatus.KeyChanged;
         public static bool IsProblem(SteamStatus s) => s == SteamStatus.NotListed || s == SteamStatus.PublisherChanged;
         public static bool IsProblem(RuntimeStatus s) => s == RuntimeStatus.AssemblyChanged || s == RuntimeStatus.Patched;
         public static bool IsProblem(PeerStatus s) => s == PeerStatus.Fake;
@@ -509,7 +743,7 @@ namespace ModLib.Helper
         }
 
         /// <summary>The checks of a loaded mod now (Evaluate with the registered mods and the patches of ModLib's checks).</summary>
-        public static List<CheckRow> CheckRows(string modId) => Evaluate(modId, Get(modId), Mods, CorePatchedBy);
+        public static List<CheckRow> CheckRows(string modId) => Evaluate(modId, Live(modId), LiveMods, CorePatchedBy);
 
         /// <summary>The verdict of a loaded mod now.</summary>
         public static Verdict VerdictOf(string modId) => VerdictOf(CheckRows(modId));
@@ -517,23 +751,58 @@ namespace ModLib.Helper
         /// <summary>The ids of every mod with a check: registered, or declared trusted by a registered mod.</summary>
         public static List<string> CheckedModIds()
         {
-            var mods = Mods;
+            var mods = LiveMods;
             return mods.Select(x => x.ModId).Concat(mods.SelectMany(x => x.Peers.Values.Where(p => p.Status != PeerStatus.Missing).Select(p => p.ModId)))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
-        /// <summary>Namespaces of the framework the checks run on: a patch of them changes the results.</summary>
-        private static readonly string[] _protectedNamespaces = { "System.Security.Cryptography", "System.Net", "System.IO", "System.Numerics", "Newtonsoft.Json" };
+        /// <summary>
+        /// Namespaces of the framework the checks run on: a patch of them changes the results (the hashes, files, HTTP, JSON,
+        /// LINQ, texts and regular expressions, reflection, and Harmony itself: a patch of GetAllPatchedMethods hides the others).
+        /// </summary>
+        private static readonly string[] _protectedNamespaces = { "System.Security.Cryptography", "System.Net", "System.IO", "System.Numerics", "Newtonsoft.Json",
+            "System.Linq", "System.Text", "System.Reflection", "HarmonyLib" };
 
-        /// <summary>A method the checks of ModLib depend on (ModSignatureHelper, LicenseHelper, the hashes, files, HTTP and JSON they use).</summary>
+        /// <summary>
+        /// Types the checks run on: ModLib's checks and the helpers they ask (the folder of a mod, the cache folder of the pins,
+        /// the icon of the title button), and the framework types of every call (strings, conversions, the environment).
+        /// </summary>
+        private static readonly Type[] _protectedTypes = { typeof(ModSignatureHelper), typeof(LicenseHelper), typeof(AssemblyHelper), typeof(CacheHelper),
+            typeof(TitleScreenKit), typeof(string), typeof(Convert), typeof(Environment), typeof(Array) };
+
+        /// <summary>Types of the game the checks ask (the mod manager: the folders and the loaded mods), known at the first Register.</summary>
+        private static readonly HashSet<Type> _protectedGameTypes = new HashSet<Type>();
+
+        /// <summary>
+        /// A method the checks of ModLib depend on (ModSignatureHelper, LicenseHelper, the helpers they ask, the hashes, files,
+        /// HTTP, JSON, LINQ and Harmony they run on, the mod manager of the game).
+        /// </summary>
         public static bool IsProtectedCheck(MethodBase method)
         {
             var t = method?.DeclaringType;
             if (t == null) return false;
             for (var o = t; o != null; o = o.DeclaringType)
-                if (o == typeof(ModSignatureHelper) || o == typeof(LicenseHelper)) return true;
+            {
+                if (_protectedTypes.Contains(o)) return true;
+                lock (_protectedGameTypes) if (_protectedGameTypes.Contains(o)) return true;
+            }
             var ns = t.Namespace ?? string.Empty;
             return _protectedNamespaces.Any(x => ns == x || ns.StartsWith(x + ".", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// An assembly is the code of a mod folder (pure): loaded from that folder, or the same bytes (SHA-256) as the DLL of the
+        /// same name in its ModCode/dll (ModLib may run a copy of a mod from its own folder). A name is not enough: any mod can
+        /// name its DLL MOD_&lt;id of another mod&gt;.
+        /// </summary>
+        public static bool IsAssemblyOfFolder(string folder, string location)
+        {
+            if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(location) || !File.Exists(location)) return false;
+            var root = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            var full = Path.GetFullPath(location);
+            if (full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return true;
+            var same = Path.Combine(root, "ModCode", "dll", Path.GetFileName(full));
+            return File.Exists(same) && string.Equals(Sha256HexOfFile(same), Sha256HexOfFile(full), StringComparison.OrdinalIgnoreCase);
         }
 
         #endregion
@@ -569,6 +838,10 @@ namespace ModLib.Helper
         {
             if (string.IsNullOrEmpty(modId)) return;
             lock (_lock) if (_mods.ContainsKey(modId)) return;
+            _ = WorkshopRoot;
+            //the mod manager of the game tells the folders and the loaded mods: a patch of it changes the results
+            try { var gameMod = g.mod?.GetType(); if (gameMod != null) lock (_protectedGameTypes) _protectedGameTypes.Add(gameMod); }
+            catch (Exception ex) { Log($"mod manager of the game not watched: {ex.Message}"); }
             var folder = AssemblyHelper.GetModPathRoot(modId);
             var keyUrl = LicenseHelper.ReadStringConst(entry, CONST_KEY_URL);
             var pin = ReadPin(modId);
@@ -605,6 +878,9 @@ namespace ModLib.Helper
         /// <summary>The checks of a mod, independent (one failing does not stop the others).</summary>
         public static async Task CheckAll(Info info)
         {
+            //the patches before the checks run and after they ended: a patch made for the checks and removed before the
+            //scan of the main thread is seen
+            SafeScan();
             byte[] manifestBytes = null;
             string signature = null;
             try
@@ -617,6 +893,7 @@ namespace ModLib.Helper
                     var sf = Path.Combine(info.Folder, SIGNATURE_FILE);
                     signature = File.Exists(sf) ? File.ReadAllText(sf) : null;
                     info.Manifest = ParseManifest(Encoding.UTF8.GetString(manifestBytes));
+                    info.ManifestBytes = manifestBytes;
                 }
             }
             catch (Exception ex) { info.FilesDetail = ex.Message; info.Manifest = null; manifestBytes = manifestBytes ?? new byte[0]; }
@@ -631,10 +908,11 @@ namespace ModLib.Helper
             var runtime = Task.Run(() => CheckRuntimeFlow(info));
             var peers = CheckPeersFlow(info);
             try { await Task.WhenAll(files, source, steam, runtime, peers).ConfigureAwait(false); } catch { /*each flow keeps its own result*/ }
+            SafeScan();
             if (info.Manifest != null && !info.Pin.Signed) info.Pin.Signed = true;
             WritePin(info);
             Log(info.ToString());
-            try { OnChecked?.Invoke(info); } catch (Exception ex) { Log($"OnChecked: {ex.Message}"); }
+            try { OnChecked?.Invoke(info.Copy()); } catch (Exception ex) { Log($"OnChecked: {ex.Message}"); }
         }
 
         /// <summary>Files (offline): hashes against the manifest, signature against the keys kept from the last key source.</summary>
@@ -644,17 +922,28 @@ namespace ModLib.Helper
             {
                 if (manifestBytes == null) { info.Files = info.Pin.Signed && !IsDevMachine ? FilesStatus.SignatureRemoved : FilesStatus.Unsigned; return; }
                 if (info.Manifest == null || string.IsNullOrWhiteSpace(signature)) { info.Files = FilesStatus.Malformed; return; }
-                var problems = CheckFiles(info.Manifest, info.Folder);
+                var problems = CheckFiles(info.Manifest, info.Folder, out var extras);
                 if (problems.Count > 0)
                 {
                     info.Files = FilesStatus.Tampered;
-                    info.FilesDetail = string.Join(", ", problems.Take(5)) + (problems.Count > 5 ? $" (+{problems.Count - 5})" : string.Empty);
+                    info.FilesDetail = ShortList(problems, 5);
                     return;
                 }
-                info.Files = kept == null ? FilesStatus.NoKey : CheckWithSource(manifestBytes, signature, info.Manifest, kept, info.ModId);
+                var status = kept == null ? FilesStatus.NoKey : CheckWithSource(manifestBytes, signature, info.Manifest, kept, info.ModId);
+                //files added that are not code: the signed files are the author's, the folder is not only theirs
+                if (extras.Count > 0 && (status == FilesStatus.Valid || status == FilesStatus.NoKey))
+                {
+                    status = FilesStatus.ExtraFiles;
+                    info.FilesDetail = ShortList(extras, 5);
+                }
+                info.Files = status;
             }
             catch (Exception ex) { info.Files = FilesStatus.Malformed; info.FilesDetail = ex.Message; }
         }
+
+        /// <summary>The first <paramref name="max"/> items of a list, and how many more.</summary>
+        private static string ShortList(IList<string> items, int max) =>
+            string.Join(", ", items.Take(max)) + (items.Count > max ? $" (+{items.Count - max})" : string.Empty);
 
         private static HttpClient NewClient()
         {
@@ -695,16 +984,28 @@ namespace ModLib.Helper
                 catch (Exception ex) { info.Source = SourceStatus.BadSource; info.SourceDetail = ex.Message; return; }
                 if (!string.Equals(source.ModId, info.ModId, StringComparison.OrdinalIgnoreCase)) { info.Source = SourceStatus.BadSource; info.SourceDetail = $"modId {source.ModId}"; return; }
 
-                //the keys of this domain are kept for the offline check of the next starts
+                //the keys of this domain against the pinned keys (a new key endorsed by a pinned one), kept for the offline
+                //check of the next starts: only the trusted keys, the revocations of before kept
+                KeyPinResult pinned;
                 lock (info)
                 {
+                    pinned = PinKeys(info.ModId, source, info.Pin);
                     info.Pin.Domain = info.Domain;
-                    info.Pin.Source = source;
+                    info.Pin.Keys = pinned.Trusted;
+                    info.Pin.RevokedKeys = pinned.Revoked;
+                    info.Pin.Source = pinned.Effective;
                     info.Pin.SourceAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                    info.PendingSource = pinned.Changed.Count > 0 ? source : null;
+                }
+                if (pinned.Changed.Count > 0)
+                {
+                    info.Source = SourceStatus.KeyChanged;
+                    info.SourceDetail = string.Join(", ", pinned.Changed);
+                    return;
                 }
                 if (source.Keys.Count == 0) { info.Source = SourceStatus.NoKeys; return; }
                 if (manifestBytes == null || info.Manifest == null || string.IsNullOrWhiteSpace(signature)) { info.Source = SourceStatus.Unsigned; return; }
-                info.Source = ToSourceStatus(CheckWithSource(manifestBytes, signature, info.Manifest, source, info.ModId));
+                info.Source = ToSourceStatus(CheckWithSource(manifestBytes, signature, info.Manifest, pinned.Effective, info.ModId));
             }
             catch (Exception ex) { info.Source = SourceStatus.Unreachable; info.SourceDetail = ex.GetBaseException().Message; }
         }
@@ -764,32 +1065,7 @@ namespace ModLib.Helper
         /// </summary>
         private static void CheckRuntimeFlow(Info info)
         {
-            RuntimeStatus status;
-            string detail = null;
-            try
-            {
-                //the mod; for the Workshop item of ModLib, ModLib.dll too (the checks themselves)
-                var assemblies = new List<Assembly> { info.Assembly };
-                var modLib = typeof(ModSignatureHelper).Assembly;
-                if (ModMaster.ModObj != null && string.Equals(info.ModId, ModMaster.ModObj.ModId, StringComparison.OrdinalIgnoreCase) && !assemblies.Contains(modLib)) assemblies.Add(modLib);
-                var locations = assemblies.Where(x => x != null).Select(x => x.Location).ToList();
-                if (info.Manifest == null || locations.Count == 0 || locations.Any(x => string.IsNullOrEmpty(x) || !File.Exists(x))) status = RuntimeStatus.NotChecked;
-                else
-                {
-                    status = RuntimeStatus.Intact;
-                    var problems = new List<string>();
-                    foreach (var location in locations)
-                    {
-                        var name = Path.GetFileName(location);
-                        var listed = info.Manifest.Files.FirstOrDefault(kv => string.Equals(Path.GetFileName(kv.Key.Replace('\\', '/')), name, StringComparison.OrdinalIgnoreCase) &&
-                            IsCode(kv.Key.Replace('\\', '/')));
-                        if (listed.Key == null) problems.Add($"{name} not signed");
-                        else if (!string.Equals(Sha256HexOfFile(location), listed.Value, StringComparison.OrdinalIgnoreCase)) problems.Add($"{name} changed");
-                    }
-                    if (problems.Count > 0) { status = RuntimeStatus.AssemblyChanged; detail = string.Join(", ", problems); }
-                }
-            }
-            catch (Exception ex) { status = RuntimeStatus.NotChecked; detail = ex.Message; }
+            var (status, detail) = ComputeRuntime(info);
             lock (info)
             {
                 //a patch found meanwhile stays shown
@@ -797,6 +1073,109 @@ namespace ModLib.Helper
                 info.Runtime = status;
                 info.RuntimeDetail = detail;
             }
+        }
+
+        /// <summary>The DLLs running against the manifest (CheckRuntimeFlow, RecheckOffline).</summary>
+        private static (RuntimeStatus status, string detail) ComputeRuntime(Info info)
+        {
+            try
+            {
+                //the mod; for the Workshop item of ModLib, ModLib.dll too (the checks themselves)
+                var assemblies = new List<Assembly> { info.Assembly };
+                var modLib = typeof(ModSignatureHelper).Assembly;
+                if (ModMaster.ModObj != null && string.Equals(info.ModId, ModMaster.ModObj.ModId, StringComparison.OrdinalIgnoreCase) && !assemblies.Contains(modLib)) assemblies.Add(modLib);
+                var locations = assemblies.Where(x => x != null).Select(x => x.Location).ToList();
+                if (info.Manifest == null || locations.Count == 0 || locations.Any(x => string.IsNullOrEmpty(x) || !File.Exists(x))) return (RuntimeStatus.NotChecked, null);
+                var problems = new List<string>();
+                foreach (var location in locations)
+                {
+                    var name = Path.GetFileName(location);
+                    var listed = info.Manifest.Files.FirstOrDefault(kv => string.Equals(Path.GetFileName(kv.Key.Replace('\\', '/')), name, StringComparison.OrdinalIgnoreCase) &&
+                        IsCode(kv.Key.Replace('\\', '/')));
+                    if (listed.Key == null) problems.Add($"{name} not signed");
+                    else if (!string.Equals(Sha256HexOfFile(location), listed.Value, StringComparison.OrdinalIgnoreCase)) problems.Add($"{name} changed");
+                }
+                return problems.Count > 0 ? (RuntimeStatus.AssemblyChanged, string.Join(", ", problems)) : (RuntimeStatus.Intact, null);
+            }
+            catch (Exception ex) { return (RuntimeStatus.NotChecked, ex.Message); }
+        }
+
+        /// <summary>ScanPatches(force) on a worker: an error is logged, never thrown.</summary>
+        private static void SafeScan()
+        {
+            try { ScanPatches(true); }
+            catch (Exception ex) { Log($"patches: {ex.Message}"); }
+        }
+
+        private static DateTime _lastRecheck = DateTime.UtcNow;
+        private static int _rechecking;
+
+        /// <summary>
+        /// Every RECHECK_MS (from UpdateOverlay), in the background: the offline checks of every checked mod again (RecheckOffline),
+        /// between two scans of the patches. A check made at the start cannot be changed later unseen: a file changed on the
+        /// disk, a check patched for the start and unpatched.
+        /// </summary>
+        private static void StartRecheck()
+        {
+            if ((DateTime.UtcNow - _lastRecheck).TotalMilliseconds < RECHECK_MS) return;
+            if (System.Threading.Interlocked.CompareExchange(ref _rechecking, 1, 0) != 0) return;
+            _lastRecheck = DateTime.UtcNow;
+            Task.Run(() =>
+            {
+                try
+                {
+                    SafeScan();
+                    foreach (var i in LiveMods.Where(x => x.Done)) RecheckOffline(i);
+                    SafeScan();
+                }
+                finally { System.Threading.Interlocked.Exchange(ref _rechecking, 0); }
+            });
+        }
+
+        /// <summary>
+        /// The offline checks of a mod again (worker): the manifest the same bytes, the files of the manifest, the DLLs running,
+        /// the files of its peers signed by a key. A result only gets worse (a problem found now is shown; a passed check stays
+        /// as the start told it).
+        /// </summary>
+        private static void RecheckOffline(Info info)
+        {
+            try
+            {
+                if (info.ManifestBytes != null && info.Manifest != null && !string.IsNullOrEmpty(info.Folder))
+                {
+                    string problem = null;
+                    var mf = Path.Combine(info.Folder, MANIFEST_FILE);
+                    if (!File.Exists(mf)) problem = $"missing {MANIFEST_FILE}";
+                    else if (!File.ReadAllBytes(mf).SequenceEqual(info.ManifestBytes)) problem = $"changed {MANIFEST_FILE}";
+                    else
+                    {
+                        var problems = CheckFiles(info.Manifest, info.Folder);
+                        if (problems.Count > 0) problem = string.Join(", ", problems.Take(5)) + (problems.Count > 5 ? $" (+{problems.Count - 5})" : string.Empty);
+                    }
+                    if (problem != null)
+                    {
+                        var changed = false;
+                        lock (info) if (!IsProblem(info.Files)) { info.Files = FilesStatus.Tampered; info.FilesDetail = problem; changed = true; }
+                        if (changed) Log($"{info.ModId}: files changed during the game: {problem}");
+                    }
+                }
+                var (status, detail) = ComputeRuntime(info);
+                if (IsProblem(status))
+                {
+                    var changed = false;
+                    lock (info) if (!IsProblem(info.Runtime)) { info.Runtime = status; info.RuntimeDetail = detail; changed = true; }
+                    if (changed) Log($"{info.ModId}: code changed during the game: {detail}");
+                }
+                foreach (var peer in info.Peers.Values.Where(x => x.Status == PeerStatus.Genuine && x.Anchor?.Keys.Count > 0 && !string.IsNullOrEmpty(x.Folder)))
+                {
+                    var st = CheckPeerFiles(peer.ModId, peer.Folder, peer.Anchor.Keys, out var d);
+                    if (st != PeerStatus.Fake) continue;
+                    peer.Detail = d;
+                    peer.Status = PeerStatus.Fake;
+                    Log($"{info.ModId}: peer {peer.ModId} changed during the game: {d}");
+                }
+            }
+            catch (Exception ex) { Log($"{info.ModId}: recheck: {ex.Message}"); }
         }
 
         /// <summary>
@@ -840,66 +1219,174 @@ namespace ModLib.Helper
         }
 
         private static DateTime _lastScan = DateTime.MinValue;
+        /// <summary>One scan at a time (main thread, and the workers of the checks before and after they run).</summary>
+        private static readonly object _scanLock = new object();
+        /// <summary>Every patch of the checks seen in the game: it stays shown even when it was removed later.</summary>
+        private static readonly HashSet<string> _coreSeen = new HashSet<string>();
+        /// <summary>An assembly is the code of a peer (IsAssemblyOfFolder), by peer folder and assembly file.</summary>
+        private static readonly Dictionary<string, bool> _peerAssembly = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The methods of the checks probed one by one (GetPatchInfo): seen even when the list of the patched methods is patched.</summary>
+        private static List<MethodBase> _probed;
+        /// <summary>The folder of MelonLoader: the assemblies loaded from it (the loader, Harmony, its support) patch the framework for its fixes.</summary>
+        private static string _loaderRoot;
 
         /// <summary>The mods that patched the checks of ModLib (null: none); shown first on the screen.</summary>
         public static string CorePatchedBy { get; private set; }
 
+        /// <summary>The folder of MelonLoader (the parent folder named MelonLoader of the loader assembly); null when not found.</summary>
+        private static string LoaderRoot()
+        {
+            if (_loaderRoot != null) return _loaderRoot.Length == 0 ? null : _loaderRoot;
+            _loaderRoot = string.Empty;
+            try
+            {
+                var loc = typeof(MelonLoader.MelonLogger).Assembly.Location;
+                for (var d = string.IsNullOrEmpty(loc) ? null : new DirectoryInfo(Path.GetDirectoryName(loc)); d != null; d = d.Parent)
+                {
+                    if (!string.Equals(d.Name, "MelonLoader", StringComparison.OrdinalIgnoreCase)) continue;
+                    _loaderRoot = d.FullName.TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                    break;
+                }
+            }
+            catch (Exception ex) { Log($"folder of MelonLoader not found: {ex.Message}"); }
+            return _loaderRoot.Length == 0 ? null : _loaderRoot;
+        }
+
+        /// <summary>An assembly of the loader: ModLib, MelonLoader, Harmony, or one loaded from the folder of MelonLoader (not a mod).</summary>
+        private static bool IsLoaderAssembly(Assembly a, HashSet<Assembly> loader)
+        {
+            if (a == null) return false;
+            if (loader.Contains(a)) return true;
+            var root = LoaderRoot();
+            try { return root != null && !string.IsNullOrEmpty(a.Location) && Path.GetFullPath(a.Location).StartsWith(root, StringComparison.OrdinalIgnoreCase); }
+            catch { return false; }
+        }
+
+        /// <summary>The methods of the checks of ModLib and of the patch lists of Harmony, probed one by one at each scan.</summary>
+        private static List<MethodBase> ProbedMethods()
+        {
+            if (_probed != null) return _probed;
+            var rs = new List<MethodBase>();
+            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+            void AddType(Type t)
+            {
+                try
+                {
+                    rs.AddRange(t.GetMethods(all).Where(m => !m.IsAbstract && !m.ContainsGenericParameters));
+                    foreach (var n in t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)) AddType(n);
+                }
+                catch (Exception ex) { Log($"methods of {t.Name} not probed: {ex.Message}"); }
+            }
+            foreach (var t in new[] { typeof(ModSignatureHelper), typeof(LicenseHelper), typeof(AssemblyHelper), typeof(CacheHelper), typeof(HarmonyLib.Harmony), typeof(HarmonyLib.PatchProcessor) })
+                AddType(t);
+            return _probed = rs;
+        }
+
         /// <summary>
-        /// Code (patches, main thread, every PATCH_SCAN_MS from UpdateOverlay): the Harmony patches of the methods of each
-        /// checked mod made by another assembly (not ModLib, not a mod it trusts), and of the checks of ModLib made by any
-        /// other assembly. A patch found stays shown until the game ends.
+        /// The patched methods, from two lists of Harmony and the methods of the checks probed one by one: a patch that hides
+        /// itself from one list is seen by the others.
+        /// </summary>
+        private static List<MethodBase> PatchedMethods()
+        {
+            var rs = new HashSet<MethodBase>();
+            try { foreach (var m in HarmonyLib.Harmony.GetAllPatchedMethods()) rs.Add(m); }
+            catch (Exception ex) { Log($"patched methods (Harmony): {ex.Message}"); }
+            try { foreach (var m in HarmonyLib.PatchProcessor.GetAllPatchedMethods()) rs.Add(m); }
+            catch (Exception ex) { Log($"patched methods (PatchProcessor): {ex.Message}"); }
+            foreach (var m in ProbedMethods())
+            {
+                try { if (!rs.Contains(m) && HarmonyLib.Harmony.GetPatchInfo(m) != null) rs.Add(m); }
+                catch { /*a method Harmony does not know*/ }
+            }
+            return rs.ToList();
+        }
+
+        /// <summary>
+        /// A patch of <paramref name="owner"/> made by <paramref name="from"/> is the one of a mod it trusts (an addon): 1 yes,
+        /// 0 no, 2 not known yet (the peer not checked yet: the next scan tells). The assembly must be the code of the folder
+        /// of that peer (IsAssemblyOfFolder), not only named MOD_&lt;peer&gt;, and the peer not Fake.
+        /// </summary>
+        private static int TrustedPeerPatch(Info owner, Assembly from)
+        {
+            var name = from?.GetName().Name;
+            if (name == null) return 0;
+            foreach (var p in owner.Peers.Values)
+            {
+                if (!string.Equals(name, $"MOD_{p.ModId}", StringComparison.OrdinalIgnoreCase)) continue;
+                if (p.Status == PeerStatus.Pending) return 2;
+                if (p.Status == PeerStatus.Fake || p.Status == PeerStatus.Missing || p.Status == PeerStatus.NotDeclared) continue;
+                var key = $"{p.Folder}|{from.Location}";
+                if (!_peerAssembly.TryGetValue(key, out var ok))
+                {
+                    try { ok = IsAssemblyOfFolder(p.Folder, from.Location); }
+                    catch { ok = false; }
+                    _peerAssembly[key] = ok;
+                }
+                if (ok) return 1;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Code (patches; main thread every PATCH_SCAN_MS from UpdateOverlay, and the workers of the checks before and after
+        /// they run): the Harmony patches of the methods of each checked mod made by another assembly (not ModLib, not a mod
+        /// it trusts), and of the checks of ModLib made by any other assembly. A patch found stays shown until the game ends.
         /// </summary>
         public static void ScanPatches(bool force = false)
         {
-            if (!force && (DateTime.UtcNow - _lastScan).TotalMilliseconds < PATCH_SCAN_MS) return;
-            _lastScan = DateTime.UtcNow;
-            var modLib = typeof(ModSignatureHelper).Assembly;
-            //the loader and Harmony themselves patch the framework (their fixes): known by their assembly, not by a name
-            var loader = new HashSet<Assembly> { modLib, typeof(MelonLoader.MelonLogger).Assembly, typeof(HarmonyLib.Harmony).Assembly };
-            var mods = Mods;
-            var byAssembly = mods.Where(x => x.Assembly != null && x.Assembly != modLib).GroupBy(x => x.Assembly).ToDictionary(x => x.Key, x => x.ToList());
-            var core = new HashSet<string>();
-            var found = new Dictionary<Info, HashSet<string>>();
-            foreach (var method in HarmonyLib.Harmony.GetAllPatchedMethods().ToList())
+            lock (_scanLock)
             {
-                var target = method.DeclaringType?.Assembly;
-                var isCore = IsProtectedCheck(method);
-                byAssembly.TryGetValue(target ?? modLib, out var owners);
-                if (!isCore && owners == null) continue;
-                var info = HarmonyLib.Harmony.GetPatchInfo(method);
-                if (info == null) continue;
-                var patches = info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers);
-                foreach (var patch in patches)
+                if (!force && (DateTime.UtcNow - _lastScan).TotalMilliseconds < PATCH_SCAN_MS) return;
+                _lastScan = DateTime.UtcNow;
+                var modLib = typeof(ModSignatureHelper).Assembly;
+                //the loader and Harmony themselves patch the framework (their fixes): known by their assembly or its folder, not by a name
+                var loader = new HashSet<Assembly> { modLib, typeof(MelonLoader.MelonLogger).Assembly, typeof(HarmonyLib.Harmony).Assembly };
+                var mods = LiveMods;
+                var byAssembly = mods.Where(x => x.Assembly != null && x.Assembly != modLib).GroupBy(x => x.Assembly).ToDictionary(x => x.Key, x => x.ToList());
+                var core = new HashSet<string>();
+                var found = new Dictionary<Info, HashSet<string>>();
+                foreach (var method in PatchedMethods())
                 {
-                    var from = patch.PatchMethod?.DeclaringType?.Assembly;
-                    var who = $"{patch.owner} ({from?.GetName().Name ?? "?"})";
-                    if (isCore && (from == null || !loader.Contains(from))) core.Add(who);
-                    if (owners == null || from == modLib || from == target) continue;
-                    foreach (var o in owners)
+                    var target = method.DeclaringType?.Assembly;
+                    var isCore = IsProtectedCheck(method);
+                    byAssembly.TryGetValue(target ?? modLib, out var owners);
+                    if (!isCore && owners == null) continue;
+                    var info = HarmonyLib.Harmony.GetPatchInfo(method);
+                    if (info == null) continue;
+                    var patches = info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers);
+                    foreach (var patch in patches)
                     {
-                        //a mod it trusts may patch it (an addon of the mod)
-                        if (o.Peers.Keys.Any(p => string.Equals(from?.GetName().Name, $"MOD_{p}", StringComparison.OrdinalIgnoreCase))) continue;
-                        if (!found.TryGetValue(o, out var set)) found[o] = set = new HashSet<string>();
-                        set.Add($"{who}: {method.DeclaringType?.Name}.{method.Name}");
+                        var from = patch.PatchMethod?.DeclaringType?.Assembly;
+                        var who = $"{patch.owner} ({from?.GetName().Name ?? "?"})";
+                        if (isCore && !IsLoaderAssembly(from, loader)) core.Add(who);
+                        if (owners == null || from == modLib || from == target) continue;
+                        foreach (var o in owners)
+                        {
+                            //a mod it trusts may patch it (an addon of the mod): the code of the folder of that peer
+                            if (TrustedPeerPatch(o, from) != 0) continue;
+                            if (!found.TryGetValue(o, out var set)) found[o] = set = new HashSet<string>();
+                            set.Add($"{who}: {method.DeclaringType?.Name}.{method.Name}");
+                        }
                     }
                 }
-            }
-            if (core.Count > 0)
-            {
-                var text = string.Join(", ", core);
-                if (CorePatchedBy != text) Log($"checks of ModLib patched by {text}");
-                CorePatchedBy = text;
-            }
-            foreach (var kv in found)
-            {
-                var detail = string.Join(", ", kv.Value.Take(3)) + (kv.Value.Count > 3 ? $" (+{kv.Value.Count - 3})" : string.Empty);
-                lock (kv.Key)
+                if (core.Count > 0)
                 {
-                    if (kv.Key.RuntimeDetail == detail) continue;
-                    kv.Key.Runtime = RuntimeStatus.Patched;
-                    kv.Key.RuntimeDetail = detail;
+                    foreach (var x in core) _coreSeen.Add(x);
+                    var text = string.Join(", ", _coreSeen);
+                    if (CorePatchedBy != text) Log($"checks of ModLib patched by {text}");
+                    CorePatchedBy = text;
                 }
-                Log($"{kv.Key.ModId}: patched by {detail}");
+                foreach (var kv in found)
+                {
+                    var detail = string.Join(", ", kv.Value.Take(3)) + (kv.Value.Count > 3 ? $" (+{kv.Value.Count - 3})" : string.Empty);
+                    lock (kv.Key)
+                    {
+                        if (kv.Key.RuntimeDetail == detail) continue;
+                        kv.Key.Runtime = RuntimeStatus.Patched;
+                        kv.Key.RuntimeDetail = detail;
+                    }
+                    Log($"{kv.Key.ModId}: patched by {detail}");
+                }
             }
         }
 
@@ -912,18 +1399,40 @@ namespace ModLib.Helper
         public static PeerStatus Verify(string peerModId)
         {
             var caller = Assembly.GetCallingAssembly();
-            var info = Mods.FirstOrDefault(x => x.Assembly == caller);
+            var info = LiveMods.FirstOrDefault(x => x.Assembly == caller);
             if (info == null || peerModId == null || !info.Peers.TryGetValue(peerModId, out var peer)) return PeerStatus.NotDeclared;
             return peer.Status;
         }
 
-        /// <summary>The player trusts the changes of a mod (new domain of the key source, new publisher): pinned again, checked again.</summary>
+        /// <summary>
+        /// The player trusts the changes of a mod (new domain of the key source, new publisher): pinned again, checked again.
+        /// Only from ModLib (the button of the window of the problems): a call of another assembly is refused (logged), a mod
+        /// cannot pin a domain or a publisher in place of the player.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public static void AcceptChanges(Info info)
         {
+            if (Assembly.GetCallingAssembly() != typeof(ModSignatureHelper).Assembly)
+            {
+                Log($"{info?.ModId}: AcceptChanges refused, called by {Assembly.GetCallingAssembly().GetName().Name} (only the player accepts a change)");
+                return;
+            }
+            AcceptChangesOf(info?.ModId);
+        }
+
+        private static void AcceptChangesOf(string modId)
+        {
+            var info = Live(modId);
             if (info == null) return;
             lock (info)
             {
-                if (info.Source == SourceStatus.DomainChanged) { info.Pin.Domain = info.Domain; info.Pin.Source = null; }
+                if (info.Source == SourceStatus.DomainChanged) { info.Pin.Domain = info.Domain; info.Pin.Source = null; info.Pin.Keys = null; }
+                if (info.Source == SourceStatus.KeyChanged && info.PendingSource != null)
+                {
+                    info.Pin.Keys = info.Pin.Keys ?? new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var k in info.PendingSource.Keys.Where(x => !string.IsNullOrEmpty(x.Id) && !string.IsNullOrEmpty(x.PublicKey))) info.Pin.Keys[k.Id] = k.PublicKey;
+                    info.PendingSource = null;
+                }
                 if (info.Steam == SteamStatus.PublisherChanged) { info.Pin.PublisherId = info.PublisherId; info.Pin.PublisherName = info.PublisherName; }
                 info.Files = FilesStatus.Pending;
                 info.Source = SourceStatus.Pending;
@@ -946,8 +1455,27 @@ namespace ModLib.Helper
         private static bool _warned;
         private static readonly HashSet<string> _shownProblems = new HashSet<string>();
 
-        /// <summary>The overlay hidden (a mod may hide it; always hidden in a promo run of the autotest): the window of the problems still opens.</summary>
-        public static bool OverlayOff { get; set; }
+        private static bool _overlayOff;
+
+        /// <summary>
+        /// The overlay hidden (always hidden in a promo run of the autotest): the window of the problems still opens. Set by
+        /// ModLib, or by a mod on the machine of an author (IsDevMachine) only: a mod cannot hide the warnings of the players.
+        /// </summary>
+        public static bool OverlayOff
+        {
+            get => _overlayOff;
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set
+            {
+                var caller = Assembly.GetCallingAssembly();
+                if (caller != typeof(ModSignatureHelper).Assembly && !IsDevMachine)
+                {
+                    Log($"OverlayOff refused, set by {caller.GetName().Name}");
+                    return;
+                }
+                _overlayOff = value;
+            }
+        }
 
         /// <summary>The text of a result: [OK] green, [!] red, [?] grey (not known), [-] none.</summary>
         private static string Mark(bool? ok, string label)
@@ -964,7 +1492,7 @@ namespace ModLib.Helper
         private static bool? PeerOk(PeerStatus s) => s == PeerStatus.Genuine ? true : IsProblem(s) ? false : (bool?)null;
 
         /// <summary>The name of a mod for the screen: its checked name, else its id.</summary>
-        private static string NameOf(string modId) => Get(modId)?.Name ?? modId;
+        private static string NameOf(string modId) => Live(modId)?.Name ?? modId;
 
         /// <summary>The line of a mod on the overlay.</summary>
         public static string OverlayLine(Info i)
@@ -995,6 +1523,8 @@ namespace ModLib.Helper
         {
             try { ScanPatches(); }
             catch (Exception ex) { DebugHelper.WriteLine($"Signature: patches: {ex.Message}"); }
+            try { StartRecheck(); }
+            catch (Exception ex) { DebugHelper.WriteLine($"Signature: recheck: {ex.Message}"); }
             //the mods with a problem (red, the checks that found it), then the warning of malware; the mods not verified
             //(amber, the checks that could not tell: not a sign of a fake copy), then what that means
             var problems = new List<(string name, string line)>();
@@ -1084,6 +1614,7 @@ namespace ModLib.Helper
                 case SourceStatus.KeyRevoked: if (i.Files != FilesStatus.KeyRevoked) rs.Add(string.Format(GameTool.LS("libtxt999990133"), i.Name, i.Domain)); break;
                 case SourceStatus.VersionRevoked: if (i.Files != FilesStatus.VersionRevoked) rs.Add(string.Format(GameTool.LS("libtxt999990134"), i.Name, i.Manifest?.Version)); break;
                 case SourceStatus.DomainChanged: rs.Add(string.Format(GameTool.LS("libtxt999990135"), i.Name, i.Pin.Domain, i.Domain ?? "-")); break;
+                case SourceStatus.KeyChanged: rs.Add(string.Format(GameTool.LS("libtxt999990179"), i.Name, i.Domain ?? i.Pin.Domain, i.SourceDetail)); break;
                 case SourceStatus.BadSource:
                 case SourceStatus.NotHttps: rs.Add(string.Format(GameTool.LS("libtxt999990136"), i.Name, i.Domain ?? i.KeyUrl)); break;
                 case SourceStatus.Unsigned: if (i.Files != FilesStatus.SignatureRemoved) rs.Add(string.Format(GameTool.LS("libtxt999990137"), i.Name, i.Domain)); break;
@@ -1110,7 +1641,7 @@ namespace ModLib.Helper
         /// </summary>
         public static void ShowWarnings()
         {
-            var mods = Mods;
+            var mods = LiveMods;
             if (!_warned && mods.Any(x => !x.Done) && (DateTime.UtcNow - _started).TotalMilliseconds < WARN_WAIT_MS) return;
             _warned = true;
             var bad = mods.Where(x => x.Done && HasProblem(x)).ToList();
@@ -1127,7 +1658,7 @@ namespace ModLib.Helper
                 var ui = g.ui.OpenUISafe<UITextInfoLong>(UIType.TextInfoLong);
                 if (changes.Count > 0)
                     ui.InitData(GameTool.LS("libtxt999990126"), text, GameTool.LS("libtxt999990141"),
-                        ActionHelper.TracedIl2Action(() => { foreach (var c in changes) AcceptChanges(c); }), true);
+                        ActionHelper.TracedIl2Action(() => { foreach (var c in changes) AcceptChangesOf(c.ModId); }), true);
                 else
                     ui.InitData(GameTool.LS("libtxt999990126"), text);
             });
@@ -1181,6 +1712,8 @@ namespace ModLib.Helper
                 case nameof(SourceStatus.Unreachable): text = GameTool.LS("libtxt999990174"); break;
                 case nameof(SourceStatus.NoKeys): text = GameTool.LS("libtxt999990175"); break;
                 case nameof(FilesStatus.NoKey): text = GameTool.LS("libtxt999990176"); break;
+                case nameof(FilesStatus.ExtraFiles): text = GameTool.LS("libtxt999990181"); break;
+                case nameof(SourceStatus.KeyChanged): text = GameTool.LS("libtxt999990180"); break;
                 default: text = r.Status; break;
             }
             return string.IsNullOrEmpty(r.Detail) ? text : $"{text} ({r.Detail})";
@@ -1229,7 +1762,7 @@ namespace ModLib.Helper
 
         private static void BuildCheckWindow(UICustomBase ui, string modId)
         {
-            var info = Get(modId);
+            var info = Live(modId);
             var rows = CheckRows(modId);
             var verdict = VerdictOf(rows);
             var colors = UIPanelHelper.Colors;

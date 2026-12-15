@@ -69,7 +69,7 @@ function Copy-ToWorkshop([string]$ProjectDir, [string]$Destination) {
 }
 
 # Signs a Workshop folder as it is (docs/guide/10-Signing.md) when the project names its key: "signingKeyId" of
-# <project>/scripts/settings.json, key file %USERPROFILE%\.modsign\<signingKeyId>.xml (new-signing-key.ps1). No key id:
+# <project>/scripts/settings.json, key file %USERPROFILE%\.modsign\<signingKeyId>.dpapi or .xml (new-signing-key.ps1). No key id:
 # nothing (an unsigned mod); a key id but no key file on this machine: a warning, not signed. Returns $false when the
 # signature failed.
 function Invoke-WorkshopSign([string]$ProjectDir, [string]$Destination) {
@@ -77,9 +77,10 @@ function Invoke-WorkshopSign([string]$ProjectDir, [string]$Destination) {
     if (-not (Test-Path -LiteralPath $settingsFile)) { return $true }
     $keyId = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).signingKeyId
     if (-not $keyId) { return $true }
-    $keyFile = Join-Path (Join-Path $env:USERPROFILE '.modsign') "$keyId.xml"
-    if (-not (Test-Path -LiteralPath $keyFile)) {
-        Write-Host "Not signed: key $keyId not on this machine ($keyFile)" -ForegroundColor Yellow
+    . (Join-Path (Split-Path $PSScriptRoot -Parent) 'release\_signing-key.ps1')
+    $keyFile = Get-SigningKeyFile $keyId
+    if (-not $keyFile) {
+        Write-Host "Not signed: key $keyId not on this machine ($($script:SIGNING_KEY_DIR)\$keyId.dpapi)" -ForegroundColor Yellow
         return $true
     }
     $modId = (Split-Path (Get-ModBuildFolder $ProjectDir) -Leaf) -replace '^Mod_', ''

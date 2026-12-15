@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Niezweryfikowane (offline, brak opublikowanego klucza...): to nie oznacza podróbki; sprawdzone ponownie przy następnym uruchomieniu."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0}: źródło kluczy {1} zawiera nowy klucz, którego nie potwierdził żaden wcześniejszy klucz ({2}): klucze autora mogły zostać podmienione (przejęta strona?). Ufaj tylko, jeśli autor ogłosił nowy klucz."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "nowy klucz niepotwierdzony przez wcześniejszy klucz"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "dodano pliki niepodpisane przez autora"
 	}
 ]

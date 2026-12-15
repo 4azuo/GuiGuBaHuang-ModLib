@@ -29,11 +29,13 @@ ModLib holds **no key and no address**: each mod declares where its public keys 
   virus (check the mods, reinstall them from the pages of their authors); the mods **not verified** in amber, each with
   the checks that could not tell, e.g. `Dao of Creation  fpage.site ?  Steam ?`, then a note that it is not a sign of a
   fake copy (checked again at the next start). Nothing is shown when every mod passed. Hidden in the promo runs of the autotest (`AutoTestRunner.IsPromoRun`) and with
-  `ModSignatureHelper.OverlayOff`.
+  `ModSignatureHelper.OverlayOff` (2.4.13: set by ModLib, or by a mod on the machine of an author only; another mod setting
+  it is refused and logged: a mod cannot hide the warnings of the players).
 - **At the start of the game** (from the title screen, when the checks ended or after `WARN_WAIT_MS` = 20 s): a window
   with the problems of every mod (texts `libtxt999990129`-`146`); **later in the game**, a new problem (a patch found by
   the Code check) opens it again, each problem once. A change of the key source domain or of the Workshop publisher gets
-  the button **Trust the change** (`AcceptChanges`: pinned again, checked again). If another mod patched the checks of
+  the button **Trust the change** (`AcceptChanges`: pinned again, checked again; 2.4.13: only this button of ModLib, a call
+  of another assembly is refused, a mod cannot pin a domain or a publisher in place of the player). If another mod patched the checks of
   ModLib, a red line `ModLib Code ! <who>` comes first on the screen and in the window.
 
 A mod that is not signed, declares no key source, trusts no mod and was never signed is not shown and not checked.
@@ -41,15 +43,18 @@ A mod that is not signed, declares no key source, trusts no mod and was never si
 ## The five checks
 
 Each runs at every start, in the background, **independently** (one failing or offline does not stop the others), with
-the data of the former starts (`signature.pin.json` in the global cache folder of the mod: `mod/<id>/globals/`,
-outside the Workshop folder, so a copy of the mod cannot change it).
+the data of the former starts. Every `RECHECK_MS` = 5 min during the game, the offline checks run again in the background
+(2.4.13): the manifest still the same bytes, the files of the manifest, the DLLs running, the files of the peers signed by
+a key; a result only gets worse (a problem found then is shown, its window opens again). The data of the former starts
+is `signature.pin.json` in the global cache folder of the mod (`mod/<id>/globals/`, outside the Workshop folder, so a
+copy of the mod cannot change it).
 
 | Check | Network | What it checks | Results |
 |---|---|---|---|
-| **Files** | no | SHA-256 of the files of the mod folder against `ModSignature.json` (each listed file present and equal, no unlisted DLL / file of `ModCode/`), then `ModSignature.sig` against the keys **kept from the last key source** | `Valid`, `NoKey` (first start: no key kept yet), `Tampered`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `SignatureRemoved` (signed in a former start, not now), `Unsigned` |
-| **Source** | HTTPS, fetched again at **every** start | the key source at `SIGNATURE_KEY_URL`: https only, no redirect, at most 256 KB, `modId` of the mod; the signature of the manifest with the key `keyId`, not revoked, the version not revoked. Its **domain is pinned** the first time; the keys of that domain are kept for the Files check | `Verified`, `Unreachable` (offline: the Files check still works), `DomainChanged`, `UnknownKey`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `BadSource`, `NotHttps`, `Unsigned` (a key source but no signature), `NoKeys` (a key source without keys yet: not a problem, its `workshopIds` count) |
-| **Steam** | HTTPS, fetched again at every start | the Workshop item the mod is loaded from (its folder `steamapps/workshop/content/1468810/<item>`), its publisher asked to **Steam** (`ISteamRemoteStorage/GetPublishedFileDetails`, name from the public profile): Steam answers it, not the mod. With the `workshopIds` of the kept key source: the item must be one of them; without them, the publisher is pinned the first time | `Listed`, `Published` (publisher shown, no list yet), `NotListed` (a re-upload), `PublisherChanged`, `Unreachable`, `NotWorkshop` (a local mod) |
-| **Code** | no | the code **running**: the DLL the assembly of the entry class was loaded from (ModLib may run a copy of it from its own folder; for the Workshop item of ModLib, `ModLib.dll` too) has the SHA-256 the manifest lists for it; and, **every `PATCH_SCAN_MS` = 10 s during the whole game**, the Harmony patches: a method of the mod patched by another assembly (not ModLib, not a mod it trusts), or a check of ModLib (`ModSignatureHelper`, `LicenseHelper`, and the `System.Security.Cryptography`, `System.IO`, `System.Net`, `System.Numerics`, `Newtonsoft.Json` they run on) patched by any other assembly (`CorePatchedBy`) | `Intact`, `AssemblyChanged`, `Patched` (with the Harmony id and assembly of the patch; it stays until the game ends), `NotChecked` (no manifest, or a DLL loaded from memory: the patches are still scanned) |
+| **Files** | no | SHA-256 of the files of the mod folder against `ModSignature.json` (each listed file present and equal, no unlisted DLL / file of `ModCode/`), then `ModSignature.sig` against the keys **kept from the last key source** (the pinned keys). Since 2.4.13 an unlisted file that is not code (a config, a text, a picture added) is `ExtraFiles`: not verified (amber), not a problem: the signed files are the author's, the folder is not only theirs | `Valid`, `ExtraFiles`, `NoKey` (first start: no key kept yet), `Tampered`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `SignatureRemoved` (signed in a former start, not now), `Unsigned` |
+| **Source** | HTTPS, fetched again at **every** start | the key source at `SIGNATURE_KEY_URL`: https only (2.4.13: never this machine, `localhost` / `127.0.0.1` / `::1`, except on the machine of an author, `MODLIB_SIGNATURE_DEV`: a mod could serve its own keys from the game), no redirect, at most 256 KB, `modId` of the mod; the signature of the manifest with the key `keyId`, not revoked, the version not revoked. Its **domain is pinned** the first time, and (2.4.13) its **keys**: a key added later is trusted only when a pinned key endorsed it (`endorsedBy`, `endorsement`: [A new key](#a-new-key)); a revoked key or version stays revoked even if the key source takes it back. Only the pinned keys are kept for the Files check | `Verified`, `Unreachable` (offline: the Files check still works), `DomainChanged`, `KeyChanged` (2.4.13: a new key no pinned key endorsed, or a pinned key id with another public key: the domain may have been taken over; the player may trust it), `UnknownKey`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `BadSource`, `NotHttps`, `Unsigned` (a key source but no signature), `NoKeys` (a key source without keys yet: not a problem, its `workshopIds` count) |
+| **Steam** | HTTPS, fetched again at every start | the Workshop item the mod is loaded from (its folder `steamapps/workshop/content/1468810/<item>`; 2.4.13: inside the **real** Workshop folder of the game, the `steamapps` of the Steam library the game runs from, `WorkshopRoot`: a copy put in a folder only named like it, `D:\x\workshop\content\1468810\<item of the author>`, is a local mod, it cannot borrow the publisher of that item), its publisher asked to **Steam** (`ISteamRemoteStorage/GetPublishedFileDetails`, name from the public profile): Steam answers it, not the mod. With the `workshopIds` of the kept key source: the item must be one of them; without them, the publisher is pinned the first time | `Listed`, `Published` (publisher shown, no list yet), `NotListed` (a re-upload), `PublisherChanged`, `Unreachable`, `NotWorkshop` (a local mod) |
+| **Code** | no | the code **running**: the DLL the assembly of the entry class was loaded from (ModLib may run a copy of it from its own folder; for the Workshop item of ModLib, `ModLib.dll` too) has the SHA-256 the manifest lists for it; and, **every `PATCH_SCAN_MS` = 10 s during the whole game** and before and after the checks of each mod run, the Harmony patches: a method of the mod patched by another assembly (not ModLib, not a mod it trusts: the patching DLL is the one of the folder of that mod, by location or bytes, not only by its name `MOD_<id>`), or a check of ModLib patched by any assembly but the loader (MelonLoader, Harmony, the assemblies of the MelonLoader folder) (`CorePatchedBy`, kept until the game ends). The checks of ModLib: `ModSignatureHelper`, `LicenseHelper`, `AssemblyHelper`, `CacheHelper`, `TitleScreenKit`, the mod manager of the game (`g.mod`), `string`, `Convert`, `Environment`, `Array`, and the namespaces `System.Security.Cryptography`, `System.IO`, `System.Net`, `System.Numerics`, `System.Linq`, `System.Text`, `System.Reflection`, `Newtonsoft.Json`, `HarmonyLib`. The patched methods come from two lists of Harmony (`Harmony.GetAllPatchedMethods`, `PatchProcessor.GetAllPatchedMethods`) and the methods of the checks probed one by one (`GetPatchInfo`): a patch hiding itself from one list is seen by the others | `Intact`, `AssemblyChanged`, `Patched` (with the Harmony id and assembly of the patch; it stays until the game ends), `NotChecked` (no manifest, or a DLL loaded from memory: the patches are still scanned) |
 | **Peers** | no / Steam | each mod the mod **trusts** (`SIGNATURE_TRUSTS`, below), checked against the anchors **the trusting mod wrote in its own code**, not against what the peer declares: signed by one of the keys (manifest signature and every file), else its Workshop item published by one of the Steam publishers. A copy of the peer cannot change those anchors: they are in the (signed) code of the other mod | `Genuine`, `Fake` (another author, a changed file, not signed while a key was expected), `Missing` (not loaded: not shown), `Unknown` (a local unsigned mod with only a publisher anchor), `Unreachable` |
 
 ## For the author of a mod
@@ -60,10 +65,40 @@ outside the Workshop folder, so a copy of the mod cannot change it).
 powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/new-signing-key.ps1 -KeyId 2026-12 -ModId <mod id> -WorkshopIds <Workshop item id>
 ```
 
-It writes the private key to `%USERPROFILE%\.modsign\<KeyId>.xml` (refused inside a git repository; readable by the
-current Windows user only) and prints the public key and a key source. **Never commit the private key**; keep a backup
-(a lost key is replaced by a new id, never recovered). For a CI: secret `MOD_SIGNING_KEY` (the XML or its base64) and
-`MOD_SIGNING_KEY_ID`.
+It writes the private key to `%USERPROFILE%\.modsign\<KeyId>.dpapi` (2.4.13: encrypted with DPAPI for the current
+Windows user, `_signing-key.ps1`: a copy of the file is useless on another account or machine; `-NoProtect` writes the
+plain `<KeyId>.xml` of before; refused inside a git repository; readable by the current Windows user only) and prints the
+public key and a key source. **Never commit the private key**; **keep a backup**: DPAPI ties the key to this Windows
+user, a new Windows install loses it (a lost key is replaced by a new id, never recovered):
+
+```powershell
+# a plain backup of the key, for an offline disk or a password manager (refused inside a git repository)
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/protect-signing-key.ps1 -KeyId 2026-12 -Export E:\backup\2026-12.xml
+# a key of before 2.4.13 (<KeyId>.xml): encrypted into <KeyId>.dpapi, read back, the plain file deleted (-Keep keeps it)
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/protect-signing-key.ps1 -KeyId 2026-12
+```
+
+Every script that signs reads `<KeyId>.dpapi`, else `<KeyId>.xml`. For a CI: secret `MOD_SIGNING_KEY` (the XML or its
+base64) and `MOD_SIGNING_KEY_ID` (`set-signing-secrets.ps1`, below).
+
+#### A new key
+
+The players pin the keys of the key source of a mod the first time they see it. A key added later (a new key every
+year, a key replacing a leaked one) must be **endorsed** by a key they pinned, else every player is warned
+`KeyChanged` (the domain may have been taken over) until they trust it:
+
+```powershell
+# a new key endorsed by the key of before: prints the key entry to ADD to the keys of the key source
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/new-signing-key.ps1 -KeyId 2027-06 -ModId <mod id> -EndorseWith 2026-12
+# a key made otherwise (another machine): endorse its public key
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/endorse-signing-key.ps1 -ModId <mod id> -KeyId 2027-06 -PublicKey <base64url> -EndorseWith 2026-12
+```
+
+The endorsement is the signature (RSASSA-PKCS1-v1_5 SHA-256, base64url) by the key `endorsedBy` of the UTF-8 text
+`modlib-key-endorsement/v1\n<mod id in lower case>\n<key id>\n<public key>` (`ModSignatureHelper.EndorsementBytes`). A
+chain works (2028 endorsed by 2027, endorsed by 2026). A revoked key cannot endorse: a key leaked **and** a domain taken
+over cannot be told from the author (the players are warned). Keep the keys of before in the key source (revoked or not):
+they are the anchors of the players who have not started the game since.
 
 ### 2. The key source (HTTPS, on a site of the author)
 
@@ -71,15 +106,19 @@ current Windows user only) and prints the public key and a key source. **Never c
 {
   "modId": "<mod id>",
   "workshopIds": ["<Workshop item id>"],
-  "keys": [ { "id": "2026-12", "publicKey": "<base64url RSA-2048 modulus>", "revoked": false } ],
+  "keys": [
+    { "id": "2026-12", "publicKey": "<base64url RSA-2048 modulus>", "revoked": false },
+    { "id": "2027-06", "publicKey": "<base64url>", "revoked": false, "endorsedBy": "2026-12", "endorsement": "<base64url>" }
+  ],
   "revokedVersions": []
 }
 ```
 
-- `keys`: every key that signed a release still in use. A new key is **added** (the old releases stay valid); a leaked
-  key gets `"revoked": true` (its releases are warned).
+- `keys`: every key that signed a release still in use, RSA-2048 or larger (2.4.13: a smaller key never verifies). A new
+  key is **added**, endorsed by a key of before ([A new key](#a-new-key)); the old releases stay valid. A leaked key gets
+  `"revoked": true` (its releases are warned): **for good**, the players keep the revocation even if it is removed.
 - `revokedVersions`: versions withdrawn (a serious bug, a release signed by a leaked key): warned even offline (the
-  Files check uses the kept key source).
+  Files check uses the kept key source); kept for good by the players, as a revoked key.
 - `workshopIds`: the Workshop items of the mod; any other item that loads this mod id is warned as a re-upload.
 - Served over https from a domain the author keeps (the domain is pinned by every player: changing it later warns
   every player once). GitHub Pages, the author's website...: any static file works. The answer is not followed on a
@@ -116,7 +155,10 @@ switch (ModSignatureHelper.Verify("<other mod id>"))   // the calling assembly i
 }
 ```
 
-The patches of the methods of a mod made by a mod it trusts are not warned (an addon may patch its base mod). The
+The patches of the methods of a mod made by a mod it trusts are not warned (an addon may patch its base mod): the patching
+DLL must be the code of the folder of that mod (loaded from it, or the same bytes as its `ModCode/dll` DLL of that name:
+`IsAssemblyOfFolder`), and that mod not `Fake`; a DLL only named `MOD_<id>` is warned. While the trusted mod is not
+checked yet, its patches wait for the next scan. The
 checks of ModLib (`IsProtectedCheck`) are watched whatever the trusts: a patch of them by any mod is `CorePatchedBy`.
 
 **The trusts of ModLib** (2.4.11): ModLib is always loaded, so it cross-checks the mods of its author (`SIGNATURE_TRUSTS`
@@ -133,7 +175,7 @@ copy is `Fake`).
 **Steam Workshop: automatic.** Give the project its key id, `"signingKeyId": "2026-12"` in
 `<ProjectId>/scripts/settings.json`: `copy-to-steam.ps1` (and `copy-both-to-steam.ps1`, `rebuild-and-deploy`, the
 VS Code tasks that copy to Steam) signs the Workshop folder `<workshop>/<project id>` right after the copy, with
-`%USERPROFILE%\.modsign\<signingKeyId>.xml`; the folder uploaded is then the folder signed. A machine without that key
+`%USERPROFILE%\.modsign\<signingKeyId>.dpapi` (or `.xml`); the folder uploaded is then the folder signed. A machine without that key
 file copies the mod unsigned, with a warning; a failed signature stops `copy-to-steam` (exit 1). A dependency copied by
 `copy-both-to-steam` (the ModLib submodule) is signed by its own `signingKeyId` when its key is on the machine. Do not
 change a file of the Workshop folder between the copy and the upload (the game's mod editor writes only into
@@ -143,7 +185,7 @@ change a file of the Workshop folder between the copy and the upload (the game's
 and the zip:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/sign-mod.ps1 -KeyFile $env:USERPROFILE\.modsign\2026-12.xml -KeyId 2026-12
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/sign-mod.ps1 -KeyFile $env:USERPROFILE\.modsign\2026-12.dpapi -KeyId 2026-12
 ```
 
 It writes `ModSignature.json` (mod id, version, key id, SHA-256 of every file of `debug/Mod_<id>` except
@@ -174,12 +216,20 @@ website checks each manifest with the keys of the key source, never with keys of
 **Release made by a CI** (GitHub Actions, as ModLib's `release.yml`): `package-release.ps1 -Sign` signs each zipped
 folder as it is zipped (the main build and each `-ml-<version>` folder, whose resources are copied by the CI) and writes
 `dist/ModSignatures.json`; the workflow attaches it to the release. The private key comes from the repository secrets
-(Settings > Secrets and variables > Actions, or `gh secret set`), never from a file of the repository:
+(Settings > Secrets and variables > Actions, or `gh secret set`), never from a file of the repository. Better (2.4.13),
+the secrets of a **GitHub Environment** `release` with a required reviewer: only the release job (`environment: release`
+in `release.yml`) reads them, and only after you approved its run in the Actions tab (a workflow changed by a pull request
+or a stolen token cannot read the key unseen):
 
 ```powershell
 # gh auth login once; the repository: the GitHub remote origin of the current folder (or -Repo <owner>/<name>)
 powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/set-signing-secrets.ps1 -KeyId 2026-12 -ModId <mod id>
+# in the environment "release" (made when missing: you as required reviewer, tags only); the repository secrets deleted
+powershell -NoProfile -ExecutionPolicy Bypass -File GuiGuBaHuang-ModLib/scripts/release/set-signing-secrets.ps1 -KeyId 2026-12 -ModId <mod id> -Environment release -RemoveRepoSecrets
 ```
+
+The repository serving the key source (`SIGNATURE_KEY_URL`) is the other target: protect its account with two-factor
+authentication and its branch with a protection rule (no force push, reviews), as the repository of the mod.
 
 `set-signing-secrets.ps1` checks the key (private, RSA-2048+, exponent 65537), sends it as base64 through the standard
 input of `gh secret set` (never on a command line or in a file) with its id, and prints the public key and the
@@ -191,7 +241,9 @@ Without a key the release is made unsigned (a warning). The Steam Workshop uploa
 uploaded is signed on the machine of the author by `copy-to-steam` (`signingKeyId`, above) with the same key.
 
 On the machine of the author, `MODLIB_SIGNATURE_DEV=1` (environment variable) stops the warning "signed before, not
-signed now" while unsigned builds are tested; it changes nothing for the players.
+signed now" while unsigned builds are tested, allows a key source on this machine (`http://localhost`) and lets a mod set
+`OverlayOff`; it changes nothing for the players. It is read once when ModLib starts its checks (the process, user and
+machine variables): set later in the game by a mod, it changes nothing.
 
 ## Formats
 
@@ -199,18 +251,22 @@ signed now" while unsigned builds are tested; it changes nothing for the players
   The signature covers its exact bytes (no canonical form: the file is not rewritten).
 - `ModSignature.sig`: base64url of the RSASSA-PKCS1-v1_5 SHA-256 signature of those bytes, RSA-2048+, exponent 65537
   (as `LICENSE_PUBLIC_KEY`: `LicenseHelper.VerifyRsaSha256`, BigInteger only, works on every MelonLoader).
-- `signature.pin.json` (game data): `Domain`, `Source` (the last key source of that domain), `PublisherId`,
-  `PublisherName`, `Signed`.
+- `signature.pin.json` (game data): `Domain`, `Source` (the last key source of that domain, its pinned keys only, the
+  revoked versions of before kept), `PublisherId`, `PublisherName`, `Signed`, 2.4.13: `Keys` (id -> public key: the keys
+  trusted), `RevokedKeys` (revoked for good).
 
 ## API
 
 `ModSignatureHelper` (ModLib 2.4.8+): `Register(modId, entryType)`, `Mods`, `Get(modId)` (an `Info`: `Files`, `Source`,
-`Steam`, `Runtime`, `RuntimeDetail`, `Peers`, `Domain`, `PublisherName`, `WorkshopId`, `Manifest`, `Pin`), `OnChecked`
+`Steam`, `Runtime`, `RuntimeDetail`, `Peers`, `Domain`, `PublisherName`, `WorkshopId`, `Manifest`, `Pin`; 2.4.13: `Mods`,
+`Get` and `OnChecked` give **copies**, `Info.Copy()`: a mod changing them changes nothing ModLib shows), `OnChecked`
 (worker thread), `Verify(peerModId)`, `CorePatchedBy`, `ScanPatches(force)`, `AcceptChanges`, `OverlayOff`,
 2.4.9: `CheckRows(modId)` / `VerdictOf(modId)` (the checks of a mod as the player sees them, `Confirmed` / `Warning` / `Danger`),
 `OpenCheckWindow(modId, title)`, `VerdictIcon(verdict)`; pure: `Evaluate(modId, info, mods, corePatchedBy)`, `VerdictOf(rows)`,
 `CheckFiles`, `CheckWithSource`, `VerifySignature`, `ParseManifest`, `ParseKeySource`, `ParseKeyUrl`,
-`WorkshopIdOfPath`, `EvaluateSteam`, `ParseTrusts`, `CheckPeerFiles`, `IsProtectedCheck`.
+`WorkshopIdOfPath`, `EvaluateSteam`, `ParseTrusts`, `CheckPeerFiles`, `IsProtectedCheck`; 2.4.13: `ParseKeyUrl(url, allowLoopback)`,
+`IsAssemblyOfFolder(folder, location)`, `RECHECK_MS`, `WorkshopRoot`, `WorkshopIdOfPath(folder, workshopRoot)`, `WorkshopRootOfGame(gameFolder)`, `CheckFiles(manifest, folder, out extras)`, `PinKeys(modId, source, pin)`,
+`EndorsementBytes(modId, keyId, publicKey)`, `MIN_KEY_BYTES`, `FilesStatus.ExtraFiles`, `SourceStatus.KeyChanged`.
 
 ## Limits
 
@@ -223,8 +279,11 @@ So:
 - A player who installs such a copy **first** pins it. The protection then is what the screen shows (domain, Steam
   publisher), the official pages of the author, and the report / takedown of the re-upload on the Steam Workshop.
 - A copy without any signature and key source is not checked at all on a machine that never ran the original.
+- The pinned keys protect the **keys** of a key source; its `workshopIds` are still taken as the domain serves them: a
+  domain taken over can list another Workshop item (the Steam check then trusts it). Protect the site of the key source.
 - The Code check sees the **Harmony** patches (the way mods change code). A mod that changes the results another way
-  (reflection on the fields of `ModSignatureHelper`, a native hook, a patched `0Harmony`) is not seen: a check inside
+  (reflection on the private fields of `ModSignatureHelper`, a write to `signature.pin.json`, a native hook, a `0Harmony`
+  changed on the disk, a framework method patched by a mod that also patched Harmony's patch lists and `GetPatchInfo`) is not seen: a check inside
   the game cannot be safe from code running in the same game. Such code is what the security scan of the repositories
   and the review of a Workshop item look for.
 - The Peers check is as strong as the trusting mod: a copy of both mods can change both. It protects a genuine mod

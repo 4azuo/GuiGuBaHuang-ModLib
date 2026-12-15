@@ -878,5 +878,20 @@
 		"id": "999990178",
 		"key": "libtxt999990178",
 		"en|ch|tc|kr": "Chưa xác minh (offline, tác giả chưa công bố khóa...): không phải dấu hiệu mod giả; sẽ kiểm tra lại ở lần khởi động sau."
+	},
+	{
+		"id": "999990179",
+		"key": "libtxt999990179",
+		"en|ch|tc|kr": "{0}: nguồn khóa {1} có khóa mới chưa được khóa nào trước đó xác nhận ({2}): khóa của tác giả có thể đã bị thay thế (trang web bị chiếm?). Chỉ tin nếu tác giả đã thông báo khóa mới."
+	},
+	{
+		"id": "999990180",
+		"key": "libtxt999990180",
+		"en|ch|tc|kr": "khóa mới chưa được khóa trước đó xác nhận"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "đã có thêm tệp không được tác giả ký"
 	}
 ]

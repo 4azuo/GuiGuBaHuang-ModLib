@@ -27,6 +27,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # the signing key: secrets of the environment "release" (set-signing-secrets.ps1 -Environment release), read only
+    # after its required reviewer approved the run (docs/guide/10-Signing.md); repository secrets still work without it
+    environment: release
     outputs:
       modlib_ml: ${{ steps.pkg.outputs.modlib_ml }}
     steps:

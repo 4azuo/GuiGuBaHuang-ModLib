@@ -118,7 +118,7 @@
         },
         {
             "label": "Release: New Signing Key",
-            "detail": "A key pair for signing ModLib (private key in %USERPROFILE%\\.modsign, never in the repository); prints the public key for fpage.site/keys/flQrxq.json",
+            "detail": "A key pair for signing ModLib (private key in %USERPROFILE%\\.modsign\\<id>.dpapi, DPAPI, never in the repository); prints the public key for fpage.site/keys/flQrxq.json (a second key: add -EndorseWith <id of before>)",
             "type": "process",
             "command": "powershell.exe",
             "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/release/new-signing-key.ps1", "-KeyId", "${input:signingKeyId}", "-ModId", "flQrxq", "-WorkshopIds", "3385996759"],
@@ -127,10 +127,19 @@
         },
         {
             "label": "Release: Set Signing Secrets",
-            "detail": "Sends the signing key of %USERPROFILE%\\.modsign\\<key id>.xml to the GitHub secrets MOD_SIGNING_KEY / MOD_SIGNING_KEY_ID of this repository (gh CLI), for the signed releases of the CI",
+            "detail": "Sends the signing key of %USERPROFILE%\\.modsign\\<key id>.dpapi (or .xml) to the GitHub secrets MOD_SIGNING_KEY / MOD_SIGNING_KEY_ID of the environment release of this repository (gh CLI; made when missing, you as required reviewer), for the signed releases of the CI",
             "type": "process",
             "command": "powershell.exe",
-            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/release/set-signing-secrets.ps1", "-RepoRoot", "${workspaceFolder}", "-KeyId", "${input:signingKeyId}", "-ModId", "flQrxq"],
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/release/set-signing-secrets.ps1", "-RepoRoot", "${workspaceFolder}", "-KeyId", "${input:signingKeyId}", "-ModId", "flQrxq", "-Environment", "release"],
+            "presentation": { "focus": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Release: Protect Signing Key",
+            "detail": "Encrypts %USERPROFILE%\\.modsign\\<key id>.xml with DPAPI (this Windows user) into <key id>.dpapi and deletes the plain file; back it up first (protect-signing-key.ps1 -Export)",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/release/protect-signing-key.ps1", "-KeyId", "${input:signingKeyId}"],
             "presentation": { "focus": true },
             "problemMatcher": []
         },
@@ -292,7 +301,7 @@
         {
             "id": "signingKeyId",
             "type": "promptString",
-            "description": "Signing key id (file %USERPROFILE%\\.modsign\\<id>.xml)",
+            "description": "Signing key id (file %USERPROFILE%\\.modsign\\<id>.dpapi or .xml)",
             "default": "2026-12-modlib"
         },
         {
