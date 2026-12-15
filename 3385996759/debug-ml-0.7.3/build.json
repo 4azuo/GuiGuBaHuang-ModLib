@@ -1,9 +1,9 @@
 {
-    "modVersion":  "2.4.10",
+    "modVersion":  "2.4.11",
     "melonLoaderVersion":  "0.7.3",
     "modFolder":  "Mod_flQrxq",
     "files":  {
-                  "Mod_flQrxq/ModCode/dll/MOD_flQrxq.dll":  "2af26ab9941483c0dfe84382b8bf0a362750d0760fb4b975281c1ceb75f9a161",
+                  "Mod_flQrxq/ModCode/dll/MOD_flQrxq.dll":  "45ac578dde4e1a4f9ef9e9df045a11d8a4f19a377add4b7d72039a6649cb1143",
                   "Mod_flQrxq/ModCode/dll/ModLib.dll":  "d18b400abb81306f19dc0241e1ecc14406401e7274a876cc74de150ef69e90ed",
                   "Mods/GGBH_MOD_ML07.dll":  "8610c5049221ef554b67072632ca0b85db861c12d39a055e374091c21bcc7c49"
               }

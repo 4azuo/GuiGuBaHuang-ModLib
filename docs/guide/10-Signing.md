@@ -116,7 +116,17 @@ switch (ModSignatureHelper.Verify("<other mod id>"))   // the calling assembly i
 }
 ```
 
-The patches of the methods of a mod made by a mod it trusts are not warned (an addon may patch its base mod).
+The patches of the methods of a mod made by a mod it trusts are not warned (an addon may patch its base mod). The
+checks of ModLib (`IsProtectedCheck`) are watched whatever the trusts: a patch of them by any mod is `CorePatchedBy`.
+
+**The trusts of ModLib** (2.4.11): ModLib is always loaded, so it cross-checks the mods of its author (`SIGNATURE_TRUSTS`
+of `3385996759/.../ModMain.cs`): Taoist `nE7UL2`, Dao of Creation `rLvJjS`, Myriad Races `tzPClH`, each by its public
+key and, while not every Workshop item of them is signed, the Steam publisher of ModLib. A copy of one of them that
+removed its own signature and `SIGNATURE_KEY_URL` is still shown: **Cross-check by ModLib: Fake**. A mod of another
+modder is not in that list: it declares its own `SIGNATURE_TRUSTS` (ModLib, its base mod...); a key of another author
+is never added to ModLib. The publisher anchor is temporary: an unsigned Workshop copy changed on the machine of the
+player passes through it, and it is removed once every one of these mods is signed on the Workshop (then an unsigned
+copy is `Fake`).
 
 ### 4. Sign each release
 
