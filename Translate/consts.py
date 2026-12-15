@@ -7,13 +7,18 @@ Constants for localText translation system
 import re
 
 # Default supported languages
-DEFAULT_TARGET_LANGUAGES = ['vi', 'es', 'fr', 'de', 'ru', 'ja', 'la', 'th']
+DEFAULT_TARGET_LANGUAGES = ['vi', 'es', 'fr', 'de', 'ru', 'ja', 'la', 'th', 'pt-BR', 'id', 'pl', 'tr', 'it']
 
 # Language code mapping
 LANGUAGE_CODES = {
     'ch': 'zh-CN',  # Chinese Simplified
     'tc': 'zh-TW',  # Traditional Chinese  
     'kr': 'ko'      # Korean
+}
+
+# Google codes of the locale folders whose name is not a Google code (Google's 'pt' is Brazilian Portuguese)
+GOOGLE_CODES = {
+    'pt-BR': 'pt'
 }
 
 # Main language keys in main files
@@ -43,7 +48,8 @@ TRANSLATION_CONFIG = {
 PROVIDERS = ['google', 'mymemory']
 MYMEMORY_CODES = {
     'en': 'en-GB', 'vi': 'vi-VN', 'es': 'es-ES', 'fr': 'fr-FR', 'de': 'de-DE', 'ru': 'ru-RU', 'ja': 'ja-JP',
-    'la': 'la-XN', 'th': 'th-TH', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', 'ko': 'ko-KR'
+    'la': 'la-XN', 'th': 'th-TH', 'pt-BR': 'pt-BR', 'id': 'id-ID', 'pl': 'pl-PL', 'tr': 'tr-TR',
+    'it': 'it-IT', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', 'ko': 'ko-KR'
 }
 
 # Texts to skip translation (do not translate)

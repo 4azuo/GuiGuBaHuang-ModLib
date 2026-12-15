@@ -12,7 +12,7 @@ import threading
 from deep_translator import GoogleTranslator, MyMemoryTranslator
 from typing import Dict, Optional, Tuple
 
-from consts import SKIP_TRANSLATION_TEXTS, FORMAT_PROTECTION_CONFIG, CONTEXT_CONFIG, TRANSLATION_CONFIG, MYMEMORY_CODES
+from consts import SKIP_TRANSLATION_TEXTS, FORMAT_PROTECTION_CONFIG, CONTEXT_CONFIG, TRANSLATION_CONFIG, MYMEMORY_CODES, GOOGLE_CODES
 
 
 class RateLimiter:
@@ -213,7 +213,7 @@ class TranslationService:
         if self.config.provider == 'mymemory':
             src = self.config.source_language
             return MyMemoryTranslator(source=MYMEMORY_CODES.get(src, src), target=MYMEMORY_CODES.get(target_lang, target_lang))
-        return GoogleTranslator(source=self.config.source_language, target=target_lang)
+        return GoogleTranslator(source=self.config.source_language, target=GOOGLE_CODES.get(target_lang, target_lang))
 
     def translate_text(self, text: str, target_lang: str) -> Optional[str]:
         """

@@ -1,0 +1,882 @@
+[
+	{
+		"id": "999990000",
+		"key": "libtxt999990000",
+		"en|ch|tc|kr": "Peringatan"
+	},
+	{
+		"id": "999990001",
+		"key": "libtxt999990001",
+		"en|ch|tc|kr": "UI ModLib dioptimalkan untuk rasio layar 16:9."
+	},
+	{
+		"id": "999990002",
+		"key": "libtxt999990002",
+		"en|ch|tc|kr": "Benchmark akan dijalankan untuk menginisialisasi RAM game."
+	},
+	{
+		"id": "999990003",
+		"key": "libtxt999990003",
+		"en|ch|tc|kr": "Kamu harus memulai ulang game!"
+	},
+	{
+		"id": "999990004",
+		"key": "libtxt999990004",
+		"en|ch|tc|kr": "Ini pertama kalinya. Mau menjalankan benchmark untuk menginisialisasi RAM game?"
+	},
+	{
+		"id": "999990005",
+		"key": "libtxt999990005",
+		"en|ch|tc|kr": "DEFAULT_DRAMA_OPT"
+	},
+	{
+		"id": "999990006",
+		"key": "libtxt999990006",
+		"en|ch|tc|kr": "Sembunyikan Exception"
+	},
+	{
+		"id": "999990007",
+		"key": "libtxt999990007",
+		"en|ch|tc|kr": "(Aktifkan jika ingin melaporkan bug)"
+	},
+	{
+		"id": "999990008",
+		"key": "libtxt999990008",
+		"en|ch|tc|kr": "Halaman {0}"
+	},
+	{
+		"id": "999990009",
+		"key": "libtxt999990009",
+		"en|ch|tc|kr": "ModCreator"
+	},
+	{
+		"id": "999990010",
+		"key": "libtxt999990010",
+		"en|ch|tc|kr": "Periksa ID"
+	},
+	{
+		"id": "999990011",
+		"key": "libtxt999990011",
+		"en|ch|tc|kr": "Periksa ID duplikat yang dimuat oleh ModLib."
+	},
+	{
+		"id": "999990012",
+		"key": "libtxt999990012",
+		"en|ch|tc|kr": "Ekspor"
+	},
+	{
+		"id": "999990013",
+		"key": "libtxt999990013",
+		"en|ch|tc|kr": "Ekspor semua aset game."
+	},
+	{
+		"id": "999990014",
+		"key": "libtxt999990014",
+		"en|ch|tc|kr": "Didukung oleh\nModLib Fouru {0}"
+	},
+	{
+		"id": "999990015",
+		"key": "libtxt999990015",
+		"en|ch|tc|kr": "Bahasa:"
+	},
+	{
+		"id": "999990016",
+		"key": "libtxt999990016",
+		"en|ch|tc|kr": "Bawaan"
+	},
+	{
+		"id": "999990017",
+		"key": "libtxt999990017",
+		"en|ch|tc|kr": "Exception"
+	},
+	{
+		"id": "999990018",
+		"key": "libtxt999990018",
+		"en|ch|tc|kr": "Buka log"
+	},
+	{
+		"id": "999990019",
+		"key": "libtxt999990019",
+		"en|ch|tc|kr": "Laporan error"
+	},
+	{
+		"id": "999990020",
+		"key": "libtxt999990020",
+		"en|ch|tc|kr": "Saat terjadi error di salah satu mod ini, bolehkah ModLib mengirim laporan error ke pembuatnya (tujuannya tertera di samping tiap mod)?\n{2}\n\nDikirim: pesan error dan lokasinya di kode, baris terakhir log mod (tanpa folder pengguna, akun Windows, dan id pemainmu), versi game, ModLib, dan mod, id mod yang dimuat, bahasa, dan id acak anonim.\nTidak pernah dikirim: save atau akun Steam-mu.\n\nKamu bisa mengubah jawabanmu kapan saja: layar judul > {0} > {1}."
+	},
+	{
+		"id": "999990021",
+		"key": "libtxt999990021",
+		"en|ch|tc|kr": "Diizinkan: error dikirim ke pembuat mod."
+	},
+	{
+		"id": "999990022",
+		"key": "libtxt999990022",
+		"en|ch|tc|kr": "Tidak diizinkan: tidak ada yang dikirim."
+	},
+	{
+		"id": "999990023",
+		"key": "libtxt999990023",
+		"en|ch|tc|kr": "Error ini sudah dilaporkan ke pembuat mod. Terima kasih!"
+	},
+	{
+		"id": "999990024",
+		"key": "libtxt999990024",
+		"en|ch|tc|kr": "Error ini tidak dikirim ke pembuat mod. Silakan laporkan (beserta log-nya) ke pembuat mod."
+	},
+	{
+		"id": "999990025",
+		"key": "libtxt999990025",
+		"en|ch|tc|kr": "Error"
+	},
+	{
+		"id": "999990026",
+		"key": "libtxt999990026",
+		"en|ch|tc|kr": "File sebuah mod hilang:\n{0}\n\nFolder mod ini tidak lengkap:\n{1}\n\nInstal ulang mod:\n- Steam Workshop: berhenti berlangganan, lalu berlangganan lagi.\n- Instal manual: tutup game, hapus folder ini, lalu salin lagi seluruh folder Mod_xxx dari zip (beserta ModCode, ModConf, dan ModImg)."
+	},
+	{
+		"id": "999990027",
+		"key": "libtxt999990027",
+		"en|ch|tc|kr": "Sebuah konfigurasi mod tidak dimuat: {0} {1}.\n\nFolder ModConf mod tersebut hilang atau game tidak memuatnya.\nInstal ulang mod (Steam Workshop: berhenti berlangganan, lalu berlangganan lagi; instal manual: salin lagi seluruh folder Mod_xxx dari zip) dan pastikan versi game-mu didukung oleh mod."
+	},
+	{
+		"id": "999990028",
+		"key": "libtxt999990028",
+		"en|ch|tc|kr": "Detail teknis ada di log mod:\n{0}"
+	},
+	{
+		"id": "999990029",
+		"key": "libtxt999990029",
+		"en|ch|tc|kr": "Versi game tidak cocok dengan mod: {0} hilang.\n\n- Jika game baru diperbarui: jalankan game lagi (MelonLoader membangun ulang file-nya), lalu perbarui mod (Steam Workshop memperbaruinya sendiri; instal manual: unduh versi terbaru). Jika error masih ada, tunggu pembaruan mod.\n- Jika tidak: perbarui game dan mod ke versi terbaru."
+	},
+	{
+		"id": "999990030",
+		"key": "libtxt999990030",
+		"en|ch|tc|kr": "ModLib terlalu lama untuk sebuah mod: {0} hilang (ModLib terpasang: {1}).\n\nPerbarui ModLib:\n- Steam Workshop: berhenti berlangganan ModLib, lalu berlangganan lagi.\n- Instal manual: tutup game, hapus folder Mod_flQrxq yang lama, lalu salin folder dari rilis ModLib terbaru."
+	},
+	{
+		"id": "999990031",
+		"key": "libtxt999990031",
+		"en|ch|tc|kr": "Sebuah file konfigurasi mod rusak:\n{0}\n\n{1}\n\nInstal ulang mod (Steam Workshop: berhenti berlangganan, lalu berlangganan lagi; instal manual: salin lagi seluruh folder Mod_xxx dari zip). Jika kamu mengedit file ini sendiri, perbaiki atau hapus perubahanmu."
+	},
+	{
+		"id": "999990032",
+		"key": "libtxt999990032",
+		"en|ch|tc|kr": "Wallpaper mod {0}"
+	},
+	{
+		"id": "999990033",
+		"key": "libtxt999990033",
+		"en|ch|tc|kr": "Sembunyikan judul game di wallpaper mod"
+	},
+	{
+		"id": "999990034",
+		"key": "libtxt999990034",
+		"en|ch|tc|kr": "Saat terjadi error di salah satu mod ini, bolehkah ModLib mengirim laporan error ke pembuatnya (tujuannya tertera di samping tiap mod)?"
+	},
+	{
+		"id": "999990035",
+		"key": "libtxt999990035",
+		"en|ch|tc|kr": "Mod yang mengirim laporan"
+	},
+	{
+		"id": "999990036",
+		"key": "libtxt999990036",
+		"en|ch|tc|kr": "Dikirim"
+	},
+	{
+		"id": "999990037",
+		"key": "libtxt999990037",
+		"en|ch|tc|kr": "• pesan error dan lokasinya di kode\n• baris terakhir log mod (tanpa folder pengguna, akun Windows, dan id pemainmu)\n• versi game, ModLib, dan mod, id mod yang dimuat, bahasa\n• id acak anonim"
+	},
+	{
+		"id": "999990038",
+		"key": "libtxt999990038",
+		"en|ch|tc|kr": "Tidak pernah dikirim"
+	},
+	{
+		"id": "999990039",
+		"key": "libtxt999990039",
+		"en|ch|tc|kr": "• save-mu\n• akun Steam-mu"
+	},
+	{
+		"id": "999990040",
+		"key": "libtxt999990040",
+		"en|ch|tc|kr": "Kamu bisa mengubah jawabanmu kapan saja: layar judul > {0} > {1}."
+	},
+	{
+		"id": "999990041",
+		"key": "libtxt999990041",
+		"en|ch|tc|kr": "Izinkan"
+	},
+	{
+		"id": "999990042",
+		"key": "libtxt999990042",
+		"en|ch|tc|kr": "Jangan kirim"
+	},
+	{
+		"id": "999990043",
+		"key": "libtxt999990043",
+		"en|ch|tc|kr": "Mod pribadi"
+	},
+	{
+		"id": "999990044",
+		"key": "libtxt999990044",
+		"en|ch|tc|kr": "Mod ini pribadi: tidak diunggah ke Steam Workshop."
+	},
+	{
+		"id": "999990045",
+		"key": "libtxt999990045",
+		"en|ch|tc|kr": "{0} - Kunci pendukung"
+	},
+	{
+		"id": "999990046",
+		"key": "libtxt999990046",
+		"en|ch|tc|kr": "Simpan"
+	},
+	{
+		"id": "999990047",
+		"key": "libtxt999990047",
+		"en|ch|tc|kr": "{0} adalah mod pendukung: mod ini berjalan dengan kunci. Tempel kunci yang kamu terima di bawah (Ctrl+V atau Tempel), lalu Simpan."
+	},
+	{
+		"id": "999990048",
+		"key": "libtxt999990048",
+		"en|ch|tc|kr": "Tempel kunci di sini"
+	},
+	{
+		"id": "999990049",
+		"key": "libtxt999990049",
+		"en|ch|tc|kr": "Kunci valid - {0}, sampai {1}."
+	},
+	{
+		"id": "999990050",
+		"key": "libtxt999990050",
+		"en|ch|tc|kr": "Belum ada kunci: mod tidak dimuat."
+	},
+	{
+		"id": "999990051",
+		"key": "libtxt999990051",
+		"en|ch|tc|kr": "Kunci ini sudah kedaluwarsa ({1}): mod tidak dimuat. Dapatkan kunci baru."
+	},
+	{
+		"id": "999990052",
+		"key": "libtxt999990052",
+		"en|ch|tc|kr": "Kunci ini untuk mod lain."
+	},
+	{
+		"id": "999990053",
+		"key": "libtxt999990053",
+		"en|ch|tc|kr": "Kunci publik mod ini tidak valid (tanyakan ke pembuatnya)."
+	},
+	{
+		"id": "999990054",
+		"key": "libtxt999990054",
+		"en|ch|tc|kr": "Kunci ini tidak valid (salah ketik, atau tidak ditandatangani pembuatnya)."
+	},
+	{
+		"id": "999990055",
+		"key": "libtxt999990055",
+		"en|ch|tc|kr": "tanpa kedaluwarsa"
+	},
+	{
+		"id": "999990056",
+		"key": "libtxt999990056",
+		"en|ch|tc|kr": "Tempel"
+	},
+	{
+		"id": "999990057",
+		"key": "libtxt999990057",
+		"en|ch|tc|kr": "Dapatkan kunci"
+	},
+	{
+		"id": "999990058",
+		"key": "libtxt999990058",
+		"en|ch|tc|kr": "File kunci: {0}"
+	},
+	{
+		"id": "999990059",
+		"key": "libtxt999990059",
+		"en|ch|tc|kr": "Mulai ulang game untuk memuat mod."
+	},
+	{
+		"id": "999990060",
+		"key": "libtxt999990060",
+		"en|ch|tc|kr": "{0}: masukkan kunci"
+	},
+	{
+		"id": "999990061",
+		"key": "libtxt999990061",
+		"en|ch|tc|kr": "Dukung"
+	},
+	{
+		"id": "999990062",
+		"key": "libtxt999990062",
+		"en|ch|tc|kr": "Kunci {0} digunakan dari {1} jaringan berbeda dalam {2} hari terakhir.\nSatu kunci untuk satu pendukung: tolong jangan dibagikan. VPN atau jaringan seluler bisa terhitung sebagai beberapa jaringan.\nDi atas {3} jaringan, kunci tidak diperpanjang lagi."
+	},
+	{
+		"id": "999990063",
+		"key": "libtxt999990063",
+		"en|ch|tc|kr": "Kunci {0} digunakan dari {1} jaringan berbeda dalam {2} hari terakhir: kunci ini tidak diperpanjang lagi.\nMod tetap berjalan sampai kunci berakhir; dapatkan kunci berikutnya di halaman klaim. Hubungi pembuatnya jika ini kesalahan."
+	},
+	{
+		"id": "999990064",
+		"key": "libtxt999990064",
+		"en|ch|tc|kr": "Kunci ini dicabut oleh pembuatnya: mod tidak dimuat mulai dari peluncuran berikutnya. Hubungi pembuatnya jika ini kesalahan."
+	},
+	{
+		"id": "999990065",
+		"key": "libtxt999990065",
+		"en|ch|tc|kr": "Dukung para pembuat mod"
+	},
+	{
+		"id": "999990066",
+		"key": "libtxt999990066",
+		"en|ch|tc|kr": "Pindai kode QR dengan ponselmu, atau buka halamannya. Terima kasih!"
+	},
+	{
+		"id": "999990067",
+		"key": "libtxt999990067",
+		"en|ch|tc|kr": "Framework di balik mod-mod ini: event, jendela, konfigurasi, terjemahan, wallpaper, tes otomatis... gratis untuk setiap pembuat mod. Dukunganmu membuatnya tetap diperbarui di setiap pembaruan game."
+	},
+	{
+		"id": "999990068",
+		"key": "libtxt999990068",
+		"en|ch|tc|kr": "Ya"
+	},
+	{
+		"id": "999990069",
+		"key": "libtxt999990069",
+		"en|ch|tc|kr": "Tidak"
+	},
+	{
+		"id": "999990070",
+		"key": "libtxt999990070",
+		"en|ch|tc|kr": "OK"
+	},
+	{
+		"id": "999990071",
+		"key": "libtxt999990071",
+		"en|ch|tc|kr": "belum ada peringkat"
+	},
+	{
+		"id": "999990072",
+		"key": "libtxt999990072",
+		"en|ch|tc|kr": "peringkat {0}: {1}"
+	},
+	{
+		"id": "999990073",
+		"key": "libtxt999990073",
+		"en|ch|tc|kr": "Kembali"
+	},
+	{
+		"id": "999990074",
+		"key": "libtxt999990074",
+		"en|ch|tc|kr": "Efek"
+	},
+	{
+		"id": "999990075",
+		"key": "libtxt999990075",
+		"en|ch|tc|kr": "Butuh"
+	},
+	{
+		"id": "999990076",
+		"key": "libtxt999990076",
+		"en|ch|tc|kr": "Berikutnya: {0} pada {1} ({2}%)"
+	},
+	{
+		"id": "999990077",
+		"key": "libtxt999990077",
+		"en|ch|tc|kr": "Peringkat"
+	},
+	{
+		"id": "999990078",
+		"key": "libtxt999990078",
+		"en|ch|tc|kr": "Peringkat"
+	},
+	{
+		"id": "999990079",
+		"key": "libtxt999990079",
+		"en|ch|tc|kr": "Gelar"
+	},
+	{
+		"id": "999990080",
+		"key": "libtxt999990080",
+		"en|ch|tc|kr": "Peringkat tertinggi yang dicapai"
+	},
+	{
+		"id": "999990081",
+		"key": "libtxt999990081",
+		"en|ch|tc|kr": "{0} membutuhkan ModLib {2} atau lebih baru ({1} terpasang). Silakan perbarui ModLib (Steam Workshop)."
+	},
+	{
+		"id": "999990082",
+		"key": "libtxt999990082",
+		"en|ch|tc|kr": "Pencapaian"
+	},
+	{
+		"id": "999990083",
+		"key": "libtxt999990083",
+		"en|ch|tc|kr": "Tercapai {0} / {1}"
+	},
+	{
+		"id": "999990084",
+		"key": "libtxt999990084",
+		"en|ch|tc|kr": "Tercapai {0}"
+	},
+	{
+		"id": "999990085",
+		"key": "libtxt999990085",
+		"en|ch|tc|kr": "Belum tercapai"
+	},
+	{
+		"id": "999990086",
+		"key": "libtxt999990086",
+		"en|ch|tc|kr": "Aktif"
+	},
+	{
+		"id": "999990087",
+		"key": "libtxt999990087",
+		"en|ch|tc|kr": "Nonaktif"
+	},
+	{
+		"id": "999990088",
+		"key": "libtxt999990088",
+		"en|ch|tc|kr": "Klik pencapaian untuk mengaktifkan atau menonaktifkannya di save baru. Setiap pencapaian yang aktif memberikan bonusnya."
+	},
+	{
+		"id": "999990089",
+		"key": "libtxt999990089",
+		"en|ch|tc|kr": "Game"
+	},
+	{
+		"id": "999990090",
+		"key": "libtxt999990090",
+		"en|ch|tc|kr": "Belum ada pencapaian."
+	},
+	{
+		"id": "999990091",
+		"key": "libtxt999990091",
+		"en|ch|tc|kr": "Memberi: {0}"
+	},
+	{
+		"id": "999990092",
+		"key": "libtxt999990092",
+		"en|ch|tc|kr": "Cara: {0}"
+	},
+	{
+		"id": "999990093",
+		"key": "libtxt999990093",
+		"en|ch|tc|kr": "Pencapaian: {0}"
+	},
+	{
+		"id": "999990094",
+		"key": "libtxt999990094",
+		"en|ch|tc|kr": "Halaman {0} / {1}"
+	},
+	{
+		"id": "999990095",
+		"key": "libtxt999990095",
+		"en|ch|tc|kr": "Cari: nama, syarat, bonus"
+	},
+	{
+		"id": "999990096",
+		"key": "libtxt999990096",
+		"en|ch|tc|kr": "Ditemukan: {0}"
+	},
+	{
+		"id": "999990097",
+		"key": "libtxt999990097",
+		"en|ch|tc|kr": "Pencapaian Mod"
+	},
+	{
+		"id": "999990098",
+		"key": "libtxt999990098",
+		"en|ch|tc|kr": "Cari"
+	},
+	{
+		"id": "999990099",
+		"key": "libtxt999990099",
+		"en|ch|tc|kr": "Tercapai"
+	},
+	{
+		"id": "999990100",
+		"key": "libtxt999990100",
+		"en|ch|tc|kr": "Belum tercapai"
+	},
+	{
+		"id": "999990101",
+		"key": "libtxt999990101",
+		"en|ch|tc|kr": "Aktifkan semua"
+	},
+	{
+		"id": "999990102",
+		"key": "libtxt999990102",
+		"en|ch|tc|kr": "Nonaktifkan semua"
+	},
+	{
+		"id": "999990103",
+		"key": "libtxt999990103",
+		"en|ch|tc|kr": "Halaman"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Akun situs web"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "{0}: hubungkan akunmu sekali di sini; setiap mod yang memakai situs web ini ikut menggunakannya."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Belum terhubung."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Terhubung: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Hubungkan akun"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Ganti akun"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Batal"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Keluar"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Buka {0} dan izinkan kode {1} (halamannya sudah dibuka di browser-mu)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Izinkan mod mengirim data ke situs web"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Keamanan: game tidak pernah meminta kata sandimu. Kuncinya berganti setiap hari dan tetap terenkripsi di PC ini; kamu bisa mencabut aksesnya di halaman akun situs web."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Meminta kode ke situs web..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Kamu menolak penghubungan di situs web."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "Kode sudah kedaluwarsa: hubungkan lagi."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Tidak ada jawaban dari situs web: coba lagi nanti."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "Situs web belum dibuka."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "Akun telah keluar (oleh situs web, atau kuncinya dipakai dua kali): hubungkan lagi."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "Situs web menolak penghubungan: coba lagi nanti."
+	},
+	{
+		"id": "999990122",
+		"key": "libtxt999990122",
+		"en|ch|tc|kr": "Situs web"
+	},
+	{
+		"id": "999990123",
+		"key": "libtxt999990123",
+		"en|ch|tc|kr": "Buka di browser"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0}: browser-mu membuka halaman penghubungan; masuk atau buat akun di sana, lalu izinkan kode {1}."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0}: akun {1} terhubung."
+	},
+	{
+		"id": "999990126",
+		"key": "libtxt999990126",
+		"en|ch|tc|kr": "Tanda tangan mod"
+	},
+	{
+		"id": "999990127",
+		"key": "libtxt999990127",
+		"en|ch|tc|kr": "File"
+	},
+	{
+		"id": "999990128",
+		"key": "libtxt999990128",
+		"en|ch|tc|kr": "Sumber kunci"
+	},
+	{
+		"id": "999990129",
+		"key": "libtxt999990129",
+		"en|ch|tc|kr": "{0}: beberapa file bukan yang ditandatangani pembuatnya ({1}). Instal ulang mod dari halaman resminya."
+	},
+	{
+		"id": "999990130",
+		"key": "libtxt999990130",
+		"en|ch|tc|kr": "{0}: tanda tangan file-nya bukan milik pembuatnya."
+	},
+	{
+		"id": "999990131",
+		"key": "libtxt999990131",
+		"en|ch|tc|kr": "{0}: mod ini dulu ditandatangani, salinan ini tidak. Ini mungkin salinan yang dimodifikasi."
+	},
+	{
+		"id": "999990132",
+		"key": "libtxt999990132",
+		"en|ch|tc|kr": "{0}: tanda tangan tidak cocok dengan kunci yang dipublikasikan di {1}."
+	},
+	{
+		"id": "999990133",
+		"key": "libtxt999990133",
+		"en|ch|tc|kr": "{0}: kunci yang menandatangani salinan ini dicabut oleh pembuatnya ({1})."
+	},
+	{
+		"id": "999990134",
+		"key": "libtxt999990134",
+		"en|ch|tc|kr": "{0}: pembuatnya menarik versi ini ({1}). Perbarui mod."
+	},
+	{
+		"id": "999990135",
+		"key": "libtxt999990135",
+		"en|ch|tc|kr": "{0}: sumber kunci berubah dari {1} menjadi {2}. Percayai hanya jika pembuatnya mengumumkan perubahan ini."
+	},
+	{
+		"id": "999990136",
+		"key": "libtxt999990136",
+		"en|ch|tc|kr": "{0}: sumber kunci {1} tidak memberi jawaban valid untuk mod ini."
+	},
+	{
+		"id": "999990137",
+		"key": "libtxt999990137",
+		"en|ch|tc|kr": "{0}: mod ini menyebut sumber kunci ({1}) tetapi file-nya tidak ditandatangani."
+	},
+	{
+		"id": "999990138",
+		"key": "libtxt999990138",
+		"en|ch|tc|kr": "{0}: item Steam Workshop ini ({1}, dipublikasikan oleh {2}) bukan salah satu item pembuatnya. Ini mungkin unggahan ulang."
+	},
+	{
+		"id": "999990139",
+		"key": "libtxt999990139",
+		"en|ch|tc|kr": "{0}: penerbit Steam Workshop berubah dari {1} menjadi {2}."
+	},
+	{
+		"id": "999990140",
+		"key": "libtxt999990140",
+		"en|ch|tc|kr": "Pemeriksaan ini memperingatkanmu tentang salinan yang dimodifikasi; salinan yang mengubah semuanya masih bisa terlihat valid. Unduh mod hanya dari halaman pembuatnya. Hasilnya tetap tampil di pojok kiri atas layar."
+	},
+	{
+		"id": "999990141",
+		"key": "libtxt999990141",
+		"en|ch|tc|kr": "Percayai perubahan"
+	},
+	{
+		"id": "999990142",
+		"key": "libtxt999990142",
+		"en|ch|tc|kr": "Kode"
+	},
+	{
+		"id": "999990143",
+		"key": "libtxt999990143",
+		"en|ch|tc|kr": "{0}: kode yang berjalan bukan kode yang ditandatangani pembuatnya ({1}). Instal ulang mod dari halaman resminya."
+	},
+	{
+		"id": "999990144",
+		"key": "libtxt999990144",
+		"en|ch|tc|kr": "{0}: kodenya diubah oleh mod lain saat game berjalan ({1}). Mod tersebut mungkin berbahaya."
+	},
+	{
+		"id": "999990145",
+		"key": "libtxt999990145",
+		"en|ch|tc|kr": "ModLib: pemeriksaan mod-nya diubah oleh mod lain ({0}). Hasil pemeriksaan tidak bisa dipercaya; mod tersebut mungkin berbahaya."
+	},
+	{
+		"id": "999990146",
+		"key": "libtxt999990146",
+		"en|ch|tc|kr": "{0} mengharapkan {1} dari pembuatnya, tetapi {1} yang terpasang bukan ({2}). Instal ulang {1} dari halaman resminya."
+	},
+	{
+		"id": "999990150",
+		"key": "libtxt999990150",
+		"en|ch|tc|kr": "File mod adalah yang ditandatangani pembuatnya."
+	},
+	{
+		"id": "999990151",
+		"key": "libtxt999990151",
+		"en|ch|tc|kr": "Tanda tangan file, dengan kunci yang dipublikasikan pembuatnya di {0}."
+	},
+	{
+		"id": "999990152",
+		"key": "libtxt999990152",
+		"en|ch|tc|kr": "Item {0} di Steam Workshop, dipublikasikan oleh {1}."
+	},
+	{
+		"id": "999990153",
+		"key": "libtxt999990153",
+		"en|ch|tc|kr": "DLL yang berjalan adalah yang ditandatangani, dan tidak ada mod lain yang mengubahnya."
+	},
+	{
+		"id": "999990154",
+		"key": "libtxt999990154",
+		"en|ch|tc|kr": "Pemeriksaan silang oleh {0}"
+	},
+	{
+		"id": "999990155",
+		"key": "libtxt999990155",
+		"en|ch|tc|kr": "Lolos"
+	},
+	{
+		"id": "999990156",
+		"key": "libtxt999990156",
+		"en|ch|tc|kr": "Masalah"
+	},
+	{
+		"id": "999990157",
+		"key": "libtxt999990157",
+		"en|ch|tc|kr": "Memeriksa"
+	},
+	{
+		"id": "999990158",
+		"key": "libtxt999990158",
+		"en|ch|tc|kr": "{0}: pemeriksaan keaslian mod"
+	},
+	{
+		"id": "999990159",
+		"key": "libtxt999990159",
+		"en|ch|tc|kr": "Hijau: lolos. Kuning: belum terverifikasi (offline, belum ada kunci yang dipublikasikan...): bukan tanda salinan palsu. Merah: ditemukan masalah. Pemeriksaan yang tidak dideklarasikan mod tidak ditampilkan."
+	},
+	{
+		"id": "999990160",
+		"key": "libtxt999990160",
+		"en|ch|tc|kr": "Mod lain mengubah pemeriksaan ModLib ({0}): tidak ada hasil di bawah yang bisa dipercaya."
+	},
+	{
+		"id": "999990161",
+		"key": "libtxt999990161",
+		"en|ch|tc|kr": "Mod lain mengubah kode mod ini ({0}): tidak ada hasil di bawah yang bisa dipercaya."
+	},
+	{
+		"id": "999990162",
+		"key": "libtxt999990162",
+		"en|ch|tc|kr": "Mod ini tidak mendeklarasikan pemeriksaan apa pun (tidak ditandatangani, tanpa sumber kunci, tidak ada mod yang menjaminnya): tidak bisa dipastikan sebagai milik pembuatnya."
+	},
+	{
+		"id": "999990163",
+		"key": "libtxt999990163",
+		"en|ch|tc|kr": "Mod palsu bisa membawa malware atau virus: periksa sendiri mod-mod ini dan instal ulang dari halaman pembuatnya."
+	},
+	{
+		"id": "999990164",
+		"key": "libtxt999990164",
+		"en|ch|tc|kr": "Periksa keaslian mod"
+	},
+	{
+		"id": "999990165",
+		"key": "libtxt999990165",
+		"en|ch|tc|kr": "Buka folder data save"
+	},
+	{
+		"id": "999990166",
+		"key": "libtxt999990166",
+		"en|ch|tc|kr": "{0} menyatakan memercayai mod ini dan telah memeriksanya dengan kunci atau penerbit Steam yang tertulis di kodenya sendiri."
+	},
+	{
+		"id": "999990167",
+		"key": "libtxt999990167",
+		"en|ch|tc|kr": "Terkonfirmasi: mod milik pembuatnya"
+	},
+	{
+		"id": "999990168",
+		"key": "libtxt999990168",
+		"en|ch|tc|kr": "Belum terverifikasi"
+	},
+	{
+		"id": "999990169",
+		"key": "libtxt999990169",
+		"en|ch|tc|kr": "Kemungkinan salinan palsu"
+	},
+	{
+		"id": "999990170",
+		"key": "libtxt999990170",
+		"en|ch|tc|kr": "Semua pemeriksaan yang dideklarasikan mod ini lolos."
+	},
+	{
+		"id": "999990171",
+		"key": "libtxt999990171",
+		"en|ch|tc|kr": "Tidak ditemukan masalah, tetapi tidak semua pemeriksaan bisa mengonfirmasinya: ada pemeriksaan yang belum selesai, offline, atau mod belum ditandatangani."
+	},
+	{
+		"id": "999990172",
+		"key": "libtxt999990172",
+		"en|ch|tc|kr": "Sebuah pemeriksaan menemukan masalah: salinan ini mungkin bukan milik pembuatnya."
+	},
+	{
+		"id": "999990173",
+		"key": "libtxt999990173",
+		"en|ch|tc|kr": "Pemeriksaan"
+	},
+	{
+		"id": "999990174",
+		"key": "libtxt999990174",
+		"en|ch|tc|kr": "tidak bisa dijangkau (offline?)"
+	},
+	{
+		"id": "999990175",
+		"key": "libtxt999990175",
+		"en|ch|tc|kr": "pembuatnya belum memublikasikan kunci"
+	},
+	{
+		"id": "999990176",
+		"key": "libtxt999990176",
+		"en|ch|tc|kr": "belum ada kunci yang tersimpan: diperiksa lagi saat peluncuran berikutnya"
+	},
+	{
+		"id": "999990177",
+		"key": "libtxt999990177",
+		"en|ch|tc|kr": "Belum terverifikasi"
+	},
+	{
+		"id": "999990178",
+		"key": "libtxt999990178",
+		"en|ch|tc|kr": "Belum terverifikasi (offline, belum ada kunci yang dipublikasikan...): bukan tanda salinan palsu; diperiksa lagi saat peluncuran berikutnya."
+	}
+]

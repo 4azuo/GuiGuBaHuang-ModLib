@@ -51,7 +51,7 @@ namespace UnitTests.ModLib
             Check.Eq(null, LanguageHelper.FromLegacyIndex(9), "out of the list");
         }
 
-        [TestMethod, Description("ModLib's languages.json: the languages of before, in the same order, each with its ModConf folder")]
+        [TestMethod, Description("ModLib's languages.json: the languages of before first, in the same order (new ones after them), each with its ModConf folder")]
         public void ModLibFile_KeepsTheLanguages()
         {
             //ModLib's repository, or a mod repository with ModLib as its submodule
@@ -60,10 +60,10 @@ namespace UnitTests.ModLib
             if (!Directory.Exists(conf)) Assert.Inconclusive("the ModConf of ModLib is not in this repository");
             var file = Read(File.ReadAllText(Path.Combine(conf, LanguageHelper.FILE)));
             var rs = LanguageHelper.Merge(new[] { file }, "Default");
-            Check.Eq(LanguageHelper.LEGACY_CODES.Length, rs.Count, "as many languages as before");
+            Check.Eq(true, rs.Count >= LanguageHelper.LEGACY_CODES.Length, "at least the languages of before");
             for (var i = 1; i < rs.Count; i++)
             {
-                Check.Eq(LanguageHelper.LEGACY_CODES[i], rs[i].Code, $"language {i}");
+                if (i < LanguageHelper.LEGACY_CODES.Length) Check.Eq(LanguageHelper.LEGACY_CODES[i], rs[i].Code, $"language {i}");
                 Check.Eq(true, Directory.Exists(Path.Combine(conf, rs[i].Code)), $"ModConf/{rs[i].Code} exists");
             }
         }

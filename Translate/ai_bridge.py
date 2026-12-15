@@ -4,7 +4,7 @@
 AI translation bridge: hand the missing locale texts to an AI (Claude...) with as few tokens as possible.
 
 1. export: finds the entries of the main *localText.json files missing in the locale folders (de, es, fr, ja,
-   la, ru, th, vi), applies the translations already in the cache (.translate-cache/en-<lang>.json, also filled
+   la, ru, th, vi, pt-BR, id, pl, tr, it), applies the translations already in the cache (.translate-cache/en-<lang>.json, also filled
    by run.py), and writes what is left:
      - <out>.json: {"langs": [...], "texts": {"t1": "English text", ...}} - each English text once, even when
        it is used by several keys / files / languages (this is the only file the AI reads);

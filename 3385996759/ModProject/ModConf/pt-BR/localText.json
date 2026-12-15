@@ -1,0 +1,882 @@
+[
+	{
+		"id": "999990000",
+		"key": "libtxt999990000",
+		"en|ch|tc|kr": "Aviso"
+	},
+	{
+		"id": "999990001",
+		"key": "libtxt999990001",
+		"en|ch|tc|kr": "A interface do ModLib é otimizada para a proporção de tela 16:9."
+	},
+	{
+		"id": "999990002",
+		"key": "libtxt999990002",
+		"en|ch|tc|kr": "Será executado um benchmark para inicializar a RAM do jogo."
+	},
+	{
+		"id": "999990003",
+		"key": "libtxt999990003",
+		"en|ch|tc|kr": "Você precisa reiniciar o jogo!"
+	},
+	{
+		"id": "999990004",
+		"key": "libtxt999990004",
+		"en|ch|tc|kr": "Esta é a primeira vez. Quer executar um benchmark para inicializar a RAM do jogo?"
+	},
+	{
+		"id": "999990005",
+		"key": "libtxt999990005",
+		"en|ch|tc|kr": "DEFAULT_DRAMA_OPT"
+	},
+	{
+		"id": "999990006",
+		"key": "libtxt999990006",
+		"en|ch|tc|kr": "Ocultar exceções"
+	},
+	{
+		"id": "999990007",
+		"key": "libtxt999990007",
+		"en|ch|tc|kr": "(Ative se quiser relatar bugs)"
+	},
+	{
+		"id": "999990008",
+		"key": "libtxt999990008",
+		"en|ch|tc|kr": "Página {0}"
+	},
+	{
+		"id": "999990009",
+		"key": "libtxt999990009",
+		"en|ch|tc|kr": "ModCreator"
+	},
+	{
+		"id": "999990010",
+		"key": "libtxt999990010",
+		"en|ch|tc|kr": "Verificar IDs"
+	},
+	{
+		"id": "999990011",
+		"key": "libtxt999990011",
+		"en|ch|tc|kr": "Verificar IDs duplicados carregados pelo ModLib."
+	},
+	{
+		"id": "999990012",
+		"key": "libtxt999990012",
+		"en|ch|tc|kr": "Exportar"
+	},
+	{
+		"id": "999990013",
+		"key": "libtxt999990013",
+		"en|ch|tc|kr": "Exportar todos os recursos do jogo."
+	},
+	{
+		"id": "999990014",
+		"key": "libtxt999990014",
+		"en|ch|tc|kr": "Desenvolvido com\nModLib de Fouru {0}"
+	},
+	{
+		"id": "999990015",
+		"key": "libtxt999990015",
+		"en|ch|tc|kr": "Idioma:"
+	},
+	{
+		"id": "999990016",
+		"key": "libtxt999990016",
+		"en|ch|tc|kr": "Padrão"
+	},
+	{
+		"id": "999990017",
+		"key": "libtxt999990017",
+		"en|ch|tc|kr": "Exceção"
+	},
+	{
+		"id": "999990018",
+		"key": "libtxt999990018",
+		"en|ch|tc|kr": "Abrir log"
+	},
+	{
+		"id": "999990019",
+		"key": "libtxt999990019",
+		"en|ch|tc|kr": "Relatórios de erro"
+	},
+	{
+		"id": "999990020",
+		"key": "libtxt999990020",
+		"en|ch|tc|kr": "Quando ocorrer um erro em um destes mods, o ModLib pode enviar um relatório de erro ao autor (para onde, ao lado de cada mod)?\n{2}\n\nEnviado: a mensagem de erro e onde ele ocorreu no código, as últimas linhas do log do mod (sem sua pasta de usuário, conta do Windows e id de jogador), as versões do jogo, do ModLib e dos mods, os ids dos mods carregados, o idioma e um id aleatório anônimo.\nNunca enviado: seus saves ou sua conta Steam.\n\nVocê pode mudar sua resposta a qualquer momento: tela inicial > {0} > {1}."
+	},
+	{
+		"id": "999990021",
+		"key": "libtxt999990021",
+		"en|ch|tc|kr": "Permitido: os erros são enviados ao autor do mod."
+	},
+	{
+		"id": "999990022",
+		"key": "libtxt999990022",
+		"en|ch|tc|kr": "Não permitido: nada é enviado."
+	},
+	{
+		"id": "999990023",
+		"key": "libtxt999990023",
+		"en|ch|tc|kr": "Este erro foi relatado ao autor do mod. Obrigado!"
+	},
+	{
+		"id": "999990024",
+		"key": "libtxt999990024",
+		"en|ch|tc|kr": "Este erro não foi enviado ao autor do mod. Por favor, relate-o (com o log) ao autor do mod."
+	},
+	{
+		"id": "999990025",
+		"key": "libtxt999990025",
+		"en|ch|tc|kr": "Erro"
+	},
+	{
+		"id": "999990026",
+		"key": "libtxt999990026",
+		"en|ch|tc|kr": "Faltam arquivos de um mod:\n{0}\n\nA pasta deste mod está incompleta:\n{1}\n\nReinstale o mod:\n- Steam Workshop: cancele a inscrição e inscreva-se novamente.\n- Instalação manual: feche o jogo, apague esta pasta e copie novamente toda a pasta Mod_xxx do zip (com ModCode, ModConf e ModImg)."
+	},
+	{
+		"id": "999990027",
+		"key": "libtxt999990027",
+		"en|ch|tc|kr": "Uma configuração de um mod não foi carregada: {0} {1}.\n\nA pasta ModConf do mod está faltando ou o jogo não a carregou.\nReinstale o mod (Steam Workshop: cancele a inscrição e inscreva-se novamente; instalação manual: copie novamente toda a pasta Mod_xxx do zip) e verifique se a versão do seu jogo é suportada pelo mod."
+	},
+	{
+		"id": "999990028",
+		"key": "libtxt999990028",
+		"en|ch|tc|kr": "Os detalhes técnicos estão no log do mod:\n{0}"
+	},
+	{
+		"id": "999990029",
+		"key": "libtxt999990029",
+		"en|ch|tc|kr": "A versão do jogo não corresponde aos mods: {0} está faltando.\n\n- Se o jogo acabou de ser atualizado: inicie o jogo novamente (o MelonLoader reconstrói seus arquivos) e depois atualize os mods (a Steam Workshop os atualiza sozinha; instalação manual: baixe as versões mais recentes). Se o erro continuar, aguarde uma atualização do mod.\n- Caso contrário: atualize o jogo e os mods para as versões mais recentes."
+	},
+	{
+		"id": "999990030",
+		"key": "libtxt999990030",
+		"en|ch|tc|kr": "O ModLib é antigo demais para um mod: {0} está faltando (ModLib instalado: {1}).\n\nAtualize o ModLib:\n- Steam Workshop: cancele a inscrição no ModLib e inscreva-se novamente.\n- Instalação manual: feche o jogo, apague a pasta Mod_flQrxq antiga e copie a da versão mais recente do ModLib."
+	},
+	{
+		"id": "999990031",
+		"key": "libtxt999990031",
+		"en|ch|tc|kr": "Um arquivo de configuração de um mod está danificado:\n{0}\n\n{1}\n\nReinstale o mod (Steam Workshop: cancele a inscrição e inscreva-se novamente; instalação manual: copie novamente toda a pasta Mod_xxx do zip). Se você mesmo editou este arquivo, corrija-o ou desfaça suas alterações."
+	},
+	{
+		"id": "999990032",
+		"key": "libtxt999990032",
+		"en|ch|tc|kr": "Papel de parede de mod {0}"
+	},
+	{
+		"id": "999990033",
+		"key": "libtxt999990033",
+		"en|ch|tc|kr": "Ocultar o título do jogo nos papéis de parede de mods"
+	},
+	{
+		"id": "999990034",
+		"key": "libtxt999990034",
+		"en|ch|tc|kr": "Quando ocorrer um erro em um destes mods, o ModLib pode enviar um relatório de erro ao autor (para onde, ao lado de cada mod)?"
+	},
+	{
+		"id": "999990035",
+		"key": "libtxt999990035",
+		"en|ch|tc|kr": "Mods que enviam relatórios"
+	},
+	{
+		"id": "999990036",
+		"key": "libtxt999990036",
+		"en|ch|tc|kr": "Enviado"
+	},
+	{
+		"id": "999990037",
+		"key": "libtxt999990037",
+		"en|ch|tc|kr": "• a mensagem de erro e onde ele ocorreu no código\n• as últimas linhas do log do mod (sem sua pasta de usuário, conta do Windows e id de jogador)\n• as versões do jogo, do ModLib e dos mods, os ids dos mods carregados, o idioma\n• um id aleatório anônimo"
+	},
+	{
+		"id": "999990038",
+		"key": "libtxt999990038",
+		"en|ch|tc|kr": "Nunca enviado"
+	},
+	{
+		"id": "999990039",
+		"key": "libtxt999990039",
+		"en|ch|tc|kr": "• seus saves\n• sua conta Steam"
+	},
+	{
+		"id": "999990040",
+		"key": "libtxt999990040",
+		"en|ch|tc|kr": "Você pode mudar sua resposta a qualquer momento: tela inicial > {0} > {1}."
+	},
+	{
+		"id": "999990041",
+		"key": "libtxt999990041",
+		"en|ch|tc|kr": "Permitir"
+	},
+	{
+		"id": "999990042",
+		"key": "libtxt999990042",
+		"en|ch|tc|kr": "Não enviar"
+	},
+	{
+		"id": "999990043",
+		"key": "libtxt999990043",
+		"en|ch|tc|kr": "Mod privado"
+	},
+	{
+		"id": "999990044",
+		"key": "libtxt999990044",
+		"en|ch|tc|kr": "Este mod é privado: ele não foi enviado para a Steam Workshop."
+	},
+	{
+		"id": "999990045",
+		"key": "libtxt999990045",
+		"en|ch|tc|kr": "{0} - Chave de apoiador"
+	},
+	{
+		"id": "999990046",
+		"key": "libtxt999990046",
+		"en|ch|tc|kr": "Salvar"
+	},
+	{
+		"id": "999990047",
+		"key": "libtxt999990047",
+		"en|ch|tc|kr": "{0} é um mod de apoiador: ele funciona com uma chave. Cole abaixo a chave que você recebeu (Ctrl+V ou Colar) e depois clique em Salvar."
+	},
+	{
+		"id": "999990048",
+		"key": "libtxt999990048",
+		"en|ch|tc|kr": "Cole a chave aqui"
+	},
+	{
+		"id": "999990049",
+		"key": "libtxt999990049",
+		"en|ch|tc|kr": "Chave válida - {0}, até {1}."
+	},
+	{
+		"id": "999990050",
+		"key": "libtxt999990050",
+		"en|ch|tc|kr": "Ainda sem chave: o mod não foi carregado."
+	},
+	{
+		"id": "999990051",
+		"key": "libtxt999990051",
+		"en|ch|tc|kr": "Esta chave expirou ({1}): o mod não foi carregado. Obtenha uma nova chave."
+	},
+	{
+		"id": "999990052",
+		"key": "libtxt999990052",
+		"en|ch|tc|kr": "Esta chave é de outro mod."
+	},
+	{
+		"id": "999990053",
+		"key": "libtxt999990053",
+		"en|ch|tc|kr": "A chave pública deste mod é inválida (pergunte ao autor)."
+	},
+	{
+		"id": "999990054",
+		"key": "libtxt999990054",
+		"en|ch|tc|kr": "Esta chave não é válida (digitada errado ou não assinada pelo autor)."
+	},
+	{
+		"id": "999990055",
+		"key": "libtxt999990055",
+		"en|ch|tc|kr": "sem expiração"
+	},
+	{
+		"id": "999990056",
+		"key": "libtxt999990056",
+		"en|ch|tc|kr": "Colar"
+	},
+	{
+		"id": "999990057",
+		"key": "libtxt999990057",
+		"en|ch|tc|kr": "Obter uma chave"
+	},
+	{
+		"id": "999990058",
+		"key": "libtxt999990058",
+		"en|ch|tc|kr": "Arquivo da chave: {0}"
+	},
+	{
+		"id": "999990059",
+		"key": "libtxt999990059",
+		"en|ch|tc|kr": "Reinicie o jogo para carregar o mod."
+	},
+	{
+		"id": "999990060",
+		"key": "libtxt999990060",
+		"en|ch|tc|kr": "{0}: inserir chave"
+	},
+	{
+		"id": "999990061",
+		"key": "libtxt999990061",
+		"en|ch|tc|kr": "Apoiar"
+	},
+	{
+		"id": "999990062",
+		"key": "libtxt999990062",
+		"en|ch|tc|kr": "A chave de {0} foi usada a partir de {1} redes diferentes nos últimos {2} dias.\nUma chave é para um único apoiador: por favor, não a compartilhe. Uma VPN ou uma rede móvel pode contar como várias redes.\nAcima de {3} redes, a chave não é mais renovada."
+	},
+	{
+		"id": "999990063",
+		"key": "libtxt999990063",
+		"en|ch|tc|kr": "A chave de {0} foi usada a partir de {1} redes diferentes nos últimos {2} dias: ela não é mais renovada.\nO mod funciona até a chave expirar; obtenha sua próxima chave na página de resgate. Escreva ao autor se isso for um engano."
+	},
+	{
+		"id": "999990064",
+		"key": "libtxt999990064",
+		"en|ch|tc|kr": "Esta chave foi revogada pelo autor: o mod não será carregado a partir da próxima inicialização. Escreva ao autor se isso for um engano."
+	},
+	{
+		"id": "999990065",
+		"key": "libtxt999990065",
+		"en|ch|tc|kr": "Apoie os autores dos mods"
+	},
+	{
+		"id": "999990066",
+		"key": "libtxt999990066",
+		"en|ch|tc|kr": "Escaneie o QR code com seu celular ou abra a página. Obrigado!"
+	},
+	{
+		"id": "999990067",
+		"key": "libtxt999990067",
+		"en|ch|tc|kr": "O framework por trás dos mods: eventos, janelas, configurações, traduções, papéis de parede, testes automáticos... gratuito para todo autor de mod. Seu apoio o mantém atualizado a cada atualização do jogo."
+	},
+	{
+		"id": "999990068",
+		"key": "libtxt999990068",
+		"en|ch|tc|kr": "Sim"
+	},
+	{
+		"id": "999990069",
+		"key": "libtxt999990069",
+		"en|ch|tc|kr": "Não"
+	},
+	{
+		"id": "999990070",
+		"key": "libtxt999990070",
+		"en|ch|tc|kr": "OK"
+	},
+	{
+		"id": "999990071",
+		"key": "libtxt999990071",
+		"en|ch|tc|kr": "ainda sem nível"
+	},
+	{
+		"id": "999990072",
+		"key": "libtxt999990072",
+		"en|ch|tc|kr": "nível {0}: {1}"
+	},
+	{
+		"id": "999990073",
+		"key": "libtxt999990073",
+		"en|ch|tc|kr": "Voltar"
+	},
+	{
+		"id": "999990074",
+		"key": "libtxt999990074",
+		"en|ch|tc|kr": "Efeito"
+	},
+	{
+		"id": "999990075",
+		"key": "libtxt999990075",
+		"en|ch|tc|kr": "Requer"
+	},
+	{
+		"id": "999990076",
+		"key": "libtxt999990076",
+		"en|ch|tc|kr": "Próximo: {0} em {1} ({2}%)"
+	},
+	{
+		"id": "999990077",
+		"key": "libtxt999990077",
+		"en|ch|tc|kr": "Nível"
+	},
+	{
+		"id": "999990078",
+		"key": "libtxt999990078",
+		"en|ch|tc|kr": "Níveis"
+	},
+	{
+		"id": "999990079",
+		"key": "libtxt999990079",
+		"en|ch|tc|kr": "Título"
+	},
+	{
+		"id": "999990080",
+		"key": "libtxt999990080",
+		"en|ch|tc|kr": "Maior nível alcançado"
+	},
+	{
+		"id": "999990081",
+		"key": "libtxt999990081",
+		"en|ch|tc|kr": "{0} requer o ModLib {2} ou mais recente ({1} está instalado). Por favor, atualize o ModLib (Steam Workshop)."
+	},
+	{
+		"id": "999990082",
+		"key": "libtxt999990082",
+		"en|ch|tc|kr": "Conquistas"
+	},
+	{
+		"id": "999990083",
+		"key": "libtxt999990083",
+		"en|ch|tc|kr": "Conquistadas {0} / {1}"
+	},
+	{
+		"id": "999990084",
+		"key": "libtxt999990084",
+		"en|ch|tc|kr": "Conquistada {0}"
+	},
+	{
+		"id": "999990085",
+		"key": "libtxt999990085",
+		"en|ch|tc|kr": "Ainda não conquistada"
+	},
+	{
+		"id": "999990086",
+		"key": "libtxt999990086",
+		"en|ch|tc|kr": "Ligada"
+	},
+	{
+		"id": "999990087",
+		"key": "libtxt999990087",
+		"en|ch|tc|kr": "Desligada"
+	},
+	{
+		"id": "999990088",
+		"key": "libtxt999990088",
+		"en|ch|tc|kr": "Clique em uma conquista para ligá-la ou desligá-la no novo save. Cada conquista ligada aplica seu bônus."
+	},
+	{
+		"id": "999990089",
+		"key": "libtxt999990089",
+		"en|ch|tc|kr": "Jogo"
+	},
+	{
+		"id": "999990090",
+		"key": "libtxt999990090",
+		"en|ch|tc|kr": "Nenhuma conquista ainda."
+	},
+	{
+		"id": "999990091",
+		"key": "libtxt999990091",
+		"en|ch|tc|kr": "Concede: {0}"
+	},
+	{
+		"id": "999990092",
+		"key": "libtxt999990092",
+		"en|ch|tc|kr": "Como: {0}"
+	},
+	{
+		"id": "999990093",
+		"key": "libtxt999990093",
+		"en|ch|tc|kr": "Conquista: {0}"
+	},
+	{
+		"id": "999990094",
+		"key": "libtxt999990094",
+		"en|ch|tc|kr": "Página {0} / {1}"
+	},
+	{
+		"id": "999990095",
+		"key": "libtxt999990095",
+		"en|ch|tc|kr": "Buscar: nome, condição, bônus"
+	},
+	{
+		"id": "999990096",
+		"key": "libtxt999990096",
+		"en|ch|tc|kr": "Encontradas: {0}"
+	},
+	{
+		"id": "999990097",
+		"key": "libtxt999990097",
+		"en|ch|tc|kr": "Conquistas de mods"
+	},
+	{
+		"id": "999990098",
+		"key": "libtxt999990098",
+		"en|ch|tc|kr": "Buscar"
+	},
+	{
+		"id": "999990099",
+		"key": "libtxt999990099",
+		"en|ch|tc|kr": "Conquistadas"
+	},
+	{
+		"id": "999990100",
+		"key": "libtxt999990100",
+		"en|ch|tc|kr": "Não conquistadas"
+	},
+	{
+		"id": "999990101",
+		"key": "libtxt999990101",
+		"en|ch|tc|kr": "Ligar todas"
+	},
+	{
+		"id": "999990102",
+		"key": "libtxt999990102",
+		"en|ch|tc|kr": "Desligar todas"
+	},
+	{
+		"id": "999990103",
+		"key": "libtxt999990103",
+		"en|ch|tc|kr": "Páginas"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Conta do site"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "{0}: vincule sua conta uma vez aqui; todo mod que usa este site a compartilha."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Não vinculada."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Vinculada: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Vincular conta"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Trocar conta"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "Cancelar"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Sair"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "Abra {0} e autorize o código {1} (a página foi aberta no seu navegador)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Permitir que os mods enviem dados ao site"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Segurança: o jogo nunca pede sua senha. A chave dele muda todos os dias e fica criptografada neste PC; você pode revogar o acesso na página da conta no site."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Pedindo um código ao site..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Você recusou o vínculo no site."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "O código expirou: vincule novamente."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Sem resposta do site: tente novamente mais tarde."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "O site ainda não está aberto."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "A conta foi desconectada (pelo site, ou a chave dela foi usada duas vezes): vincule novamente."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "O site recusou o vínculo: tente novamente mais tarde."
+	},
+	{
+		"id": "999990122",
+		"key": "libtxt999990122",
+		"en|ch|tc|kr": "Sites"
+	},
+	{
+		"id": "999990123",
+		"key": "libtxt999990123",
+		"en|ch|tc|kr": "Abrir no navegador"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0}: seu navegador abriu a página de vínculo; entre ou crie uma conta lá e depois autorize o código {1}."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0}: conta {1} vinculada."
+	},
+	{
+		"id": "999990126",
+		"key": "libtxt999990126",
+		"en|ch|tc|kr": "Assinaturas de mods"
+	},
+	{
+		"id": "999990127",
+		"key": "libtxt999990127",
+		"en|ch|tc|kr": "Arquivos"
+	},
+	{
+		"id": "999990128",
+		"key": "libtxt999990128",
+		"en|ch|tc|kr": "Fonte da chave"
+	},
+	{
+		"id": "999990129",
+		"key": "libtxt999990129",
+		"en|ch|tc|kr": "{0}: alguns arquivos não são os que o autor assinou ({1}). Reinstale o mod pela página oficial."
+	},
+	{
+		"id": "999990130",
+		"key": "libtxt999990130",
+		"en|ch|tc|kr": "{0}: a assinatura dos arquivos não é a do autor."
+	},
+	{
+		"id": "999990131",
+		"key": "libtxt999990131",
+		"en|ch|tc|kr": "{0}: este mod era assinado antes, mas esta cópia não está assinada. Pode ser uma cópia modificada."
+	},
+	{
+		"id": "999990132",
+		"key": "libtxt999990132",
+		"en|ch|tc|kr": "{0}: a assinatura não corresponde às chaves publicadas em {1}."
+	},
+	{
+		"id": "999990133",
+		"key": "libtxt999990133",
+		"en|ch|tc|kr": "{0}: a chave que assinou esta cópia foi revogada pelo autor ({1})."
+	},
+	{
+		"id": "999990134",
+		"key": "libtxt999990134",
+		"en|ch|tc|kr": "{0}: o autor retirou esta versão ({1}). Atualize o mod."
+	},
+	{
+		"id": "999990135",
+		"key": "libtxt999990135",
+		"en|ch|tc|kr": "{0}: a fonte da chave mudou de {1} para {2}. Confie nela apenas se o autor anunciou a mudança."
+	},
+	{
+		"id": "999990136",
+		"key": "libtxt999990136",
+		"en|ch|tc|kr": "{0}: a fonte da chave {1} não dá uma resposta válida para este mod."
+	},
+	{
+		"id": "999990137",
+		"key": "libtxt999990137",
+		"en|ch|tc|kr": "{0}: ele indica uma fonte de chave ({1}), mas seus arquivos não estão assinados."
+	},
+	{
+		"id": "999990138",
+		"key": "libtxt999990138",
+		"en|ch|tc|kr": "{0}: este item da Steam Workshop ({1}, publicado por {2}) não é um dos itens do autor. Pode ser um reenvio."
+	},
+	{
+		"id": "999990139",
+		"key": "libtxt999990139",
+		"en|ch|tc|kr": "{0}: o publicador na Steam Workshop mudou de {1} para {2}."
+	},
+	{
+		"id": "999990140",
+		"key": "libtxt999990140",
+		"en|ch|tc|kr": "Estas verificações alertam sobre cópias modificadas; uma cópia que alterou todas elas ainda pode parecer válida. Baixe os mods apenas das páginas dos autores. Os resultados ficam no canto superior esquerdo da tela."
+	},
+	{
+		"id": "999990141",
+		"key": "libtxt999990141",
+		"en|ch|tc|kr": "Confiar na mudança"
+	},
+	{
+		"id": "999990142",
+		"key": "libtxt999990142",
+		"en|ch|tc|kr": "Código"
+	},
+	{
+		"id": "999990143",
+		"key": "libtxt999990143",
+		"en|ch|tc|kr": "{0}: o código em execução não é o código que o autor assinou ({1}). Reinstale o mod pela página oficial."
+	},
+	{
+		"id": "999990144",
+		"key": "libtxt999990144",
+		"en|ch|tc|kr": "{0}: o código dele foi alterado por outro mod durante o jogo ({1}). Esse mod pode ser malicioso."
+	},
+	{
+		"id": "999990145",
+		"key": "libtxt999990145",
+		"en|ch|tc|kr": "ModLib: as verificações dos mods foram alteradas por outro mod ({0}). Os resultados das verificações não são confiáveis; esse mod pode ser malicioso."
+	},
+	{
+		"id": "999990146",
+		"key": "libtxt999990146",
+		"en|ch|tc|kr": "{0} espera {1} do autor dele, mas o {1} instalado não é ({2}). Reinstale {1} pela página oficial."
+	},
+	{
+		"id": "999990150",
+		"key": "libtxt999990150",
+		"en|ch|tc|kr": "Os arquivos do mod são os que o autor assinou."
+	},
+	{
+		"id": "999990151",
+		"key": "libtxt999990151",
+		"en|ch|tc|kr": "A assinatura dos arquivos, com as chaves que o autor publica em {0}."
+	},
+	{
+		"id": "999990152",
+		"key": "libtxt999990152",
+		"en|ch|tc|kr": "Item {0} da Steam Workshop, publicado por {1}."
+	},
+	{
+		"id": "999990153",
+		"key": "libtxt999990153",
+		"en|ch|tc|kr": "A DLL em execução é a assinada, e nenhum outro mod a alterou."
+	},
+	{
+		"id": "999990154",
+		"key": "libtxt999990154",
+		"en|ch|tc|kr": "Verificação cruzada por {0}"
+	},
+	{
+		"id": "999990155",
+		"key": "libtxt999990155",
+		"en|ch|tc|kr": "Aprovado"
+	},
+	{
+		"id": "999990156",
+		"key": "libtxt999990156",
+		"en|ch|tc|kr": "Problema"
+	},
+	{
+		"id": "999990157",
+		"key": "libtxt999990157",
+		"en|ch|tc|kr": "Verificando"
+	},
+	{
+		"id": "999990158",
+		"key": "libtxt999990158",
+		"en|ch|tc|kr": "{0}: verificação de mod original"
+	},
+	{
+		"id": "999990159",
+		"key": "libtxt999990159",
+		"en|ch|tc|kr": "Verde: aprovado. Âmbar: não verificado (offline, nenhuma chave publicada ainda...): não é sinal de cópia falsa. Vermelho: problema encontrado. Uma verificação que o mod não declara não é exibida."
+	},
+	{
+		"id": "999990160",
+		"key": "libtxt999990160",
+		"en|ch|tc|kr": "Outro mod alterou as verificações do ModLib ({0}): nenhum resultado abaixo é confiável."
+	},
+	{
+		"id": "999990161",
+		"key": "libtxt999990161",
+		"en|ch|tc|kr": "Outro mod alterou o código deste mod ({0}): nenhum resultado abaixo é confiável."
+	},
+	{
+		"id": "999990162",
+		"key": "libtxt999990162",
+		"en|ch|tc|kr": "Este mod não declara nenhuma verificação (não assinado, sem fonte de chave, nenhum mod o garante): não é possível confirmar que é o do autor."
+	},
+	{
+		"id": "999990163",
+		"key": "libtxt999990163",
+		"en|ch|tc|kr": "Um mod falso pode conter malware ou vírus: verifique estes mods você mesmo e reinstale-os pelas páginas dos autores."
+	},
+	{
+		"id": "999990164",
+		"key": "libtxt999990164",
+		"en|ch|tc|kr": "Verificar mod original"
+	},
+	{
+		"id": "999990165",
+		"key": "libtxt999990165",
+		"en|ch|tc|kr": "Abrir pasta de saves"
+	},
+	{
+		"id": "999990166",
+		"key": "libtxt999990166",
+		"en|ch|tc|kr": "{0} declara que confia neste mod e o verificou com as chaves ou o publicador da Steam escritos no próprio código."
+	},
+	{
+		"id": "999990167",
+		"key": "libtxt999990167",
+		"en|ch|tc|kr": "Confirmado: o mod do autor"
+	},
+	{
+		"id": "999990168",
+		"key": "libtxt999990168",
+		"en|ch|tc|kr": "Não verificado"
+	},
+	{
+		"id": "999990169",
+		"key": "libtxt999990169",
+		"en|ch|tc|kr": "Possivelmente uma cópia falsa"
+	},
+	{
+		"id": "999990170",
+		"key": "libtxt999990170",
+		"en|ch|tc|kr": "Todas as verificações que este mod declara foram aprovadas."
+	},
+	{
+		"id": "999990171",
+		"key": "libtxt999990171",
+		"en|ch|tc|kr": "Nenhum problema encontrado, mas nem todas as verificações puderam confirmar: uma verificação não terminou, está offline ou o mod ainda não está assinado."
+	},
+	{
+		"id": "999990172",
+		"key": "libtxt999990172",
+		"en|ch|tc|kr": "Uma verificação encontrou um problema: esta cópia pode não ser a do autor."
+	},
+	{
+		"id": "999990173",
+		"key": "libtxt999990173",
+		"en|ch|tc|kr": "Verificações"
+	},
+	{
+		"id": "999990174",
+		"key": "libtxt999990174",
+		"en|ch|tc|kr": "não foi possível acessar (offline?)"
+	},
+	{
+		"id": "999990175",
+		"key": "libtxt999990175",
+		"en|ch|tc|kr": "o autor ainda não publicou uma chave"
+	},
+	{
+		"id": "999990176",
+		"key": "libtxt999990176",
+		"en|ch|tc|kr": "nenhuma chave guardada ainda: verificado novamente na próxima inicialização"
+	},
+	{
+		"id": "999990177",
+		"key": "libtxt999990177",
+		"en|ch|tc|kr": "Não verificado"
+	},
+	{
+		"id": "999990178",
+		"key": "libtxt999990178",
+		"en|ch|tc|kr": "Não verificado (offline, nenhuma chave publicada ainda...): não é sinal de cópia falsa; verificado novamente na próxima inicialização."
+	}
+]

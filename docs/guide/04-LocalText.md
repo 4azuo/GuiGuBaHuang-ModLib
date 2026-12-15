@@ -9,9 +9,9 @@ Multi-language support for mods.
 - Properties: `id`, `key`, language codes (`en`, `ch`, `tc`, `kr`), `__name` (comment)
 
 **Locale subfolders:** `ModConf/<lang>/<prefix>_localText.json`
-- ModLib supports more languages than the 4 of the game: `de`, `es`, `fr`, `ja`, `la`, `ru`, `th`, `vi` (GuiGuBaHuang-ModLib/Translate/consts.py `DEFAULT_TARGET_LANGUAGES`)
+- ModLib supports more languages than the 4 of the game: `de`, `es`, `fr`, `ja`, `la`, `ru`, `th`, `vi`, `pt-BR`, `id`, `pl`, `tr`, `it` (GuiGuBaHuang-ModLib/Translate/consts.py `DEFAULT_TARGET_LANGUAGES`)
 - The languages of the selector of the title screen come from `ModConf/languages.json` of every loaded mod (2.4.8+,
-  `LanguageHelper`): ModLib's file first (the 8 languages above), then the files of the other mods in the order of the mod
+  `LanguageHelper`): ModLib's file first (the 13 languages above), then the files of the other mods in the order of the mod
   list of the game; a code given twice keeps its first name. A mod adds a language with its own file and its folder:
 
   ```json
@@ -52,7 +52,7 @@ Multi-language support for mods.
 
    A mod reserves blocks of ids for its files (negative ids stay away from the game's); a new feature with many texts
    gets a new file and the next free block; the ids of a block go down (-1000008000, -1000008001…).
-3. **Languages**: the main file has `en`, `ch`, `tc`, `kr`; each of the 8 folders `de es fr ja la ru th vi` has the same file with every key
+3. **Languages**: the main file has `en`, `ch`, `tc`, `kr`; each of the 13 folders `de es fr ja la ru th vi pt-BR id pl tr it` has the same file with every key
    (`"en|ch|tc|kr"`). Add a key to the 9 files at once (translation tools: "Structure" above).
 4. **Numbers**: `{0:#,##0}` for amounts (`{0:0.00}` for rates).
 5. **Icons**: `[icon:NAME]` shows the game's sprite NAME, e.g. `{0:#,##0} [icon:zm_lingshi]` (spirit stones). NAME is the name of a

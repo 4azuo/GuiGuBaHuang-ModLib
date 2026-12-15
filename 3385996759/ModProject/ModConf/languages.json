@@ -6,5 +6,10 @@
 	{ "code": "la", "name": "Latina" },
 	{ "code": "ru", "name": "Русский" },
 	{ "code": "vi", "name": "Tiếng Việt" },
-	{ "code": "th", "name": "ไทย" }
+	{ "code": "th", "name": "ไทย" },
+	{ "code": "pt-BR", "name": "Português (Brasil)" },
+	{ "code": "id", "name": "Bahasa Indonesia" },
+	{ "code": "pl", "name": "Polski" },
+	{ "code": "tr", "name": "Türkçe" },
+	{ "code": "it", "name": "Italiano" }
 ]

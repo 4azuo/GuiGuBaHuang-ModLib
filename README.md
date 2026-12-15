@@ -33,7 +33,7 @@ entirely on it.
 | **Persistence** | Global and per-save caches as plain JSON (no encryption): easy to inspect and debug |
 | **Data sharing** | Child mods exchange data; each mod gets its own Parameter Store |
 | **Configs** | Create or replace game configs from JSON, with a sample of every config type ([docs/ModConf](docs/ModConf/00-SampleConfs-List.md)) |
-| **Translations** | `*_localText.json` per feature, 4 languages of the game + 8 locale folders (de, es, fr, ja, la, ru, th, vi) |
+| **Translations** | `*_localText.json` per feature, 4 languages of the game + 13 locale folders (de, es, fr, ja, la, ru, th, vi, pt-BR, id, pl, tr, it) |
 | **UI framework** | Build windows, buttons, inputs and other controls in code, or cover a window of the game |
 | **Icons in texts** | Write the game's icons (spirit stones, herbs, ores, stats...) in any text with `[icon:NAME]` ([gallery](docs/GameAssets/index.html)) |
 | **Dramas and portraits** | Dialogs with options and backgrounds; characters drawn with the game's portrait art |
@@ -133,7 +133,7 @@ Every config type and its fields: [docs/ModConf/00-SampleConfs-List.md](docs/Mod
 
 - No hardcoded text: every text shown to the player is a localText key, read with `GameTool.LS(key)` (never a language
   field such as `allText[key].en`).
-- One `<feature>_localText.json` per feature, with `en`, `ch`, `tc`, `kr`; the locale folders `de es fr ja la ru th vi`
+- One `<feature>_localText.json` per feature, with `en`, `ch`, `tc`, `kr`; the locale folders `de es fr ja la ru th vi pt-BR id pl tr it`
   hold the same keys with one text each (`"en|ch|tc|kr"`).
 - Numbers: `{0:#,##0}` for amounts. Icons: `[icon:NAME]`, e.g. `{0:#,##0} [icon:zm_lingshi]`; set such texts with
   `Text.Set(...)` so the icon is drawn.

@@ -1,0 +1,882 @@
+[
+	{
+		"id": "999990000",
+		"key": "libtxt999990000",
+		"en|ch|tc|kr": "Uyarı"
+	},
+	{
+		"id": "999990001",
+		"key": "libtxt999990001",
+		"en|ch|tc|kr": "ModLib arayüzü 16:9 ekran oranı için optimize edilmiştir."
+	},
+	{
+		"id": "999990002",
+		"key": "libtxt999990002",
+		"en|ch|tc|kr": "Oyun için RAM'i başlatmak üzere bir performans testi çalıştırılacak."
+	},
+	{
+		"id": "999990003",
+		"key": "libtxt999990003",
+		"en|ch|tc|kr": "Oyunu yeniden başlatmalısın!"
+	},
+	{
+		"id": "999990004",
+		"key": "libtxt999990004",
+		"en|ch|tc|kr": "Bu ilk çalıştırma. Oyun için RAM'i başlatmak üzere bir performans testi çalıştırmak ister misin?"
+	},
+	{
+		"id": "999990005",
+		"key": "libtxt999990005",
+		"en|ch|tc|kr": "DEFAULT_DRAMA_OPT"
+	},
+	{
+		"id": "999990006",
+		"key": "libtxt999990006",
+		"en|ch|tc|kr": "İstisnaları gizle"
+	},
+	{
+		"id": "999990007",
+		"key": "libtxt999990007",
+		"en|ch|tc|kr": "(Hata bildirmek istiyorsan aç)"
+	},
+	{
+		"id": "999990008",
+		"key": "libtxt999990008",
+		"en|ch|tc|kr": "Sayfa {0}"
+	},
+	{
+		"id": "999990009",
+		"key": "libtxt999990009",
+		"en|ch|tc|kr": "ModCreator"
+	},
+	{
+		"id": "999990010",
+		"key": "libtxt999990010",
+		"en|ch|tc|kr": "ID'leri kontrol et"
+	},
+	{
+		"id": "999990011",
+		"key": "libtxt999990011",
+		"en|ch|tc|kr": "ModLib tarafından yüklenen yinelenen ID'leri kontrol et."
+	},
+	{
+		"id": "999990012",
+		"key": "libtxt999990012",
+		"en|ch|tc|kr": "Dışa aktar"
+	},
+	{
+		"id": "999990013",
+		"key": "libtxt999990013",
+		"en|ch|tc|kr": "Oyunun tüm varlıklarını dışa aktar."
+	},
+	{
+		"id": "999990014",
+		"key": "libtxt999990014",
+		"en|ch|tc|kr": "Destekleyen\nFouru'nun ModLib'i {0}"
+	},
+	{
+		"id": "999990015",
+		"key": "libtxt999990015",
+		"en|ch|tc|kr": "Dil:"
+	},
+	{
+		"id": "999990016",
+		"key": "libtxt999990016",
+		"en|ch|tc|kr": "Varsayılan"
+	},
+	{
+		"id": "999990017",
+		"key": "libtxt999990017",
+		"en|ch|tc|kr": "İstisna"
+	},
+	{
+		"id": "999990018",
+		"key": "libtxt999990018",
+		"en|ch|tc|kr": "Günlüğü aç"
+	},
+	{
+		"id": "999990019",
+		"key": "libtxt999990019",
+		"en|ch|tc|kr": "Hata raporları"
+	},
+	{
+		"id": "999990020",
+		"key": "libtxt999990020",
+		"en|ch|tc|kr": "Bu modlardan birinde hata oluştuğunda ModLib, yapımcısına bir hata raporu gönderebilir mi (nereye gönderileceği her modun yanında yazar)?\n{2}\n\nGönderilenler: hata mesajı ve kodda nerede oluştuğu, mod günlüğünün son satırları (kullanıcı klasörün, Windows hesabın ve oyuncu id'n çıkarılmış olarak), oyunun, ModLib'in ve modların sürümleri, yüklü modların id'leri, dil ve anonim rastgele bir id.\nAsla gönderilmeyenler: kayıtların ve Steam hesabın.\n\nCevabını istediğin zaman değiştirebilirsin: başlık ekranı > {0} > {1}."
+	},
+	{
+		"id": "999990021",
+		"key": "libtxt999990021",
+		"en|ch|tc|kr": "İzin verildi: hatalar mod yapımcısına gönderilir."
+	},
+	{
+		"id": "999990022",
+		"key": "libtxt999990022",
+		"en|ch|tc|kr": "İzin verilmedi: hiçbir şey gönderilmez."
+	},
+	{
+		"id": "999990023",
+		"key": "libtxt999990023",
+		"en|ch|tc|kr": "Bu hata mod yapımcısına bildirildi. Teşekkürler!"
+	},
+	{
+		"id": "999990024",
+		"key": "libtxt999990024",
+		"en|ch|tc|kr": "Bu hata mod yapımcısına gönderilmedi. Lütfen (günlükle birlikte) modun yapımcısına bildir."
+	},
+	{
+		"id": "999990025",
+		"key": "libtxt999990025",
+		"en|ch|tc|kr": "Hata"
+	},
+	{
+		"id": "999990026",
+		"key": "libtxt999990026",
+		"en|ch|tc|kr": "Bir modun dosyaları eksik:\n{0}\n\nBu modun klasörü eksik:\n{1}\n\nModu yeniden kur:\n- Steam Workshop: aboneliği iptal et, sonra yeniden abone ol.\n- Elle kurulum: oyunu kapat, bu klasörü sil ve zip içindeki Mod_xxx klasörünün tamamını (ModCode, ModConf ve ModImg ile) yeniden kopyala."
+	},
+	{
+		"id": "999990027",
+		"key": "libtxt999990027",
+		"en|ch|tc|kr": "Bir modun bir yapılandırması yüklenmedi: {0} {1}.\n\nModun ModConf klasörü eksik ya da oyun onu yüklemedi.\nModu yeniden kur (Steam Workshop: aboneliği iptal et, sonra yeniden abone ol; elle kurulum: zip içindeki Mod_xxx klasörünün tamamını yeniden kopyala) ve oyun sürümünün mod tarafından desteklendiğini kontrol et."
+	},
+	{
+		"id": "999990028",
+		"key": "libtxt999990028",
+		"en|ch|tc|kr": "Teknik ayrıntılar mod günlüğünde:\n{0}"
+	},
+	{
+		"id": "999990029",
+		"key": "libtxt999990029",
+		"en|ch|tc|kr": "Oyun sürümü modlarla uyuşmuyor: {0} eksik.\n\n- Oyun yeni güncellendiyse: oyunu yeniden başlat (MelonLoader dosyalarını yeniden oluşturur), sonra modları güncelle (Steam Workshop onları kendisi günceller; elle kurulum: en son sürümleri indir). Hata devam ederse modun güncellenmesini bekle.\n- Aksi halde: oyunu ve modları en son sürümlerine güncelle."
+	},
+	{
+		"id": "999990030",
+		"key": "libtxt999990030",
+		"en|ch|tc|kr": "ModLib bir mod için çok eski: {0} eksik (kurulu ModLib: {1}).\n\nModLib'i güncelle:\n- Steam Workshop: ModLib aboneliğini iptal et, sonra yeniden abone ol.\n- Elle kurulum: oyunu kapat, eski Mod_flQrxq klasörünü sil ve en son ModLib sürümündekini kopyala."
+	},
+	{
+		"id": "999990031",
+		"key": "libtxt999990031",
+		"en|ch|tc|kr": "Bir modun yapılandırma dosyası bozuk:\n{0}\n\n{1}\n\nModu yeniden kur (Steam Workshop: aboneliği iptal et, sonra yeniden abone ol; elle kurulum: zip içindeki Mod_xxx klasörünün tamamını yeniden kopyala). Bu dosyayı kendin düzenlediysen düzelt ya da değişikliklerini sil."
+	},
+	{
+		"id": "999990032",
+		"key": "libtxt999990032",
+		"en|ch|tc|kr": "Mod duvar kağıdı {0}"
+	},
+	{
+		"id": "999990033",
+		"key": "libtxt999990033",
+		"en|ch|tc|kr": "Mod duvar kağıtlarında oyunun başlığını gizle"
+	},
+	{
+		"id": "999990034",
+		"key": "libtxt999990034",
+		"en|ch|tc|kr": "Bu modlardan birinde hata oluştuğunda ModLib, yapımcısına bir hata raporu gönderebilir mi (nereye gönderileceği her modun yanında yazar)?"
+	},
+	{
+		"id": "999990035",
+		"key": "libtxt999990035",
+		"en|ch|tc|kr": "Rapor gönderen modlar"
+	},
+	{
+		"id": "999990036",
+		"key": "libtxt999990036",
+		"en|ch|tc|kr": "Gönderilenler"
+	},
+	{
+		"id": "999990037",
+		"key": "libtxt999990037",
+		"en|ch|tc|kr": "• hata mesajı ve kodda nerede oluştuğu\n• mod günlüğünün son satırları (kullanıcı klasörün, Windows hesabın ve oyuncu id'n çıkarılmış olarak)\n• oyunun, ModLib'in ve modların sürümleri, yüklü modların id'leri, dil\n• anonim rastgele bir id"
+	},
+	{
+		"id": "999990038",
+		"key": "libtxt999990038",
+		"en|ch|tc|kr": "Asla gönderilmeyenler"
+	},
+	{
+		"id": "999990039",
+		"key": "libtxt999990039",
+		"en|ch|tc|kr": "• kayıtların\n• Steam hesabın"
+	},
+	{
+		"id": "999990040",
+		"key": "libtxt999990040",
+		"en|ch|tc|kr": "Cevabını istediğin zaman değiştirebilirsin: başlık ekranı > {0} > {1}."
+	},
+	{
+		"id": "999990041",
+		"key": "libtxt999990041",
+		"en|ch|tc|kr": "İzin ver"
+	},
+	{
+		"id": "999990042",
+		"key": "libtxt999990042",
+		"en|ch|tc|kr": "Gönderme"
+	},
+	{
+		"id": "999990043",
+		"key": "libtxt999990043",
+		"en|ch|tc|kr": "Özel mod"
+	},
+	{
+		"id": "999990044",
+		"key": "libtxt999990044",
+		"en|ch|tc|kr": "Bu mod özel: Steam Workshop'a yüklenmemiştir."
+	},
+	{
+		"id": "999990045",
+		"key": "libtxt999990045",
+		"en|ch|tc|kr": "{0} - Destekçi anahtarı"
+	},
+	{
+		"id": "999990046",
+		"key": "libtxt999990046",
+		"en|ch|tc|kr": "Kaydet"
+	},
+	{
+		"id": "999990047",
+		"key": "libtxt999990047",
+		"en|ch|tc|kr": "{0} bir destekçi modudur: bir anahtarla çalışır. Aldığın anahtarı aşağıya yapıştır (Ctrl+V veya Yapıştır), sonra Kaydet."
+	},
+	{
+		"id": "999990048",
+		"key": "libtxt999990048",
+		"en|ch|tc|kr": "Anahtarı buraya yapıştır"
+	},
+	{
+		"id": "999990049",
+		"key": "libtxt999990049",
+		"en|ch|tc|kr": "Geçerli anahtar - {0}, {1} tarihine kadar."
+	},
+	{
+		"id": "999990050",
+		"key": "libtxt999990050",
+		"en|ch|tc|kr": "Henüz anahtar yok: mod yüklenmedi."
+	},
+	{
+		"id": "999990051",
+		"key": "libtxt999990051",
+		"en|ch|tc|kr": "Bu anahtarın süresi doldu ({1}): mod yüklenmedi. Yeni bir anahtar al."
+	},
+	{
+		"id": "999990052",
+		"key": "libtxt999990052",
+		"en|ch|tc|kr": "Bu anahtar başka bir mod için."
+	},
+	{
+		"id": "999990053",
+		"key": "libtxt999990053",
+		"en|ch|tc|kr": "Bu modun genel anahtarı geçersiz (yapımcısına sor)."
+	},
+	{
+		"id": "999990054",
+		"key": "libtxt999990054",
+		"en|ch|tc|kr": "Bu anahtar geçerli değil (yanlış yazılmış veya yapımcı tarafından imzalanmamış)."
+	},
+	{
+		"id": "999990055",
+		"key": "libtxt999990055",
+		"en|ch|tc|kr": "süresiz"
+	},
+	{
+		"id": "999990056",
+		"key": "libtxt999990056",
+		"en|ch|tc|kr": "Yapıştır"
+	},
+	{
+		"id": "999990057",
+		"key": "libtxt999990057",
+		"en|ch|tc|kr": "Anahtar al"
+	},
+	{
+		"id": "999990058",
+		"key": "libtxt999990058",
+		"en|ch|tc|kr": "Anahtar dosyası: {0}"
+	},
+	{
+		"id": "999990059",
+		"key": "libtxt999990059",
+		"en|ch|tc|kr": "Modu yüklemek için oyunu yeniden başlat."
+	},
+	{
+		"id": "999990060",
+		"key": "libtxt999990060",
+		"en|ch|tc|kr": "{0}: anahtar gir"
+	},
+	{
+		"id": "999990061",
+		"key": "libtxt999990061",
+		"en|ch|tc|kr": "Destekle"
+	},
+	{
+		"id": "999990062",
+		"key": "libtxt999990062",
+		"en|ch|tc|kr": "{0} anahtarı son {2} günde {1} farklı ağdan kullanıldı.\nBir anahtar tek bir destekçi içindir: lütfen paylaşma. Bir VPN veya mobil ağ birden fazla ağ sayılabilir.\n{3} ağın üzerinde anahtar artık yenilenmez."
+	},
+	{
+		"id": "999990063",
+		"key": "libtxt999990063",
+		"en|ch|tc|kr": "{0} anahtarı son {2} günde {1} farklı ağdan kullanıldı: artık yenilenmeyecek.\nMod, anahtarın süresi dolana kadar çalışır; bir sonraki anahtarını talep sayfasından al. Bu bir hataysa yapımcıya yaz."
+	},
+	{
+		"id": "999990064",
+		"key": "libtxt999990064",
+		"en|ch|tc|kr": "Bu anahtar yapımcı tarafından iptal edildi: mod bir sonraki başlatmadan itibaren yüklenmeyecek. Bu bir hataysa yapımcıya yaz."
+	},
+	{
+		"id": "999990065",
+		"key": "libtxt999990065",
+		"en|ch|tc|kr": "Mod yapımcılarını destekle"
+	},
+	{
+		"id": "999990066",
+		"key": "libtxt999990066",
+		"en|ch|tc|kr": "QR kodunu telefonunla tara ya da sayfayı aç. Teşekkürler!"
+	},
+	{
+		"id": "999990067",
+		"key": "libtxt999990067",
+		"en|ch|tc|kr": "Modların arkasındaki çatı: olaylar, pencereler, yapılandırmalar, çeviriler, duvar kağıtları, otomatik testler... her mod yapımcısı için ücretsiz. Desteğin, onu her oyun güncellemesinde güncel tutar."
+	},
+	{
+		"id": "999990068",
+		"key": "libtxt999990068",
+		"en|ch|tc|kr": "Evet"
+	},
+	{
+		"id": "999990069",
+		"key": "libtxt999990069",
+		"en|ch|tc|kr": "Hayır"
+	},
+	{
+		"id": "999990070",
+		"key": "libtxt999990070",
+		"en|ch|tc|kr": "Tamam"
+	},
+	{
+		"id": "999990071",
+		"key": "libtxt999990071",
+		"en|ch|tc|kr": "henüz rütbe yok"
+	},
+	{
+		"id": "999990072",
+		"key": "libtxt999990072",
+		"en|ch|tc|kr": "rütbe {0}: {1}"
+	},
+	{
+		"id": "999990073",
+		"key": "libtxt999990073",
+		"en|ch|tc|kr": "Geri"
+	},
+	{
+		"id": "999990074",
+		"key": "libtxt999990074",
+		"en|ch|tc|kr": "Etki"
+	},
+	{
+		"id": "999990075",
+		"key": "libtxt999990075",
+		"en|ch|tc|kr": "Gereken"
+	},
+	{
+		"id": "999990076",
+		"key": "libtxt999990076",
+		"en|ch|tc|kr": "Sonraki: {0}, {1} değerinde (%{2})"
+	},
+	{
+		"id": "999990077",
+		"key": "libtxt999990077",
+		"en|ch|tc|kr": "Rütbe"
+	},
+	{
+		"id": "999990078",
+		"key": "libtxt999990078",
+		"en|ch|tc|kr": "Rütbeler"
+	},
+	{
+		"id": "999990079",
+		"key": "libtxt999990079",
+		"en|ch|tc|kr": "Unvan"
+	},
+	{
+		"id": "999990080",
+		"key": "libtxt999990080",
+		"en|ch|tc|kr": "Ulaşılan en yüksek rütbe"
+	},
+	{
+		"id": "999990081",
+		"key": "libtxt999990081",
+		"en|ch|tc|kr": "{0}, ModLib {2} veya daha yenisini gerektirir ({1} kurulu). Lütfen ModLib'i güncelle (Steam Workshop)."
+	},
+	{
+		"id": "999990082",
+		"key": "libtxt999990082",
+		"en|ch|tc|kr": "Başarımlar"
+	},
+	{
+		"id": "999990083",
+		"key": "libtxt999990083",
+		"en|ch|tc|kr": "Kazanılan {0} / {1}"
+	},
+	{
+		"id": "999990084",
+		"key": "libtxt999990084",
+		"en|ch|tc|kr": "Kazanıldı {0}"
+	},
+	{
+		"id": "999990085",
+		"key": "libtxt999990085",
+		"en|ch|tc|kr": "Henüz kazanılmadı"
+	},
+	{
+		"id": "999990086",
+		"key": "libtxt999990086",
+		"en|ch|tc|kr": "Açık"
+	},
+	{
+		"id": "999990087",
+		"key": "libtxt999990087",
+		"en|ch|tc|kr": "Kapalı"
+	},
+	{
+		"id": "999990088",
+		"key": "libtxt999990088",
+		"en|ch|tc|kr": "Yeni kayıt için bir başarımı açmak veya kapatmak üzere ona tıkla. Açık olan her başarım bonusunu uygular."
+	},
+	{
+		"id": "999990089",
+		"key": "libtxt999990089",
+		"en|ch|tc|kr": "Oyun"
+	},
+	{
+		"id": "999990090",
+		"key": "libtxt999990090",
+		"en|ch|tc|kr": "Henüz başarım yok."
+	},
+	{
+		"id": "999990091",
+		"key": "libtxt999990091",
+		"en|ch|tc|kr": "Verir: {0}"
+	},
+	{
+		"id": "999990092",
+		"key": "libtxt999990092",
+		"en|ch|tc|kr": "Nasıl: {0}"
+	},
+	{
+		"id": "999990093",
+		"key": "libtxt999990093",
+		"en|ch|tc|kr": "Başarım: {0}"
+	},
+	{
+		"id": "999990094",
+		"key": "libtxt999990094",
+		"en|ch|tc|kr": "Sayfa {0} / {1}"
+	},
+	{
+		"id": "999990095",
+		"key": "libtxt999990095",
+		"en|ch|tc|kr": "Ara: ad, koşul, bonus"
+	},
+	{
+		"id": "999990096",
+		"key": "libtxt999990096",
+		"en|ch|tc|kr": "Bulunan: {0}"
+	},
+	{
+		"id": "999990097",
+		"key": "libtxt999990097",
+		"en|ch|tc|kr": "Mod Başarımları"
+	},
+	{
+		"id": "999990098",
+		"key": "libtxt999990098",
+		"en|ch|tc|kr": "Ara"
+	},
+	{
+		"id": "999990099",
+		"key": "libtxt999990099",
+		"en|ch|tc|kr": "Kazanılan"
+	},
+	{
+		"id": "999990100",
+		"key": "libtxt999990100",
+		"en|ch|tc|kr": "Kazanılmayan"
+	},
+	{
+		"id": "999990101",
+		"key": "libtxt999990101",
+		"en|ch|tc|kr": "Hepsini aç"
+	},
+	{
+		"id": "999990102",
+		"key": "libtxt999990102",
+		"en|ch|tc|kr": "Hepsini kapat"
+	},
+	{
+		"id": "999990103",
+		"key": "libtxt999990103",
+		"en|ch|tc|kr": "Sayfalar"
+	},
+	{
+		"id": "999990104",
+		"key": "libtxt999990104",
+		"en|ch|tc|kr": "Web sitesi hesabı"
+	},
+	{
+		"id": "999990105",
+		"key": "libtxt999990105",
+		"en|ch|tc|kr": "{0}: hesabını burada bir kez bağla; bu web sitesini kullanan her mod onu paylaşır."
+	},
+	{
+		"id": "999990106",
+		"key": "libtxt999990106",
+		"en|ch|tc|kr": "Bağlı değil."
+	},
+	{
+		"id": "999990107",
+		"key": "libtxt999990107",
+		"en|ch|tc|kr": "Bağlı: {0}"
+	},
+	{
+		"id": "999990108",
+		"key": "libtxt999990108",
+		"en|ch|tc|kr": "Hesap bağla"
+	},
+	{
+		"id": "999990109",
+		"key": "libtxt999990109",
+		"en|ch|tc|kr": "Hesap değiştir"
+	},
+	{
+		"id": "999990110",
+		"key": "libtxt999990110",
+		"en|ch|tc|kr": "İptal"
+	},
+	{
+		"id": "999990111",
+		"key": "libtxt999990111",
+		"en|ch|tc|kr": "Çıkış yap"
+	},
+	{
+		"id": "999990112",
+		"key": "libtxt999990112",
+		"en|ch|tc|kr": "{0} adresini aç ve {1} koduna izin ver (sayfa tarayıcında açıldı)."
+	},
+	{
+		"id": "999990113",
+		"key": "libtxt999990113",
+		"en|ch|tc|kr": "Modların web sitesine veri göndermesine izin ver"
+	},
+	{
+		"id": "999990114",
+		"key": "libtxt999990114",
+		"en|ch|tc|kr": "Güvenlik: oyun asla şifreni istemez. Anahtarı her gün değişir ve bu bilgisayarda şifreli kalır; erişimini web sitesinin hesap sayfasından kaldırabilirsin."
+	},
+	{
+		"id": "999990115",
+		"key": "libtxt999990115",
+		"en|ch|tc|kr": "Web sitesinden kod isteniyor..."
+	},
+	{
+		"id": "999990116",
+		"key": "libtxt999990116",
+		"en|ch|tc|kr": "Web sitesinde bağlantıyı reddettin."
+	},
+	{
+		"id": "999990117",
+		"key": "libtxt999990117",
+		"en|ch|tc|kr": "Kodun süresi doldu: yeniden bağla."
+	},
+	{
+		"id": "999990118",
+		"key": "libtxt999990118",
+		"en|ch|tc|kr": "Web sitesinden yanıt yok: daha sonra tekrar dene."
+	},
+	{
+		"id": "999990119",
+		"key": "libtxt999990119",
+		"en|ch|tc|kr": "Web sitesi henüz açık değil."
+	},
+	{
+		"id": "999990120",
+		"key": "libtxt999990120",
+		"en|ch|tc|kr": "Hesaptan çıkış yapıldı (web sitesi tarafından ya da anahtarı iki kez kullanıldı): yeniden bağla."
+	},
+	{
+		"id": "999990121",
+		"key": "libtxt999990121",
+		"en|ch|tc|kr": "Web sitesi bağlantıyı reddetti: daha sonra tekrar dene."
+	},
+	{
+		"id": "999990122",
+		"key": "libtxt999990122",
+		"en|ch|tc|kr": "Web siteleri"
+	},
+	{
+		"id": "999990123",
+		"key": "libtxt999990123",
+		"en|ch|tc|kr": "Tarayıcıda aç"
+	},
+	{
+		"id": "999990124",
+		"key": "libtxt999990124",
+		"en|ch|tc|kr": "{0}: tarayıcın bağlantı sayfasını açtı; orada giriş yap veya hesap oluştur, sonra {1} koduna izin ver."
+	},
+	{
+		"id": "999990125",
+		"key": "libtxt999990125",
+		"en|ch|tc|kr": "{0}: {1} hesabı bağlandı."
+	},
+	{
+		"id": "999990126",
+		"key": "libtxt999990126",
+		"en|ch|tc|kr": "Mod imzaları"
+	},
+	{
+		"id": "999990127",
+		"key": "libtxt999990127",
+		"en|ch|tc|kr": "Dosyalar"
+	},
+	{
+		"id": "999990128",
+		"key": "libtxt999990128",
+		"en|ch|tc|kr": "Anahtar kaynağı"
+	},
+	{
+		"id": "999990129",
+		"key": "libtxt999990129",
+		"en|ch|tc|kr": "{0}: bazı dosyalar yapımcısının imzaladığı dosyalar değil ({1}). Modu resmi sayfasından yeniden kur."
+	},
+	{
+		"id": "999990130",
+		"key": "libtxt999990130",
+		"en|ch|tc|kr": "{0}: dosyalarının imzası yapımcısına ait değil."
+	},
+	{
+		"id": "999990131",
+		"key": "libtxt999990131",
+		"en|ch|tc|kr": "{0}: bu mod daha önce imzalıydı, bu kopya imzalı değil. Değiştirilmiş bir kopya olabilir."
+	},
+	{
+		"id": "999990132",
+		"key": "libtxt999990132",
+		"en|ch|tc|kr": "{0}: imza, {1} adresinde yayınlanan anahtarlarla eşleşmiyor."
+	},
+	{
+		"id": "999990133",
+		"key": "libtxt999990133",
+		"en|ch|tc|kr": "{0}: bu kopyayı imzalayan anahtar yapımcısı tarafından iptal edildi ({1})."
+	},
+	{
+		"id": "999990134",
+		"key": "libtxt999990134",
+		"en|ch|tc|kr": "{0}: yapımcısı bu sürümü geri çekti ({1}). Modu güncelle."
+	},
+	{
+		"id": "999990135",
+		"key": "libtxt999990135",
+		"en|ch|tc|kr": "{0}: anahtar kaynağı {1} yerine {2} oldu. Yalnızca yapımcı bu değişikliği duyurduysa güven."
+	},
+	{
+		"id": "999990136",
+		"key": "libtxt999990136",
+		"en|ch|tc|kr": "{0}: {1} anahtar kaynağı bu mod için geçerli bir yanıt vermiyor."
+	},
+	{
+		"id": "999990137",
+		"key": "libtxt999990137",
+		"en|ch|tc|kr": "{0}: bir anahtar kaynağı ({1}) belirtiyor ama dosyaları imzalı değil."
+	},
+	{
+		"id": "999990138",
+		"key": "libtxt999990138",
+		"en|ch|tc|kr": "{0}: bu Steam Workshop öğesi ({1}, {2} tarafından yayınlandı) yapımcısının öğelerinden biri değil. Yeniden yükleme olabilir."
+	},
+	{
+		"id": "999990139",
+		"key": "libtxt999990139",
+		"en|ch|tc|kr": "{0}: Steam Workshop yayıncısı {1} yerine {2} oldu."
+	},
+	{
+		"id": "999990140",
+		"key": "libtxt999990140",
+		"en|ch|tc|kr": "Bu kontroller seni değiştirilmiş kopyalar konusunda uyarır; hepsini değiştirmiş bir kopya yine de geçerli görünebilir. Modları yalnızca yapımcılarının sayfalarından indir. Sonuçlar ekranın sol üst köşesinde kalır."
+	},
+	{
+		"id": "999990141",
+		"key": "libtxt999990141",
+		"en|ch|tc|kr": "Değişikliğe güven"
+	},
+	{
+		"id": "999990142",
+		"key": "libtxt999990142",
+		"en|ch|tc|kr": "Kod"
+	},
+	{
+		"id": "999990143",
+		"key": "libtxt999990143",
+		"en|ch|tc|kr": "{0}: çalışan kod, yapımcısının imzaladığı kod değil ({1}). Modu resmi sayfasından yeniden kur."
+	},
+	{
+		"id": "999990144",
+		"key": "libtxt999990144",
+		"en|ch|tc|kr": "{0}: kodu oyun çalışırken başka bir mod tarafından değiştirildi ({1}). O mod kötü amaçlı olabilir."
+	},
+	{
+		"id": "999990145",
+		"key": "libtxt999990145",
+		"en|ch|tc|kr": "ModLib: modları kontrol etme işlemleri başka bir mod tarafından değiştirildi ({0}). Kontrol sonuçlarına güvenilemez; o mod kötü amaçlı olabilir."
+	},
+	{
+		"id": "999990146",
+		"key": "libtxt999990146",
+		"en|ch|tc|kr": "{0}, {1} modunun kendi yapımcısından olmasını bekliyor, ama kurulu {1} öyle değil ({2}). {1} modunu resmi sayfasından yeniden kur."
+	},
+	{
+		"id": "999990150",
+		"key": "libtxt999990150",
+		"en|ch|tc|kr": "Modun dosyaları yapımcısının imzaladığı dosyalar."
+	},
+	{
+		"id": "999990151",
+		"key": "libtxt999990151",
+		"en|ch|tc|kr": "Dosyaların imzası, yapımcının {0} adresinde yayınladığı anahtarlarla."
+	},
+	{
+		"id": "999990152",
+		"key": "libtxt999990152",
+		"en|ch|tc|kr": "Steam Workshop öğesi {0}, {1} tarafından yayınlandı."
+	},
+	{
+		"id": "999990153",
+		"key": "libtxt999990153",
+		"en|ch|tc|kr": "Çalışan DLL imzalı olan ve başka hiçbir mod onu değiştirmedi."
+	},
+	{
+		"id": "999990154",
+		"key": "libtxt999990154",
+		"en|ch|tc|kr": "{0} tarafından çapraz kontrol"
+	},
+	{
+		"id": "999990155",
+		"key": "libtxt999990155",
+		"en|ch|tc|kr": "Geçti"
+	},
+	{
+		"id": "999990156",
+		"key": "libtxt999990156",
+		"en|ch|tc|kr": "Sorun"
+	},
+	{
+		"id": "999990157",
+		"key": "libtxt999990157",
+		"en|ch|tc|kr": "Kontrol ediliyor"
+	},
+	{
+		"id": "999990158",
+		"key": "libtxt999990158",
+		"en|ch|tc|kr": "{0}: orijinal mod kontrolü"
+	},
+	{
+		"id": "999990159",
+		"key": "libtxt999990159",
+		"en|ch|tc|kr": "Yeşil: geçti. Kehribar: doğrulanmadı (çevrimdışı, henüz yayınlanmış anahtar yok...): sahte olduğu anlamına gelmez. Kırmızı: bir sorun bulundu. Modun bildirmediği bir kontrol gösterilmez."
+	},
+	{
+		"id": "999990160",
+		"key": "libtxt999990160",
+		"en|ch|tc|kr": "Başka bir mod ModLib'in kontrollerini değiştirdi ({0}): aşağıdaki hiçbir sonuca güvenilemez."
+	},
+	{
+		"id": "999990161",
+		"key": "libtxt999990161",
+		"en|ch|tc|kr": "Başka bir mod bu modun kodunu değiştirdi ({0}): aşağıdaki hiçbir sonuca güvenilemez."
+	},
+	{
+		"id": "999990162",
+		"key": "libtxt999990162",
+		"en|ch|tc|kr": "Bu mod hiçbir kontrol bildirmiyor (imzasız, anahtar kaynağı yok, ona kefil olan bir mod yok): yapımcısına ait olduğu doğrulanamaz."
+	},
+	{
+		"id": "999990163",
+		"key": "libtxt999990163",
+		"en|ch|tc|kr": "Sahte bir mod kötü amaçlı yazılım veya virüs taşıyabilir: bu modları kendin kontrol et ve yapımcılarının sayfalarından yeniden kur."
+	},
+	{
+		"id": "999990164",
+		"key": "libtxt999990164",
+		"en|ch|tc|kr": "Orijinal modu kontrol et"
+	},
+	{
+		"id": "999990165",
+		"key": "libtxt999990165",
+		"en|ch|tc|kr": "Kayıt klasörünü aç"
+	},
+	{
+		"id": "999990166",
+		"key": "libtxt999990166",
+		"en|ch|tc|kr": "{0}, bu moda güvendiğini ve onu kendi kodunda yazılı anahtarlar veya Steam yayıncısı ile kontrol ettiğini bildiriyor."
+	},
+	{
+		"id": "999990167",
+		"key": "libtxt999990167",
+		"en|ch|tc|kr": "Doğrulandı: yapımcısının modu"
+	},
+	{
+		"id": "999990168",
+		"key": "libtxt999990168",
+		"en|ch|tc|kr": "Doğrulanmadı"
+	},
+	{
+		"id": "999990169",
+		"key": "libtxt999990169",
+		"en|ch|tc|kr": "Muhtemelen sahte kopya"
+	},
+	{
+		"id": "999990170",
+		"key": "libtxt999990170",
+		"en|ch|tc|kr": "Bu modun bildirdiği tüm kontroller geçti."
+	},
+	{
+		"id": "999990171",
+		"key": "libtxt999990171",
+		"en|ch|tc|kr": "Sorun bulunmadı, ama her kontrol bunu doğrulayamadı: bir kontrol bitmedi, çevrimdışı ya da mod henüz imzalı değil."
+	},
+	{
+		"id": "999990172",
+		"key": "libtxt999990172",
+		"en|ch|tc|kr": "Bir kontrol sorun buldu: bu kopya yapımcısına ait olmayabilir."
+	},
+	{
+		"id": "999990173",
+		"key": "libtxt999990173",
+		"en|ch|tc|kr": "Kontroller"
+	},
+	{
+		"id": "999990174",
+		"key": "libtxt999990174",
+		"en|ch|tc|kr": "ulaşılamadı (çevrimdışı mı?)"
+	},
+	{
+		"id": "999990175",
+		"key": "libtxt999990175",
+		"en|ch|tc|kr": "yapımcı henüz bir anahtar yayınlamadı"
+	},
+	{
+		"id": "999990176",
+		"key": "libtxt999990176",
+		"en|ch|tc|kr": "henüz saklanan anahtar yok: bir sonraki başlatmada yeniden kontrol edilecek"
+	},
+	{
+		"id": "999990177",
+		"key": "libtxt999990177",
+		"en|ch|tc|kr": "Doğrulanmadı"
+	},
+	{
+		"id": "999990178",
+		"key": "libtxt999990178",
+		"en|ch|tc|kr": "Doğrulanmadı (çevrimdışı, henüz yayınlanmış anahtar yok...): sahte kopya olduğu anlamına gelmez; bir sonraki başlatmada yeniden kontrol edilecek."
+	}
+]
