@@ -11,6 +11,9 @@
     <AssemblyName>$(ModAssembly)</AssemblyName>
     <RootNamespace>$(ModAssembly)</RootNamespace>
     <PathMap Condition="'$(ModRepoRoot)' != ''">$(PathMap),$(ModRepoRoot)=/_mod/</PathMap>
+    <!-- ModLib.dll only from ModLibDll: the files of this folder (ModLib's own build in bin\ml-<version>\Release\,
+         outside the output folder of a mod) must not be taken first as candidate assemblies -->
+    <AssemblySearchPaths>{HintPathFromItem};{TargetFrameworkDirectory};{RawFileName}</AssemblySearchPaths>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="ModLib" HintPath="$(ModLibDll)" Private="false" />
