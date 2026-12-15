@@ -40,10 +40,32 @@ function ConvertTo-Base64Url([byte[]]$Bytes) {
     return [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 
+# A gh command whose answer is not needed, only its exit code (0: done). Windows PowerShell 5.1 turns what a native
+# command writes to stderr into an error record, which stops the script under ErrorActionPreference Stop: an expected
+# "Not Found (HTTP 404)" (an environment or a secret not there yet) must not.
+function Invoke-GhQuiet {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & gh @args 2>&1 | Out-Null; return $LASTEXITCODE }
+    finally { $ErrorActionPreference = $old }
+}
+
+# A gh command that changes something: its messages (gh writes them to stderr, "Set Actions secret...") shown as text,
+# not as errors; returns its exit code. The standard input piped to it goes to gh (the key: never on a command line).
+function Invoke-Gh {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if ($MyInvocation.ExpectingInput) { $out = $input | & gh @args 2>&1 } else { $out = & gh @args 2>&1 }
+        foreach ($line in $out) { if ("$line".Trim()) { Write-Host "  $line" } }
+        return $LASTEXITCODE
+    }
+    finally { $ErrorActionPreference = $old }
+}
+
 # gh CLI, signed in
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "gh (GitHub CLI) not found: install it, then gh auth login" }
-& gh auth status *> $null
-if ($LASTEXITCODE -ne 0) { throw "gh is not signed in: run gh auth login" }
+if ((Invoke-GhQuiet auth status) -ne 0) { throw "gh is not signed in: run gh auth login" }
 
 # repository: -Repo, else the GitHub remote origin
 if (-not $Repo) {
@@ -94,32 +116,27 @@ else {
     $envArgs = @()
     if ($Environment) {
         # the environment: made when missing (required reviewer: the gh user; deployments from tags only)
-        & gh api "repos/$Repo/environments/$Environment" *> $null
-        if ($LASTEXITCODE -ne 0) {
+        if ((Invoke-GhQuiet api "repos/$Repo/environments/$Environment") -ne 0) {
             $userId = (& gh api user --jq .id)
             if ($LASTEXITCODE -ne 0 -or -not $userId) { throw "gh api user failed" }
             $body = @{
                 reviewers                = @(@{ type = 'User'; id = [long]$userId })
                 deployment_branch_policy = @{ protected_branches = $false; custom_branch_policies = $true }
             } | ConvertTo-Json -Depth 5
-            $body | & gh api -X PUT "repos/$Repo/environments/$Environment" --input - | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "environment $Environment not made on $Repo" }
-            '{"name":"*","type":"tag"}' | & gh api -X POST "repos/$Repo/environments/$Environment/deployment-branch-policies" --input - | Out-Null
-            if ($LASTEXITCODE -ne 0) { Write-Warning "Deployment policy (tags only) of $Environment not set: set it in Settings > Environments" }
+            if (($body | Invoke-Gh api -X PUT "repos/$Repo/environments/$Environment" --input - --silent) -ne 0) { throw "environment $Environment not made on $Repo" }
+            if (('{"name":"*","type":"tag"}' | Invoke-Gh api -X POST "repos/$Repo/environments/$Environment/deployment-branch-policies" --input - --silent) -ne 0) { Write-Warning "Deployment policy (tags only) of $Environment not set: set it in Settings > Environments" }
             Write-Host "Environment $Environment made on $Repo (required reviewer: you; tags only)" -ForegroundColor Green
         }
         $envArgs = @('--env', $Environment)
     }
     # the key through the standard input of gh (never on a command line)
-    [Convert]::ToBase64String($bytes) | & gh secret set $keyName --repo $Repo @envArgs
-    if ($LASTEXITCODE -ne 0) { throw "gh secret set $keyName failed" }
-    & gh secret set $idName --repo $Repo --body $KeyId @envArgs
-    if ($LASTEXITCODE -ne 0) { throw "gh secret set $idName failed" }
+    if (([Convert]::ToBase64String($bytes) | Invoke-Gh secret set $keyName --repo $Repo @envArgs) -ne 0) { throw "gh secret set $keyName failed" }
+    if ((Invoke-Gh secret set $idName --repo $Repo --body $KeyId @envArgs) -ne 0) { throw "gh secret set $idName failed" }
     Write-Host "Secrets set on $Repo$(if ($Environment) { " (environment $Environment)" })" -ForegroundColor Green
     if ($RemoveRepoSecrets) {
         foreach ($n in @($keyName, $idName)) {
-            & gh secret delete $n --repo $Repo *> $null
-            if ($LASTEXITCODE -eq 0) { Write-Host "Repository secret $n deleted" -ForegroundColor Green }
+            if ((Invoke-GhQuiet secret delete $n --repo $Repo) -eq 0) { Write-Host "Repository secret $n deleted" -ForegroundColor Green }
+            else { Write-Host "Repository secret $n not there (nothing to delete)" }
         }
     }
 }
