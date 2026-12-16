@@ -14,9 +14,12 @@
 #   report Endpoint in the unit tests (CrashReportHelperTests, 127.0.0.1 only; reviewed 2026-12-13).
 # - process-start: opening a link (https) or a folder / log for the player (explorer, notepad): LicenseHelper,
 #   SupportHelper (the support page of a mod), TitleScreenKit, ModMaster (the error log), ModTitleEvent,
-#   WebsiteHelper.OpenUrl (only an absolute http / https address: IsWebUrl).
+#   WebsiteHelper.OpenUrl (only an absolute http / https address: IsWebUrl); the unit test of the junction
+#   (ModSignatureHelperTests.FinalPath_Junction: cmd.exe mklink /J in a temp folder; reviewed 2026-12-16).
 # - native-call: the Windows file dialog (FileDialogHelper); Windows DPAPI keeping the keys of the website accounts
-#   encrypted for the Windows user (WebAccount: crypt32 CryptProtectData / CryptUnprotectData, kernel32 LocalFree).
+#   encrypted for the Windows user (WebAccount: crypt32 CryptProtectData / CryptUnprotectData, kernel32 LocalFree);
+#   the real path of a folder behind a junction (ModSignatureHelper.FinalPath: kernel32 CreateFileW with no read / write
+#   access, GetFinalPathNameByHandleW, CloseHandle; reviewed 2026-12-16).
 # - ModLib.dll: the same, compiled.
 ModLib.ML07/Loader/GgbhModLoader.cs|dynamic-code
 ModLib.dll|dynamic-code
@@ -34,6 +37,7 @@ ModLib/Helper/FileDialogHelper.cs|native-call
 ModLib/Helper/HttpHelper.cs|network-http
 ModLib/Helper/LicenseHelper.cs|network-http
 ModLib/Helper/LicenseHelper.cs|process-start
+ModLib/Helper/ModSignatureHelper.cs|native-call
 ModLib/Helper/ModSignatureHelper.cs|network-http
 ModLib/Helper/PrivateModHelper.cs|dynamic-code
 ModLib/Helper/SupportHelper.cs|process-start
@@ -46,4 +50,5 @@ ModLib/Mod/Base/ModMaster.cs|process-start
 ModLib/Mod/ModTitleEvent.cs|process-start
 ModLib/Object/WebClientWithTimeout.cs|network-http
 tests/ModLib/CrashReportHelperTests.cs|network-socket
+tests/ModLib/ModSignatureHelperTests.cs|process-start
 tests/Shared/TestSetup.cs|dynamic-code
