@@ -252,6 +252,35 @@ namespace UnitTests.ModLib
             Check.Eq(null, ModSignatureHelper.WorkshopIdOfPath(@"D:\Steam\steamapps\workshop\content\1468810\3161035078", null), "no root: no Workshop item");
         }
 
+        [TestMethod, Description("FinalPath: a junction (run-game.ps1: %LOCALAPPDATA%\\ggbh-game-link) leads to the real folder of the game")]
+        public void FinalPath_Junction()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "modsig-lib-" + Guid.NewGuid().ToString("N"));
+            var game = Path.Combine(root, "steamapps", "common", "鬼谷八荒");
+            var link = Path.Combine(root, "ggbh-game-link");
+            Directory.CreateDirectory(game);
+            try
+            {
+                var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{game}\"") { UseShellExecute = false, CreateNoWindow = true });
+                p.WaitForExit();
+                Check.True(Directory.Exists(link), "junction made");
+                Check.Eq(null, ModSignatureHelper.WorkshopRootOfGame(link), "the junction itself is not a Steam library");
+                //the temp folder may be a short 8.3 name: compare with its real path
+                var realRoot = ModSignatureHelper.FinalPath(root);
+                var realGame = Path.Combine(realRoot, "steamapps", "common", "鬼谷八荒");
+                Check.Eq(realGame, ModSignatureHelper.FinalPath(link), "real folder of the junction");
+                Check.Eq(Path.Combine(realRoot, "steamapps", "workshop", "content", "1468810"), ModSignatureHelper.WorkshopRootOfGame(ModSignatureHelper.FinalPath(link)), "Workshop folder through the junction");
+                Check.Eq(realGame, ModSignatureHelper.FinalPath(game), "a real folder stays itself");
+                var missing = Path.Combine(root, "missing");
+                Check.Eq(missing, ModSignatureHelper.FinalPath(missing), "a missing folder stays");
+            }
+            finally
+            {
+                try { if (Directory.Exists(link)) Directory.Delete(link); } catch { }
+                try { Directory.Delete(root, true); } catch { }
+            }
+        }
+
         [TestMethod, Description("WorkshopRootOfGame: the Workshop folder of the Steam library the game is in")]
         public void WorkshopRootOfGame_Library()
         {

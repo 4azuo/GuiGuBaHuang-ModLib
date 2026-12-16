@@ -888,10 +888,5 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "ein neuer Schlüssel, der von keinem bisherigen Schlüssel bestätigt wurde"
-	},
-	{
-		"id": "999990181",
-		"key": "libtxt999990181",
-		"en|ch|tc|kr": "Dateien, die nicht vom Autor signiert sind, wurden hinzugefügt"
 	}
 ]

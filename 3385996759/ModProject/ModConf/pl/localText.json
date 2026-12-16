@@ -888,10 +888,5 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "nowy klucz niepotwierdzony przez wcześniejszy klucz"
-	},
-	{
-		"id": "999990181",
-		"key": "libtxt999990181",
-		"en|ch|tc|kr": "dodano pliki niepodpisane przez autora"
 	}
 ]

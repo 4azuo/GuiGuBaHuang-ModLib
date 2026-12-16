@@ -24,13 +24,13 @@ ModLib holds **no key and no address**: each mod declares where its public keys 
   (`CorePatchedBy`) or the code of the mod (`Patched`), every card is a problem and the window says why. At the bottom: the
   legend and, for a mod that did not pass, the warning of malware.
 - **On the screen, during the whole game** (title screen and in the game, top-left corner, above every window, does not
-  take clicks), two separate groups: the mods with a **problem** in red, each with the checks that found it, e.g.
+  take clicks): the mods with a **problem** in red, each with the checks that found it, e.g.
   `Taoist  Steam: SomeoneElse !  Cross-check by Dao of Creation !`, then a warning that a fake mod may carry malware or a
-  virus (check the mods, reinstall them from the pages of their authors); the mods **not verified** in amber, each with
-  the checks that could not tell, e.g. `Dao of Creation  fpage.site ?  Steam ?`, then a note that it is not a sign of a
-  fake copy (checked again at the next start). Nothing is shown when every mod passed. Hidden in the promo runs of the autotest (`AutoTestRunner.IsPromoRun`) and with
-  `ModSignatureHelper.OverlayOff` (2.4.13: set by ModLib, or by a mod on the machine of an author only; another mod setting
-  it is refused and logged: a mod cannot hide the warnings of the players).
+  virus (check the mods, reinstall them from the pages of their authors). Nothing is shown when no mod has a problem: since 2.4.13 a mod only **not
+  verified** (offline, no key published yet) is not listed there, its verdict is on its title button and in its check
+  window. Hidden only in the promo runs of the autotest (`AutoTestRunner.IsPromoRun`). `ModSignatureHelper.OverlayOff`
+  does nothing since 2.4.13 (kept for the mods built before; setting it is logged): no mod can hide the warnings of the
+  players.
 - **At the start of the game** (from the title screen, when the checks ended or after `WARN_WAIT_MS` = 20 s): a window
   with the problems of every mod (texts `libtxt999990129`-`146`); **later in the game**, a new problem (a patch found by
   the Code check) opens it again, each problem once. A change of the key source domain or of the Workshop publisher gets
@@ -51,7 +51,7 @@ copy of the mod cannot change it).
 
 | Check | Network | What it checks | Results |
 |---|---|---|---|
-| **Files** | no | SHA-256 of the files of the mod folder against `ModSignature.json` (each listed file present and equal, no unlisted DLL / file of `ModCode/`), then `ModSignature.sig` against the keys **kept from the last key source** (the pinned keys). Since 2.4.13 an unlisted file that is not code (a config, a text, a picture added) is `ExtraFiles`: not verified (amber), not a problem: the signed files are the author's, the folder is not only theirs | `Valid`, `ExtraFiles`, `NoKey` (first start: no key kept yet), `Tampered`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `SignatureRemoved` (signed in a former start, not now), `Unsigned` |
+| **Files** | no | SHA-256 of the files of the mod folder against `ModSignature.json` (each listed file present and equal, no unlisted DLL / file of `ModCode/`), then `ModSignature.sig` against the keys **kept from the last key source** (the pinned keys). An unlisted file that is not code (a translation, a config, a picture added, files left by a former version) does not change the result: the game does not run it; since 2.4.13 it is written in the log | `Valid`, `NoKey` (first start: no key kept yet), `Tampered`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `SignatureRemoved` (signed in a former start, not now), `Unsigned` |
 | **Source** | HTTPS, fetched again at **every** start | the key source at `SIGNATURE_KEY_URL`: https only (2.4.13: never this machine, `localhost` / `127.0.0.1` / `::1`, except on the machine of an author, `MODLIB_SIGNATURE_DEV`: a mod could serve its own keys from the game), no redirect, at most 256 KB, `modId` of the mod; the signature of the manifest with the key `keyId`, not revoked, the version not revoked. Its **domain is pinned** the first time, and (2.4.13) its **keys**: a key added later is trusted only when a pinned key endorsed it (`endorsedBy`, `endorsement`: [A new key](#a-new-key)); a revoked key or version stays revoked even if the key source takes it back. Only the pinned keys are kept for the Files check | `Verified`, `Unreachable` (offline: the Files check still works), `DomainChanged`, `KeyChanged` (2.4.13: a new key no pinned key endorsed, or a pinned key id with another public key: the domain may have been taken over; the player may trust it), `UnknownKey`, `BadSignature`, `KeyRevoked`, `VersionRevoked`, `BadSource`, `NotHttps`, `Unsigned` (a key source but no signature), `NoKeys` (a key source without keys yet: not a problem, its `workshopIds` count) |
 | **Steam** | HTTPS, fetched again at every start | the Workshop item the mod is loaded from (its folder `steamapps/workshop/content/1468810/<item>`; 2.4.13: inside the **real** Workshop folder of the game, the `steamapps` of the Steam library the game runs from, `WorkshopRoot`: a copy put in a folder only named like it, `D:\x\workshop\content\1468810\<item of the author>`, is a local mod, it cannot borrow the publisher of that item), its publisher asked to **Steam** (`ISteamRemoteStorage/GetPublishedFileDetails`, name from the public profile): Steam answers it, not the mod. With the `workshopIds` of the kept key source: the item must be one of them; without them, the publisher is pinned the first time | `Listed`, `Published` (publisher shown, no list yet), `NotListed` (a re-upload), `PublisherChanged`, `Unreachable`, `NotWorkshop` (a local mod) |
 | **Code** | no | the code **running**: the DLL the assembly of the entry class was loaded from (ModLib may run a copy of it from its own folder; for the Workshop item of ModLib, `ModLib.dll` too) has the SHA-256 the manifest lists for it; and, **every `PATCH_SCAN_MS` = 10 s during the whole game** and before and after the checks of each mod run, the Harmony patches: a method of the mod patched by another assembly (not ModLib, not a mod it trusts: the patching DLL is the one of the folder of that mod, by location or bytes, not only by its name `MOD_<id>`), or a check of ModLib patched by any assembly but the loader (MelonLoader, Harmony, the assemblies of the MelonLoader folder) (`CorePatchedBy`, kept until the game ends). The checks of ModLib: `ModSignatureHelper`, `LicenseHelper`, `AssemblyHelper`, `CacheHelper`, `TitleScreenKit`, the mod manager of the game (`g.mod`), `string`, `Convert`, `Environment`, `Array`, and the namespaces `System.Security.Cryptography`, `System.IO`, `System.Net`, `System.Numerics`, `System.Linq`, `System.Text`, `System.Reflection`, `Newtonsoft.Json`, `HarmonyLib`. The patched methods come from two lists of Harmony (`Harmony.GetAllPatchedMethods`, `PatchProcessor.GetAllPatchedMethods`) and the methods of the checks probed one by one (`GetPatchInfo`): a patch hiding itself from one list is seen by the others | `Intact`, `AssemblyChanged`, `Patched` (with the Harmony id and assembly of the patch; it stays until the game ends), `NotChecked` (no manifest, or a DLL loaded from memory: the patches are still scanned) |
@@ -241,8 +241,7 @@ Without a key the release is made unsigned (a warning). The Steam Workshop uploa
 uploaded is signed on the machine of the author by `copy-to-steam` (`signingKeyId`, above) with the same key.
 
 On the machine of the author, `MODLIB_SIGNATURE_DEV=1` (environment variable) stops the warning "signed before, not
-signed now" while unsigned builds are tested, allows a key source on this machine (`http://localhost`) and lets a mod set
-`OverlayOff`; it changes nothing for the players. It is read once when ModLib starts its checks (the process, user and
+signed now" while unsigned builds are tested and allows a key source on this machine (`http://localhost`); it changes nothing for the players. It is read once when ModLib starts its checks (the process, user and
 machine variables): set later in the game by a mod, it changes nothing.
 
 ## Formats
@@ -260,13 +259,13 @@ machine variables): set later in the game by a mod, it changes nothing.
 `ModSignatureHelper` (ModLib 2.4.8+): `Register(modId, entryType)`, `Mods`, `Get(modId)` (an `Info`: `Files`, `Source`,
 `Steam`, `Runtime`, `RuntimeDetail`, `Peers`, `Domain`, `PublisherName`, `WorkshopId`, `Manifest`, `Pin`; 2.4.13: `Mods`,
 `Get` and `OnChecked` give **copies**, `Info.Copy()`: a mod changing them changes nothing ModLib shows), `OnChecked`
-(worker thread), `Verify(peerModId)`, `CorePatchedBy`, `ScanPatches(force)`, `AcceptChanges`, `OverlayOff`,
+(worker thread), `Verify(peerModId)`, `CorePatchedBy`, `ScanPatches(force)`, `AcceptChanges`, `OverlayOff` (does nothing since 2.4.13),
 2.4.9: `CheckRows(modId)` / `VerdictOf(modId)` (the checks of a mod as the player sees them, `Confirmed` / `Warning` / `Danger`),
 `OpenCheckWindow(modId, title)`, `VerdictIcon(verdict)`; pure: `Evaluate(modId, info, mods, corePatchedBy)`, `VerdictOf(rows)`,
 `CheckFiles`, `CheckWithSource`, `VerifySignature`, `ParseManifest`, `ParseKeySource`, `ParseKeyUrl`,
 `WorkshopIdOfPath`, `EvaluateSteam`, `ParseTrusts`, `CheckPeerFiles`, `IsProtectedCheck`; 2.4.13: `ParseKeyUrl(url, allowLoopback)`,
 `IsAssemblyOfFolder(folder, location)`, `RECHECK_MS`, `WorkshopRoot`, `WorkshopIdOfPath(folder, workshopRoot)`, `WorkshopRootOfGame(gameFolder)`, `CheckFiles(manifest, folder, out extras)`, `PinKeys(modId, source, pin)`,
-`EndorsementBytes(modId, keyId, publicKey)`, `MIN_KEY_BYTES`, `FilesStatus.ExtraFiles`, `SourceStatus.KeyChanged`.
+`EndorsementBytes(modId, keyId, publicKey)`, `MIN_KEY_BYTES`, `SourceStatus.KeyChanged`.
 
 ## Limits
 

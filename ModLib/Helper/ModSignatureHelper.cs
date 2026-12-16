@@ -93,8 +93,7 @@ namespace ModLib.Helper
         /// <summary>The machine of an author (DEV_ENV set when the game started).</summary>
         public static bool IsDevMachine => _devMachine;
 
-        /// <summary>Files: ExtraFiles (2.4.13) the signed files are the author's, but files of no code were added (amber: not verified).</summary>
-        public enum FilesStatus { Unsigned, Pending, Valid, NoKey, Tampered, BadSignature, WrongMod, Malformed, SignatureRemoved, VersionRevoked, KeyRevoked, ExtraFiles }
+        public enum FilesStatus { Unsigned, Pending, Valid, NoKey, Tampered, BadSignature, WrongMod, Malformed, SignatureRemoved, VersionRevoked, KeyRevoked }
         /// <summary>Source: KeyChanged (2.4.13) a key not pinned before and endorsed by none of the pinned keys, or a pinned key id with another public key.</summary>
         public enum SourceStatus { NotDeclared, Pending, Verified, Unreachable, NotHttps, BadSource, Unsigned, UnknownKey, KeyRevoked, VersionRevoked, BadSignature, DomainChanged, NoKeys, KeyChanged }
         public enum SteamStatus { NotWorkshop, Pending, Listed, Published, NotListed, PublisherChanged, Unreachable }
@@ -507,7 +506,7 @@ namespace ModLib.Helper
         /// Steam library the game runs from); null: not a Workshop item (a local mod, or a folder only named like one: a copy
         /// put in D:\x\workshop\content\1468810\&lt;item of the author&gt; must not borrow the publisher of that item).
         /// </summary>
-        public static string WorkshopIdOfPath(string folder) => WorkshopIdOfPath(folder, WorkshopRoot);
+        public static string WorkshopIdOfPath(string folder) => WorkshopIdOfPath(FinalPath(folder), WorkshopRoot);
 
         /// <summary>
         /// The Workshop item a mod folder is in (pure): the first folder under <paramref name="workshopRoot"/>
@@ -551,22 +550,83 @@ namespace ModLib.Helper
         private static bool _workshopRootRead;
 
         /// <summary>
-        /// The real Workshop folder of the game (WorkshopRootOfGame of the folder of the game process), read once; null when the
-        /// game is not run from a Steam library (no Workshop item then).
+        /// The folders the game may run from, the surest first: the parent of Application.dataPath (Unity: the names as they
+        /// are, Chinese included), the base folder of the domain, the folder of the game process (its path may lose the
+        /// characters that are not ANSI under Mono: 鬼谷八荒 -&gt; ????).
+        /// </summary>
+        private static List<string> GameFolderCandidates()
+        {
+            var rs = new List<string>();
+            //each folder as the game sees it and, first, its real path (run-game.ps1 starts the game through the junction
+            //%LOCALAPPDATA%\ggbh-game-link: a path of ASCII for MelonLoader)
+            void Add(Func<string> get)
+            {
+                try
+                {
+                    var x = get();
+                    if (string.IsNullOrEmpty(x)) return;
+                    var real = FinalPath(x);
+                    if (!string.Equals(real, x, StringComparison.OrdinalIgnoreCase)) rs.Add(real);
+                    rs.Add(x);
+                }
+                catch (Exception ex) { rs.Add($"({ex.GetType().Name}: {ex.Message})"); }
+            }
+            Add(() => Path.GetDirectoryName(Application.dataPath.Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar)));
+            Add(() => AppDomain.CurrentDomain.BaseDirectory);
+            Add(() => Path.GetDirectoryName(System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName));
+            return rs;
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        private static extern uint GetFinalPathNameByHandleW(IntPtr file, StringBuilder path, uint size, uint flags);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        /// <summary>
+        /// The real path of a folder or file, junctions and symbolic links followed (Windows: GetFinalPathNameByHandle); the
+        /// path as it is when it cannot be resolved (another system, a missing folder).
+        /// </summary>
+        public static string FinalPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            try
+            {
+                if (Environment.OSVersion.Platform != PlatformID.Win32NT) return path;
+                //FILE_SHARE_READ | WRITE | DELETE, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS (a folder can be opened)
+                var h = CreateFileW(path, 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+                if (h == IntPtr.Zero || h == new IntPtr(-1)) return path;
+                try
+                {
+                    var sb = new StringBuilder(1024);
+                    var n = GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0);
+                    if (n == 0 || n >= sb.Capacity) return path;
+                    var real = sb.ToString();
+                    if (real.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) real = @"\\" + real.Substring(8);
+                    else if (real.StartsWith(@"\\?\", StringComparison.Ordinal)) real = real.Substring(4);
+                    return real;
+                }
+                finally { CloseHandle(h); }
+            }
+            catch { return path; }
+        }
+
+        /// <summary>
+        /// The real Workshop folder of the game (WorkshopRootOfGame of the folder the game runs from: GameFolderCandidates),
+        /// read once (on the main thread at the first Register: Application.dataPath); null when the game is not run from a
+        /// Steam library (no Workshop item then).
         /// </summary>
         public static string WorkshopRoot
         {
             get
             {
                 if (_workshopRootRead) return _workshopRoot;
-                try
-                {
-                    var exe = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
-                    _workshopRoot = WorkshopRootOfGame(string.IsNullOrEmpty(exe) ? null : Path.GetDirectoryName(exe));
-                }
-                catch (Exception ex) { Log($"Workshop folder not found: {ex.Message}"); _workshopRoot = null; }
+                var tried = GameFolderCandidates();
+                _workshopRoot = tried.Select(WorkshopRootOfGame).FirstOrDefault(x => x != null);
                 _workshopRootRead = true;
-                if (_workshopRoot == null) Log("the game does not run from a Steam library: no mod is a Workshop item");
+                if (_workshopRoot == null) Log($"the game does not run from a Steam library: no mod is a Workshop item (game folders tried: {string.Join(" | ", tried)})");
+                else Log($"Workshop folder of the game: {_workshopRoot}");
                 return _workshopRoot;
             }
         }
@@ -930,12 +990,9 @@ namespace ModLib.Helper
                     return;
                 }
                 var status = kept == null ? FilesStatus.NoKey : CheckWithSource(manifestBytes, signature, info.Manifest, kept, info.ModId);
-                //files added that are not code: the signed files are the author's, the folder is not only theirs
-                if (extras.Count > 0 && (status == FilesStatus.Valid || status == FilesStatus.NoKey))
-                {
-                    status = FilesStatus.ExtraFiles;
-                    info.FilesDetail = ShortList(extras, 5);
-                }
+                //files added that are not code (a translation, a config, files left by a former version): the game does not
+                //run them, so the check still passes; logged only
+                if (extras.Count > 0) Log($"{info.ModId}: files not signed (not code, not checked): {ShortList(extras, 5)}");
                 info.Files = status;
             }
             catch (Exception ex) { info.Files = FilesStatus.Malformed; info.FilesDetail = ex.Message; }
@@ -1455,27 +1512,12 @@ namespace ModLib.Helper
         private static bool _warned;
         private static readonly HashSet<string> _shownProblems = new HashSet<string>();
 
-        private static bool _overlayOff;
-
         /// <summary>
-        /// The overlay hidden (always hidden in a promo run of the autotest): the window of the problems still opens. Set by
-        /// ModLib, or by a mod on the machine of an author (IsDevMachine) only: a mod cannot hide the warnings of the players.
+        /// Nothing since 2.4.13: no mod, ModLib included, can hide the warnings of the players (the overlay is hidden only in a
+        /// promo run of the autotest). Kept for the mods built against an older ModLib.
         /// </summary>
-        public static bool OverlayOff
-        {
-            get => _overlayOff;
-            [MethodImpl(MethodImplOptions.NoInlining)]
-            set
-            {
-                var caller = Assembly.GetCallingAssembly();
-                if (caller != typeof(ModSignatureHelper).Assembly && !IsDevMachine)
-                {
-                    Log($"OverlayOff refused, set by {caller.GetName().Name}");
-                    return;
-                }
-                _overlayOff = value;
-            }
-        }
+        [Obsolete("Since ModLib 2.4.13 the warnings cannot be hidden; this property does nothing.")]
+        public static bool OverlayOff { get => false; set => Log("OverlayOff ignored (2.4.13: the warnings cannot be hidden)"); }
 
         /// <summary>The text of a result: [OK] green, [!] red, [?] grey (not known), [-] none.</summary>
         private static string Mark(bool? ok, string label)
@@ -1494,7 +1536,7 @@ namespace ModLib.Helper
         /// <summary>The name of a mod for the screen: its checked name, else its id.</summary>
         private static string NameOf(string modId) => Live(modId)?.Name ?? modId;
 
-        /// <summary>The line of a mod on the overlay.</summary>
+        /// <summary>A line of rich text with the result of every check of a mod.</summary>
         public static string OverlayLine(Info i)
         {
             var parts = new List<string> { $"<b>{i.Name}</b>" };
@@ -1514,9 +1556,8 @@ namespace ModLib.Helper
         /// <summary>
         /// The overlay (main thread, every second: ModMaster.OnTimeUpdate1000ms): in the top-left corner of the screen, above
         /// every UI, during the whole game: a red line per mod with a problem (the checks that found it), then a warning that
-        /// a fake mod may carry malware; an amber line per mod not verified (the checks that could not tell: offline, no key
-        /// published yet), then a note that it is not a sign of a fake copy; nothing when every mod passed. It does not take
-        /// the clicks.
+        /// a fake mod may carry malware; nothing else (2.4.13: a mod only not verified, offline or no key published yet, is
+        /// not shown: its verdict is on its title button and in its check window). It does not take the clicks.
         /// The results of every check of a mod: its check window (OpenCheckWindow, from its title button).
         /// </summary>
         public static void UpdateOverlay()
@@ -1525,28 +1566,19 @@ namespace ModLib.Helper
             catch (Exception ex) { DebugHelper.WriteLine($"Signature: patches: {ex.Message}"); }
             try { StartRecheck(); }
             catch (Exception ex) { DebugHelper.WriteLine($"Signature: recheck: {ex.Message}"); }
-            //the mods with a problem (red, the checks that found it), then the warning of malware; the mods not verified
-            //(amber, the checks that could not tell: not a sign of a fake copy), then what that means
+            //the mods with a problem (red, the checks that found it), then the warning of malware
             var problems = new List<(string name, string line)>();
-            var unverified = new List<(string name, string line)>();
             foreach (var id in CheckedModIds())
             {
                 var rows = CheckRows(id);
                 var name = NameOf(id);
                 if (rows.Any(x => x.State == RowState.Problem))
                     problems.Add((name, $"<b>{name}</b>  " + string.Join("  ", rows.Where(x => x.State == RowState.Problem).Select(x => $"<color=#ff5040>{ShortLabel(x)} !</color>"))));
-                else if (rows.Any(x => x.State == RowState.Unverified))
-                    unverified.Add((name, $"<b>{name}</b>  " + string.Join("  ", rows.Where(x => x.State == RowState.Unverified).Select(x => $"<color=#ffc040>{ShortLabel(x)} ?</color>"))));
             }
             var shown = problems.OrderBy(x => x.name).Select(x => x.line).ToList();
             if (CorePatchedBy != null) shown.Insert(0, $"<color=#ff5040><b>ModLib</b> {GameTool.LS("libtxt999990142")} ! {CorePatchedBy}</color>");
             if (shown.Count > 0) shown.Add($"<color=#ff8060>{GameTool.LS("libtxt999990163")}</color>");
-            if (unverified.Count > 0)
-            {
-                shown.AddRange(unverified.OrderBy(x => x.name).Select(x => x.line));
-                shown.Add($"<color=#ffc040>{GameTool.LS("libtxt999990178")}</color>");
-            }
-            var text = OverlayOff || shown.Count == 0 || AutoTest.AutoTestRunner.IsPromoRun ? string.Empty : string.Join("\n", shown);
+            var text = shown.Count == 0 || AutoTest.AutoTestRunner.IsPromoRun ? string.Empty : string.Join("\n", shown);
             try
             {
                 if (_overlay == null || _overlayText == null)
@@ -1712,7 +1744,6 @@ namespace ModLib.Helper
                 case nameof(SourceStatus.Unreachable): text = GameTool.LS("libtxt999990174"); break;
                 case nameof(SourceStatus.NoKeys): text = GameTool.LS("libtxt999990175"); break;
                 case nameof(FilesStatus.NoKey): text = GameTool.LS("libtxt999990176"); break;
-                case nameof(FilesStatus.ExtraFiles): text = GameTool.LS("libtxt999990181"); break;
                 case nameof(SourceStatus.KeyChanged): text = GameTool.LS("libtxt999990180"); break;
                 default: text = r.Status; break;
             }

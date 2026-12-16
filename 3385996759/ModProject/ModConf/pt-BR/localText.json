@@ -888,10 +888,5 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "uma chave nova não endossada por uma chave anterior"
-	},
-	{
-		"id": "999990181",
-		"key": "libtxt999990181",
-		"en|ch|tc|kr": "foram adicionados arquivos não assinados pelo autor"
 	}
 ]
