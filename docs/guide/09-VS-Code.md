@@ -48,7 +48,7 @@ loads them (C# Dev Kit does not). When VS Code asks which solution to open, take
 
 | Task | Does |
 |---|---|
-| **Project: Build** | `dotnet build` (Release) + copy `ModConf` / `ModImg` / `SteamImg` to `debug/Mod_<id>/` |
+| **Project: Build** | `dotnet build` (Release) + copy `ModConf` / `ModImg` / `SteamImg` / `LICENSE` to `debug/Mod_<id>/` |
 | **Project: Rebuild & Deploy** | clean + build + copy the mod (and ModLib of the submodule) to the Steam Workshop folder: the game loads it |
 | **Project: Start Auto Build** | rebuilds and deploys on every change of `ModCode` / `ModConf` / `ModImg` |
 | **Game: Run & Watch Logs** | starts the game and shows the log of ModLib and MelonLoader in the terminal |

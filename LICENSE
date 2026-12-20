@@ -1,4 +1,4 @@
-Fouru Mod License 1.0
+Fouru Mod License 1.1
 
 Copyright (c) 2024-2026 Huỳnh Chí Phong (Fouru)
 
@@ -45,25 +45,39 @@ Races...).
       reuse the name, the images or the description of the Software.
    c. Keep this copyright notice in the files where you reuse code of the Software.
 
-4. OTHER USES
+4. COMMERCIAL USE
+
+   Any commercial use of the author's own code and content (selling it, putting it
+   behind a paywall, or including it in a paid product), also in a mod of your own
+   (1.b), needs a written agreement with the author. This covers only what the
+   author created: the game, its assets and its data belong to their owners, and
+   nothing in this license overrides the game's EULA or the Steam Subscriber
+   Agreement.
+
+5. OTHER USES
 
    Anything not allowed above (a translation to publish, a port, a re-upload kept
    alive for a game version) needs the written permission of the author: ask on
    the Discord server or the GitHub repository.
 
-5. TERMINATION
+6. TERMINATION
 
    Any breach of this license ends your rights under it at once. The author may
    ask the platforms (Steam Workshop, GitHub, websites) to remove the copies that
    break it.
 
-6. EARLIER VERSIONS
+7. EARLIER VERSIONS
 
-   Versions of the Software released before this license under the MIT License
-   remain available under the MIT License for those versions only. Every later
-   version is released under this license.
+   Versions released before this license were licensed under the MIT License only
+   as source code published in the repository at those versions, to those who
+   obtained them there. Their releases (Steam Workshop items, Nexus Mods files,
+   release zips and DLLs, wherever distributed) never came with a license and were
+   never distributed under the MIT License. The author no longer offers any
+   version under the MIT License. Every later version is released under this
+   license, and the author offers every version released under this license under
+   its latest version, as published in the repository.
 
-7. NO WARRANTY
+8. NO WARRANTY
 
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS

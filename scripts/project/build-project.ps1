@@ -95,6 +95,13 @@ if ($LASTEXITCODE -eq 0) {
         Copy-Item -Path $steamImgSource -Destination $steamImgDest -Recurse -Force
         Write-Host "  ✓ Copied SteamImg" -ForegroundColor Green
     }
+
+    # The license of the repository goes with every build (the Workshop folder, the release zips, the signature)
+    $licenseSource = Join-Path $rootDir "LICENSE"
+    if (Test-Path -LiteralPath $licenseSource) {
+        Copy-Item -LiteralPath $licenseSource -Destination (Join-Path $debugPath "LICENSE") -Force
+        Write-Host "  ✓ Copied LICENSE" -ForegroundColor Green
+    }
     
     Write-Host "✅ Resources copied successfully!" -ForegroundColor Green
 

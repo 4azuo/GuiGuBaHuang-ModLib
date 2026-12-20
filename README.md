@@ -193,4 +193,4 @@ Bugs and feedback: on the [Discord server](https://discord.gg/42Qw4jH8Ru).
 
 ## License
 
-Fouru Mod License 1.0, see [LICENSE](LICENSE): build your own mod on top of ModLib, study and reuse its code in a mod of your own (with credit); no re-release of ModLib as it is or with small changes, no malware or scam (versions released before it stay MIT).
+Fouru Mod License 1.1, see [LICENSE](LICENSE): build your own mod on top of ModLib, study and reuse its code in a mod of your own (with credit); no re-release of ModLib as it is or with small changes, no malware or scam, no commercial use without a written agreement (versions released before it stay MIT).

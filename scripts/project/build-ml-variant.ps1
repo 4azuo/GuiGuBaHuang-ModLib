@@ -91,6 +91,9 @@ $dllDir = Join-Path $out "$modFolder\ModCode\dll"
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
 New-Item -ItemType Directory -Path $dllDir -Force | Out-Null
 foreach ($d in $dlls) { Copy-Item -LiteralPath (Join-Path $bin $d) -Destination $dllDir }
+# the license of the repository, next to the DLLs of this build (the zip takes it from debug\<mod> as well)
+$license = Join-Path $RepoRoot 'LICENSE'
+if (Test-Path -LiteralPath $license) { Copy-Item -LiteralPath $license -Destination (Join-Path $out $modFolder) }
 if ($isModLib) {
     $mods = Join-Path $out 'Mods'
     New-Item -ItemType Directory -Path $mods -Force | Out-Null
