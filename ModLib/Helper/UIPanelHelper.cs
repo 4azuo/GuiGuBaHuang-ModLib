@@ -2,6 +2,7 @@ using ModLib.Object;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ModLib.Helper
 {
@@ -13,7 +14,8 @@ namespace ModLib.Helper
     /// - Group: a group title (game text icon, bold) with a line under it;
     /// - Bar: a progress bar with its text;
     /// - Grid: the top left corners of n cards in columns;
-    /// - Table: a header row and rows of cells at column positions, a row highlighted, rows striped.
+    /// - Table: a header row and rows of cells at column positions, a row highlighted, rows striped;
+    /// - Bubble: a speech bubble (rounded, framed) with its tail toward the speaker, its words wrapped in it.
     /// Colors: PanelColors (defaults of the parchment windows of the game), every method takes its own.
     /// </summary>
     public static class UIPanelHelper
@@ -165,6 +167,142 @@ namespace ModLib.Helper
                 y -= dy;
             }
             return y;
+        }
+
+        // ------------------------------------------------------------------ speech bubbles
+
+        /// <summary>The side of a speech bubble its tail comes out of (toward the speaker).</summary>
+        public enum BubbleTail { None, Up, Down, Left, Right }
+
+        /// <summary>Colors of the speech bubbles: the paper, the frame (drawn in the texture: a fill tints both), the words.</summary>
+        public static Color BubbleFill = new Color(1f, 0.985f, 0.94f, 0.97f);
+        public static Color BubbleText = new Color(0.25f, 0.18f, 0.10f);
+
+        private const int BUBBLE_TEX = 32, BUBBLE_RADIUS = 10, BUBBLE_BORDER = 12, TAIL_W = 16;
+        /// <summary>The height of the tail of a bubble (canvas units).</summary>
+        public const int TAIL_H = 12;
+        private static readonly Color BUBBLE_PAPER = new Color(1f, 1f, 1f, 1f), BUBBLE_FRAME = new Color(0.42f, 0.30f, 0.17f, 1f);
+        private static Sprite bubbleSprite, tailSprite;
+
+        /// <summary>The height of a bubble of width w for the text (its lines, at most maxLines).</summary>
+        public static float BubbleHeight(string text, float w, int size = 12, int maxLines = 3)
+        {
+            var lines = Math.Max(1, Math.Min(maxLines, TextWrapHelper.WrapPixels(text ?? string.Empty, w - 16f, size).Count));
+            return lines * size * 1.35f + 12f;
+        }
+
+        /// <summary>
+        /// A speech bubble by its top left corner, of width w (its height from the text: BubbleHeight): a rounded framed
+        /// box (a drawn texture, 9-sliced), its tail on a side (tailAt: where along that side, 0..1 from the left / top)
+        /// pointing out of the box toward the speaker, the words wrapped and centered in it (a last line cut with "…" past
+        /// maxLines). Not catching the clicks. Returns its height. 2.4.14.
+        /// </summary>
+        public static float Bubble(UICustomBase ui, float left, float top, float w, string text, BubbleTail tail = BubbleTail.Up, float tailAt = 0.5f,
+            int size = 12, Color? textColor = null, Color? fill = null, int maxLines = 3, FontStyle style = FontStyle.Italic)
+            => DrawBubble(ui, left, top, w, text, tail, tailAt, size, textColor, fill, maxLines, style, null);
+
+        /// <summary>Bubble, its items added to made (when not null: UIChatterHelper fades and removes them).</summary>
+        internal static float DrawBubble(UICustomBase ui, float left, float top, float w, string text, BubbleTail tail, float tailAt,
+            int size, Color? textColor, Color? fill, int maxLines, FontStyle style, List<UIItemBase> made)
+        {
+            var all = TextWrapHelper.WrapPixels(text ?? string.Empty, w - 16f, size);
+            var lines = all.GetRange(0, Math.Max(0, Math.Min(maxLines, all.Count)));
+            if (all.Count > lines.Count && lines.Count > 0) lines[lines.Count - 1] = lines[lines.Count - 1].TrimEnd() + "…";
+            var lineH = size * 1.35f;
+            var h = Math.Max(1, lines.Count) * lineH + 12f;
+            var color = fill ?? BubbleFill;
+            try
+            {
+                var img = ui.AddImage(left + w / 2f, top - h / 2f, BubbleSprite());
+                img.Item.type = Image.Type.Sliced;
+                img.Item.color = color;
+                img.Item.raycastTarget = false;
+                img.Size(w, h);
+                made?.Add(img);
+                if (tail != BubbleTail.None)
+                {
+                    var t = Mathf.Clamp01(tailAt);
+                    float x, y, angle;
+                    switch (tail)
+                    {
+                        case BubbleTail.Down: x = left + Mathf.Lerp(14f, w - 14f, t); y = top - h - TAIL_H / 2f + 2f; angle = 180f; break;
+                        case BubbleTail.Left: x = left - TAIL_H / 2f + 2f; y = top - Mathf.Lerp(12f, h - 12f, t); angle = 90f; break;
+                        case BubbleTail.Right: x = left + w + TAIL_H / 2f - 2f; y = top - Mathf.Lerp(12f, h - 12f, t); angle = -90f; break;
+                        default: x = left + Mathf.Lerp(14f, w - 14f, t); y = top + TAIL_H / 2f - 2f; angle = 0f; break;
+                    }
+                    var ti = ui.AddImage(x, y, TailSprite());
+                    ti.Item.color = color;
+                    ti.Item.raycastTarget = false;
+                    ti.Size(TAIL_W, TAIL_H);
+                    ti.Item.rectTransform.localEulerAngles = new Vector3(0f, 0f, angle);
+                    made?.Add(ti);
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteLine($"UIPanelHelper.Bubble: {ex.Message}");
+            }
+            var y0 = top - 6f - lineH / 2f;
+            foreach (var l in lines)
+            {
+                var txt = Center(ui, left + w / 2f, y0, l, textColor ?? BubbleText, size, style);
+                txt.Item.raycastTarget = false;
+                made?.Add(txt);
+                y0 -= lineH;
+            }
+            return h;
+        }
+
+        /// <summary>The rounded framed box of the bubbles: white paper, a brown frame of 2 pixels, corners of BUBBLE_RADIUS (anti-aliased).</summary>
+        private static Sprite BubbleSprite()
+        {
+            if (bubbleSprite != null) return bubbleSprite;
+            const int n = BUBBLE_TEX;
+            var px = new Color[n * n];
+            for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    // the distance to the edge of the rounded rectangle (inside: positive)
+                    var cx = Mathf.Clamp(x + 0.5f, BUBBLE_RADIUS, n - BUBBLE_RADIUS);
+                    var cy = Mathf.Clamp(y + 0.5f, BUBBLE_RADIUS, n - BUBBLE_RADIUS);
+                    var d = BUBBLE_RADIUS - Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
+                    var a = Mathf.Clamp01(d + 0.5f);
+                    var c = Color.Lerp(BUBBLE_FRAME, BUBBLE_PAPER, Mathf.Clamp01(d - 1.5f));
+                    px[y * n + x] = new Color(c.r, c.g, c.b, a);
+                }
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels(px);
+            tex.Apply();
+            bubbleSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(BUBBLE_BORDER, BUBBLE_BORDER, BUBBLE_BORDER, BUBBLE_BORDER));
+            bubbleSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return bubbleSprite;
+        }
+
+        /// <summary>The tail of the bubbles: a triangle pointing up, the paper framed on its two slanted sides (its base open, over the frame of the box).</summary>
+        private static Sprite TailSprite()
+        {
+            if (tailSprite != null) return tailSprite;
+            const int w = TAIL_W * 2, h = TAIL_H * 2;
+            var px = new Color[w * h];
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                {
+                    // the half width of the triangle at this height (the base at the bottom, the tip at the top)
+                    var half = (w / 2f) * (1f - (y + 0.5f) / h);
+                    var d = half - Math.Abs(x + 0.5f - w / 2f);
+                    var a = Mathf.Clamp01(d + 0.5f);
+                    var inner = y < 5 ? 1f : Mathf.Clamp01(d - 2.5f);
+                    var c = Color.Lerp(BUBBLE_FRAME, BUBBLE_PAPER, inner);
+                    px[y * w + x] = new Color(c.r, c.g, c.b, a);
+                }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels(px);
+            tex.Apply();
+            tailSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            tailSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return tailSprite;
         }
     }
 }
