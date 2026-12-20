@@ -40,8 +40,8 @@ namespace ModLib.Helper
         public static MethodBase GetCallingMethod(this Exception ex)
         {
             var stackTrace = new System.Diagnostics.StackTrace(ex, true);
-            var frame = stackTrace.GetFrame(0); // Get the top-most stack frame
-            return frame.GetMethod();
+            var frame = stackTrace.GetFrame(0); // Get the top-most stack frame (none: an exception of Il2Cpp code)
+            return frame?.GetMethod();
         }
     }
 }
