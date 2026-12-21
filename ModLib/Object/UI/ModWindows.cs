@@ -17,6 +17,16 @@ namespace ModLib.Object
         /// <summary>Opens a UICustom1 (open makes and fills it). True when opened now, false when it waits.</summary>
         public bool Open1(Action open) => Open(true, open);
 
+        /// <summary>
+        /// Opens a UICustom1 with the picture of a theme in place of its parchment (2.4.16; null: the parchment of the game,
+        /// WindowThemeHelper.Decorate). True when opened now, false when it waits.
+        /// </summary>
+        public bool Open1(Action open, WindowTheme theme) => open != null && Open(true, () =>
+        {
+            open();
+            WindowThemeHelper.Decorate(theme);
+        });
+
         /// <summary>Opens a UICustom2 (open makes and fills it). True when opened now, false when it waits.</summary>
         public bool Open2(Action open) => Open(false, open);
 

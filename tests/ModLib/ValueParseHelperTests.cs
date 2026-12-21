@@ -18,6 +18,17 @@ namespace UnitTests.ModLib
             Check.True(3L.IsBetween(-3L, 3L), "3L in [-3, 3]");
         }
 
+        [TestMethod, Description("RewardLuckHelper.Clamp: the luck of a reward cut to the cap (200 by default); a cap of 0 or less: none")]
+        public void RewardLuck_Clamp()
+        {
+            Check.Eq(200, RewardLuckHelper.DEFAULT_CAP, "default cap");
+            Check.Eq(150, RewardLuckHelper.Clamp(150, 200), "below the cap: unchanged");
+            Check.Eq(200, RewardLuckHelper.Clamp(200, 200), "at the cap");
+            Check.Eq(200, RewardLuckHelper.Clamp(1000, 200), "above: cut");
+            Check.Eq(-30, RewardLuckHelper.Clamp(-30, 200), "a negative luck unchanged");
+            Check.Eq(1000, RewardLuckHelper.Clamp(1000, 0), "no cap");
+        }
+
         [TestMethod, Description("ValueHelper.FixValue: clamps a value into [min, max]")]
         public void FixValue_ClampsToRange()
         {

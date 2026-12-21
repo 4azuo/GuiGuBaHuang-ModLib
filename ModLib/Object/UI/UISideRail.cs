@@ -298,7 +298,7 @@ namespace ModLib.Object
             return t.text;
         }
 
-        private static void Place(RectTransform rt, float left, float top, float width, float height)
+        internal static void Place(RectTransform rt, float left, float top, float width, float height)
         {
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
@@ -306,7 +306,7 @@ namespace ModLib.Object
             rt.anchoredPosition = new Vector2(left, -top);
         }
 
-        private static Text Label(Transform parent, string name, int size, FontStyle style, TextAnchor align)
+        internal static Text Label(Transform parent, string name, int size, FontStyle style, TextAnchor align)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);

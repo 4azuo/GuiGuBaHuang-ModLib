@@ -218,6 +218,16 @@ details.box[open] > summary { border-bottom: 1px solid var(--line); }
 .manual ol, .manual ul { margin: 0; padding-left: 18px; }
 
 /* ---------------------------------------------------------------- modal */
+/* move to top: shown once the page is scrolled down (app.js), under the picture viewer */
+.totop {
+  position: fixed; right: 20px; bottom: 20px; z-index: 50;
+  width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--accent);
+  font-size: 20px; line-height: 1; box-shadow: 0 2px 8px rgba(16, 24, 40, .18);
+}
+.totop:hover { background: var(--accent); color: var(--panel); }
+.totop[hidden] { display: none; }
+
 .modal {
   position: fixed; inset: 0; z-index: 100; background: rgba(8, 10, 14, .92);
   display: grid; grid-template-rows: auto 1fr auto; color: #e8ebf0;

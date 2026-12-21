@@ -136,11 +136,50 @@ rail.Select(0);
   index).
 * Used by Taoist: S&M Configs and the trainer (their pages), the Stories window (the storylines met).
 
+## Panel beside a window of the game (2.4.16)
+
+`UISidePanel` is a dark panel of facts as high as the frame of a window of the game, just right (or left) of it, in the
+look of `UISideRail`: a title, sections (a gold header and a rule), rows "label   value" (the value right, rich text) and
+notes (grey, wrapped); scrolled with the mouse wheel when longer than the frame. For a window whose frame is drawn in a
+picture, the frame is given as a part of a host `RectTransform` (shares 0..1 of its rect). A child of the host: it
+closes with the window.
+
+```csharp
+var host = ui.transform.Find("bg").GetComponent<RectTransform>();
+var panel = UISidePanel.Find(host, "MyMod_Panel")
+    ?? UISidePanel.Attach(host, GameTool.LS("mymod_title"), new Rect(0.16f, 0.11f, 0.68f, 0.79f), UISidePanel.WIDTH, UISidePanel.Side.Right, "MyMod_Panel");
+panel.SetLines(new List<UISidePanel.Line>
+{
+    UISidePanel.Line.Section(GameTool.LS("mymod_sec")),
+    UISidePanel.Line.Row(GameTool.LS("mymod_atk"), "1,234 <color=#8ce680>+56</color>"),
+    UISidePanel.Line.Note(GameTool.LS("mymod_note")),
+});
+panel.Show(tabShown);
+```
+
+* `Attach(host, title, frame, width, side, name)`: as wide as asked, narrower when the room beside the frame is short
+  (at least `MIN_WIDTH`); `Find(host, name)` the panel already there (to fill it again: a window keeps it while open).
+* `SetLines(lines)` (the scroll kept), `SetTitle`, `Show(on)`, `Texts` ("label = value", tests), `Width`, `Height`,
+  `IsAlive`, `Destroy()`; colors `PANEL`, `SECTION`, `LABEL`, `VALUE`, `NOTE`, `PLUS`.
+* Used by Taoist: the window of the imps (All Imps: the imp in battle).
+
 ## Windows of a mod (2.4.0)
 
 * `ModWindows` (an instance a mod, e.g. a static field): `Open1(fill)` / `Open2(fill)` open a `UICustom1` / `UICustom2`;
   a window of this mod open there is replaced at once, the window of another mod or of the game is waited for
-  (`WhenFree`); `MineOpen(big)`, `CloseMine(big)`.
+  (`WhenFree`); `MineOpen(big)`, `CloseMine(big)`. `Open1(fill, theme)` (2.4.16) opens the big window with a theme.
+* `WindowTheme` (2.4.16, from Taoist 6.6.7): a look of a big window, a picture of the game (`Texture/BG/<Picture>`, a
+  sprite) in place of its parchment, so a window is told at a glance. `Fit` (the part of the picture laid on the paper:
+  px of the picture, left, top, right, bottom; null: all), `Inset` (where that part lies in the paper of the parchment:
+  its distance to each edge, negative: outside), `Alpha`, `Base` (the paper under a see-through picture). Ready themes,
+  measured on the screen: `Politics` (carved wooden frame), `World` (book of clouds), `Cultivation` (golden frame, misty
+  painting), `Family` (ink mountain on the paper of Common), `Trade` (stone frame), `Martial` (golden frame, calligraphy),
+  `Common` (torn paper with a red rule); `WindowTheme.All`.
+* `WindowThemeHelper.Decorate(theme)`: lays the picture on the big window open now (the first child of `Root/Image`:
+  under the title, the buttons and the items) and hides the parchment of the game (its `Image` only); `null` (or a
+  picture that cannot be loaded) shows the parchment again; a see-through picture without a `Base` keeps the parchment.
+  `ThemeShown`, `LastLayout` (sizes and the images of the window left around the picture) for tests; `PictureOf(theme)`.
+  Taoist chooses the theme of a window by the file of the code that opens it (`TaoistWindows.Open1`).
 * `DialogKit(windows)`: `Msg(title, text)` (the game's message box for a short text, a text window with the lines wrapped
   for a long one), `Msg(title, text, YesNo, yes)`, `Show(title, text, (label, action)...)`, `ShowLong`; `LastText` /
   `LastUIType` / `LastUI` (tests).

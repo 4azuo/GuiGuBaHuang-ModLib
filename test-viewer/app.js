@@ -1266,6 +1266,16 @@
     else if (e.key === '1') actualSize();
   });
 
+  // ------------------------------------------------------------------ move to top
+  // shown once the page is scrolled down past 400 px
+  const toTop = $('#toTop');
+  if (toTop) {
+    const showToTop = () => { toTop.hidden = window.scrollY < 400; };
+    window.addEventListener('scroll', showToTop, { passive: true });
+    toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    showToTop();
+  }
+
   // ------------------------------------------------------------------ start
   readHash();
   render();

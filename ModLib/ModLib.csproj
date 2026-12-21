@@ -90,6 +90,9 @@
     <Compile Include="Helper\PanelKit.cs" />
     <Compile Include="Helper\UICustomExtHelper.cs" />
     <Compile Include="Object\UI\ModWindows.cs" />
+    <Compile Include="Object\UI\WindowTheme.cs" />
+    <Compile Include="Object\UI\UISidePanel.cs" />
+    <Compile Include="Helper\WindowThemeHelper.cs" />
     <Compile Include="Helper\StableHashHelper.cs" />
     <Compile Include="Helper\MemberIndex.cs" />
     <Compile Include="Helper\FileDialogHelper.cs" />
@@ -133,6 +136,7 @@
     <Compile Include="Helper\UIHelper.cs" />
     <Compile Include="Helper\GameHelper.cs" />
     <Compile Include="Helper\SaveRequestCoordinator.cs" />
+    <Compile Include="Helper\RewardLuckHelper.cs" />
     <Compile Include="Helper\SaveDiagnosticsHelper.cs" />
     <Compile Include="Helper\Il2CppWriteHelper.cs" />
     <Compile Include="Helper\SaveCleanupHelper.cs" />
