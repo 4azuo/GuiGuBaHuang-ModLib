@@ -37,6 +37,8 @@ namespace ModLib.Object
         protected virtual void Init(string def)
         {
             Set(def);
+            // every change of the text (typed, pasted or set by Set) calls ChangeAct with the new text, as a slider / toggle
+            Item.onValueChanged.AddListener(ActionHelper.TracedUnityAction<string>((v) => ItemWork?.ChangeAct?.Invoke(this, v), fin: (v) => UI.UpdateUI()));
         }
 
         /// <summary>

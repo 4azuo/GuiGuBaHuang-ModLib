@@ -13,6 +13,9 @@ namespace ModLib.Object
     /// nothing could be typed (Taoist, destiny filters of the character creation; every UICustom1 with an input).
     /// EventSystem.SetSelectedGameObject is patched once (prefix): while an input of a mod is selected, a new selection
     /// is refused unless the player clicks on it (the mouse pressed over that object) or the selection is cleared.
+    /// While the player types in such an input, the keys read by the game (UnityEngine.Input.GetKey / GetKeyDown / GetKeyUp
+    /// of a KeyCode, InputSDK.GetKey / GetKeyDown / GetKeyUp of a button) answer "not pressed": its shortcuts (bag,
+    /// character, map moves...) no longer fire for the letters typed.
     /// </summary>
     public static class UIInputFocusGuard
     {
@@ -21,6 +24,10 @@ namespace ModLib.Object
 
         /// <summary>Refusals written to the log (the first ones only).</summary>
         private static int _logged;
+
+        /// <summary>Frame of the last look at the selection (Typing is read once a frame: the keys are read many times).</summary>
+        private static int _typingFrame = -1;
+        private static bool _typing;
 
         /// <summary>An input of a mod: its focus is kept (UIItemInput registers its InputField).</summary>
         public static void Register(InputField input)
@@ -52,6 +59,32 @@ namespace ModLib.Object
             return (Input.GetMouseButton(0) || Input.GetMouseButton(1)) && IsUnderPointer(next);
         }
 
+        /// <summary>
+        /// The player types in an input of a mod: one of them is selected and has the caret (looked at once a frame).
+        /// </summary>
+        public static bool Typing
+        {
+            get
+            {
+                if (_inputs.Count == 0) return false;
+                var frame = Time.frameCount;
+                if (frame == _typingFrame) return _typing;
+                _typingFrame = frame;
+                _typing = false;
+                try
+                {
+                    var go = EventSystem.current?.currentSelectedGameObject;
+                    if (go != null && _inputs.Contains(go.Pointer))
+                        _typing = go.activeInHierarchy && (go.GetComponent<InputField>()?.isFocused ?? false);
+                }
+                catch (Exception)
+                {
+                    _typing = false;
+                }
+                return _typing;
+            }
+        }
+
         private static bool IsUnderPointer(GameObject go)
         {
             var rt = go.transform as RectTransform;
@@ -74,6 +107,42 @@ namespace ModLib.Object
             catch (Exception ex)
             {
                 DebugHelper.WriteLine($"UIInputFocusGuard.Patch: {ex.Message}");
+            }
+            // the keys of the game: each patched on its own (one missing does not stop the others)
+            var keyPrefix = new HarmonyLib.HarmonyMethod(typeof(UIInputFocusGuard), nameof(KeyPrefix));
+            foreach (var name in new[] { nameof(Input.GetKey), nameof(Input.GetKeyDown), nameof(Input.GetKeyUp) })
+            {
+                PatchKey(typeof(Input), name, typeof(KeyCode), keyPrefix);
+                PatchKey(typeof(InputSDK), name, typeof(InputButton), keyPrefix);
+            }
+        }
+
+        private static void PatchKey(Type type, string name, Type arg, HarmonyLib.HarmonyMethod prefix)
+        {
+            try
+            {
+                var m = HarmonyLib.AccessTools.Method(type, name, new[] { arg });
+                if (m == null) { DebugHelper.WriteLine($"UIInputFocusGuard: {type.Name}.{name}({arg.Name}) not found"); return; }
+                new HarmonyLib.Harmony("ModLib.UIInputFocusGuard").Patch(m, prefix: prefix);
+            }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteLine($"UIInputFocusGuard: {type.Name}.{name}: {ex.Message}");
+            }
+        }
+
+        /// <summary>A key of the game read while the player types in an input of a mod: not pressed.</summary>
+        private static bool KeyPrefix(ref bool __result)
+        {
+            try
+            {
+                if (!Typing) return true;
+                __result = false;
+                return false;
+            }
+            catch (Exception)
+            {
+                return true;
             }
         }
 
