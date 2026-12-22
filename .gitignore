@@ -5,7 +5,7 @@ obj/
 3385996759/debug/*/ModConf/
 3385996759/debug/*/ModImg/
 3385996759/debug/*/SteamImg/
-3385996759/debug/*/LICENSE
+3385996759/debug*/*/LICENSE
 # Signature of a local build (sign-mod.ps1 before the Workshop upload; the CI signs the zips itself)
 3385996759/debug*/*/ModSignature.json
 3385996759/debug*/*/ModSignature.sig
