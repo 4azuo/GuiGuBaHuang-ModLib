@@ -138,19 +138,23 @@ namespace ModLib.Helper
 
         /// <summary>
         /// A click on the version button: a popup menu at the mouse (UIPopupMenu) with its two actions, the check window of
-        /// the mod (is it the one of its author: the icon and the name of its verdict) and its save data folder.
+        /// the mod (is it the one of its author: the icon and the name of its verdict) and its save data folder; when the
+        /// player ignored warnings, a third one shows them again.
         /// </summary>
         public void OpenMenu()
         {
             var verdict = ModSignatureHelper.VerdictOf(ModId);
-            UIPopupMenu.Show(new[]
+            var items = new List<UIPopupMenu.Item>
             {
                 new UIPopupMenu.Item(GameTool.LS("libtxt999990164"), () => ModSignatureHelper.OpenCheckWindow(ModId, VersionText()), ModSignatureHelper.VerdictIcon(verdict))
                 {
                     Hint = ModSignatureHelper.VerdictTitle(verdict),
                 },
                 new UIPopupMenu.Item(GameTool.LS("libtxt999990165"), OpenSaveFolder, UIIconHelper.Get(UIIconHelper.Icon.Folder)),
-            }, VersionText());
+            };
+            if (ModSignatureHelper.HasIgnored)
+                items.Add(new UIPopupMenu.Item(GameTool.LS("libtxt999990184"), ModSignatureHelper.ShowIgnoredAgain, UIIconHelper.Get(UIIconHelper.Icon.Warning)));
+            UIPopupMenu.Show(items, VersionText());
         }
 
         /// <summary>The save data folder of the mod (its cache folder) in the file explorer.</summary>

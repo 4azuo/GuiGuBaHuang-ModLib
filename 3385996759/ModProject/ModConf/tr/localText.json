@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Bu kontroller seni değiştirilmiş kopyalar konusunda uyarır; hepsini değiştirmiş bir kopya yine de geçerli görünebilir. Modları yalnızca yapımcılarının sayfalarından indir. Sonuçlar ekranın sol üst köşesinde kalır."
+		"en|ch|tc|kr": "Bu kontroller seni değiştirilmiş kopyalar konusunda uyarır; hepsini değiştirmiş bir kopya yine de geçerli görünebilir. Modları yalnızca yapımcılarının sayfalarından indir. Sonuç, başlık ekranında modun adının yanında gösterilir."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "önceki bir anahtarın onaylamadığı yeni anahtar"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Bu uyarıları yok say"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Aşağıdaki uyarılar yok sayılsın mı? Yanlış alarm olabilirler; örneğin kendi kurduğun bir hile menüsü veya araç modu, denetimlerin kullandığı kodu değiştirdiğinde. Neden göründüklerini bilmiyorsan yok sayma."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Bu uyarılar gizlensin mi?\nYalnızca modlara güveniyorsan."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Yok sayılan uyarıları yeniden göster"
 	}
 ]

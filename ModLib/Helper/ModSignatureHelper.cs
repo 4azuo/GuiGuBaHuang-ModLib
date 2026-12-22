@@ -34,8 +34,7 @@ namespace ModLib.Helper
     ///          written in the code of the declaring mod, so a copy of the peer cannot change them), checked for it.
     /// A mod declares its key source with a constant of its entry class:
     ///   namespace MOD_&lt;id&gt; { public class ModMain ... { public const string SIGNATURE_KEY_URL = "https://.../&lt;id&gt;.json"; } }
-    /// The mods that did not pass show on the screen during the whole game (a small text in a corner), the problems in a
-    /// window when the game starts, and the result of each check of a mod in its check window (its title button, whose icon
+    /// The problems show in a window, once a day (2.4.18: no more text in the corner of the screen), and the result of each check of a mod in its check window (its title button, whose icon
     /// tells the verdict: TitleScreenKit). Nothing is blocked: the checks tell the player, they cannot stop a copy whose every check was changed
     /// (the code of the mod, the URL, the keys are all in its folder); the Steam publisher is the part a copy cannot change.
     /// </summary>
@@ -56,6 +55,9 @@ namespace ModLib.Helper
         public const string MANIFEST_FILE = "ModSignature.json", SIGNATURE_FILE = "ModSignature.sig";
         /// <summary>What was seen of a mod (domain of the key source, its keys, Steam publisher), in its global cache folder.</summary>
         public const string PIN_FILE = "signature.pin.json";
+        /// <summary>The problems the player chose to ignore and the last day the window asked (2.4.18: WarningState), in the global cache folder of ModLib.</summary>
+        public const string IGNORED_FILE = "signature.ignored.json";
+        private const string MODLIB_ID = "flQrxq";
         /// <summary>Steam app of the game: its Workshop items are in steamapps/workshop/content/&lt;app&gt;/&lt;item&gt;.</summary>
         public const string STEAM_APP_ID = "1468810";
         public const string STEAM_DETAILS_URL = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
@@ -658,6 +660,46 @@ namespace ModLib.Helper
             i.Peers.Values.Any(x => IsProblem(x.Status));
 
         /// <summary>
+        /// The problems of now, a key each (pure, in no language): what the player ignores. The key holds what was found (the
+        /// result, its detail, the version of the mod, the domain, the publisher, the patched method): another problem has
+        /// another key, it is warned again. corePatches: the patches of the checks of ModLib ("who|method").
+        /// </summary>
+        public static List<string> ProblemKeys(IEnumerable<Info> mods, IEnumerable<string> corePatches)
+        {
+            var rs = new List<string>();
+            foreach (var c in corePatches ?? Enumerable.Empty<string>()) rs.Add($"core|{c}");
+            foreach (var i in (mods ?? Enumerable.Empty<Info>()).Where(x => x != null))
+            {
+                if (IsProblem(i.Files)) rs.Add($"{i.ModId}|files|{i.Files}|{i.Manifest?.Version}|{i.FilesDetail}");
+                if (IsProblem(i.Source)) rs.Add($"{i.ModId}|source|{i.Source}|{i.Manifest?.Version}|{i.Domain}|{i.SourceDetail}");
+                if (IsProblem(i.Steam)) rs.Add($"{i.ModId}|steam|{i.Steam}|{i.WorkshopId}|{i.PublisherId}");
+                if (IsProblem(i.Runtime)) rs.Add($"{i.ModId}|code|{i.Runtime}|{i.Manifest?.Version}|{i.RuntimeDetail}");
+                foreach (var p in i.Peers.Values.Where(x => IsProblem(x.Status))) rs.Add($"{i.ModId}|peer|{p.ModId}|{p.Status}|{p.Detail}");
+            }
+            return rs.Distinct().ToList();
+        }
+
+        /// <summary>The warnings are hidden (pure): there are problems, and the player ignored every one of them.</summary>
+        public static bool AllIgnored(ICollection<string> keys, ICollection<string> ignored) =>
+            keys != null && ignored != null && keys.Count > 0 && keys.All(ignored.Contains);
+
+        /// <summary>The day of a date, as WarningState.Asked keeps it (pure).</summary>
+        public static string DayKey(DateTime d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>The window of the problems may open (pure): not asked today yet, a problem, not every one of them ignored.</summary>
+        public static bool ShouldAsk(ICollection<string> keys, ICollection<string> ignored, string asked, DateTime now) =>
+            keys != null && keys.Count > 0 && asked != DayKey(now) && !AllIgnored(keys, ignored);
+
+        /// <summary>What the player chose about the warnings (IGNORED_FILE).</summary>
+        public class WarningState
+        {
+            /// <summary>The last day the window asked (DayKey, local time): once a day at most.</summary>
+            [JsonProperty("asked")] public string Asked { get; set; }
+            /// <summary>The problems ignored (ProblemKeys).</summary>
+            [JsonProperty("ignored")] public HashSet<string> Ignored { get; set; } = new HashSet<string>();
+        }
+
+        /// <summary>
         /// The mods a mod trusts (SIGNATURE_TRUSTS): "&lt;modId&gt;=key:&lt;base64url&gt;,steam:&lt;SteamID64&gt;; ...". A part not understood
         /// is left out (a key shorter than RSA-2048, a publisher not a number, a mod without anchor).
         /// </summary>
@@ -1168,7 +1210,7 @@ namespace ModLib.Helper
         private static int _rechecking;
 
         /// <summary>
-        /// Every RECHECK_MS (from UpdateOverlay), in the background: the offline checks of every checked mod again (RecheckOffline),
+        /// Every RECHECK_MS (from Watch), in the background: the offline checks of every checked mod again (RecheckOffline),
         /// between two scans of the patches. A check made at the start cannot be changed later unseen: a file changed on the
         /// disk, a check patched for the start and unpatched.
         /// </summary>
@@ -1280,6 +1322,8 @@ namespace ModLib.Helper
         private static readonly object _scanLock = new object();
         /// <summary>Every patch of the checks seen in the game: it stays shown even when it was removed later.</summary>
         private static readonly HashSet<string> _coreSeen = new HashSet<string>();
+        /// <summary>The same patches with the method patched ("who|type.method"), replaced as a whole at each new one.</summary>
+        private static volatile string[] _corePatches = new string[0];
         /// <summary>An assembly is the code of a peer (IsAssemblyOfFolder), by peer folder and assembly file.</summary>
         private static readonly Dictionary<string, bool> _peerAssembly = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         /// <summary>The methods of the checks probed one by one (GetPatchInfo): seen even when the list of the patched methods is patched.</summary>
@@ -1385,7 +1429,7 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// Code (patches; main thread every PATCH_SCAN_MS from UpdateOverlay, and the workers of the checks before and after
+        /// Code (patches; main thread every PATCH_SCAN_MS from Watch, and the workers of the checks before and after
         /// they run): the Harmony patches of the methods of each checked mod made by another assembly (not ModLib, not a mod
         /// it trusts), and of the checks of ModLib made by any other assembly. A patch found stays shown until the game ends.
         /// </summary>
@@ -1401,6 +1445,7 @@ namespace ModLib.Helper
                 var mods = LiveMods;
                 var byAssembly = mods.Where(x => x.Assembly != null && x.Assembly != modLib).GroupBy(x => x.Assembly).ToDictionary(x => x.Key, x => x.ToList());
                 var core = new HashSet<string>();
+                var coreMethods = new HashSet<string>();
                 var found = new Dictionary<Info, HashSet<string>>();
                 foreach (var method in PatchedMethods())
                 {
@@ -1415,7 +1460,11 @@ namespace ModLib.Helper
                     {
                         var from = patch.PatchMethod?.DeclaringType?.Assembly;
                         var who = $"{patch.owner} ({from?.GetName().Name ?? "?"})";
-                        if (isCore && !IsLoaderAssembly(from, loader)) core.Add(who);
+                        if (isCore && !IsLoaderAssembly(from, loader))
+                        {
+                            core.Add(who);
+                            coreMethods.Add($"{who}|{method.DeclaringType?.FullName}.{method.Name}");
+                        }
                         if (owners == null || from == modLib || from == target) continue;
                         foreach (var o in owners)
                         {
@@ -1430,7 +1479,12 @@ namespace ModLib.Helper
                 {
                     foreach (var x in core) _coreSeen.Add(x);
                     var text = string.Join(", ", _coreSeen);
-                    if (CorePatchedBy != text) Log($"checks of ModLib patched by {text}");
+                    var added = coreMethods.Except(_corePatches).ToList();
+                    if (added.Count > 0)
+                    {
+                        Log($"checks of ModLib patched by {string.Join(", ", added)}");
+                        _corePatches = _corePatches.Concat(added).ToArray();
+                    }
                     CorePatchedBy = text;
                 }
                 foreach (var kv in found)
@@ -1505,16 +1559,61 @@ namespace ModLib.Helper
 
         #region screen
 
-        //the overlay: a canvas above every UI, kept between the scenes
-        private static GameObject _overlay;
-        private static Text _overlayText;
-        private static string _overlayShown;
         private static bool _warned;
-        private static readonly HashSet<string> _shownProblems = new HashSet<string>();
+        /// <summary>What the player chose (IGNORED_FILE), read once; main thread.</summary>
+        private static WarningState _state;
+
+        private static WarningState State()
+        {
+            if (_state != null) return _state;
+            try
+            {
+                var f = StateFilePath();
+                if (File.Exists(f)) _state = JsonConvert.DeserializeObject<WarningState>(File.ReadAllText(f));
+            }
+            catch (Exception ex) { Log($"ignored warnings not read: {ex.Message}"); }
+            _state = _state ?? new WarningState();
+            _state.Ignored = _state.Ignored ?? new HashSet<string>();
+            return _state;
+        }
+
+        private static string StateFilePath() => Path.Combine(CacheHelper.GetGlobalCacheFolderName(MODLIB_ID), IGNORED_FILE);
+
+        private static void WriteState()
+        {
+            try { File.WriteAllText(StateFilePath(), JsonConvert.SerializeObject(State(), Formatting.Indented)); }
+            catch (Exception ex) { Log($"ignored warnings not kept: {ex.Message}"); }
+        }
+
+        /// <summary>The player ignored warnings (they can be shown again: ShowIgnoredAgain).</summary>
+        public static bool HasIgnored => State().Ignored.Count > 0;
+
+        /// <summary>The ignored warnings are shown again: the window opens at once, whatever it asked today.</summary>
+        public static void ShowIgnoredAgain()
+        {
+            State().Ignored.Clear();
+            State().Asked = null;
+            WriteState();
+            Log("ignored warnings shown again");
+        }
 
         /// <summary>
-        /// Nothing since 2.4.13: no mod, ModLib included, can hide the warnings of the players (the overlay is hidden only in a
-        /// promo run of the autotest). Kept for the mods built against an older ModLib.
+        /// Asked once more, then the window no longer opens for these problems; the checks, the title icon and the check window
+        /// stay as they are. Private: only the player ignores a warning, never a mod.
+        /// </summary>
+        private static void AskIgnore(List<string> keys)
+        {
+            g.ui.MsgBox(GameTool.LS("libtxt999990126"), GameTool.LS("libtxt999990183"), ModLib.Enum.MsgBoxButtonEnum.YesNo, () =>
+            {
+                State().Ignored.UnionWith(keys);
+                WriteState();
+                Log($"warnings ignored by the player: {string.Join(" | ", keys)}");
+            });
+        }
+
+        /// <summary>
+        /// Nothing since 2.4.13: no mod, ModLib included, can hide the warnings of the players; since 2.4.18 there is no overlay.
+        /// Kept for the mods built against an older ModLib.
         /// </summary>
         [Obsolete("Since ModLib 2.4.13 the warnings cannot be hidden; this property does nothing.")]
         public static bool OverlayOff { get => false; set => Log("OverlayOff ignored (2.4.13: the warnings cannot be hidden)"); }
@@ -1554,75 +1653,21 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// The overlay (main thread, every second: ModMaster.OnTimeUpdate1000ms): in the top-left corner of the screen, above
-        /// every UI, during the whole game: a red line per mod with a problem (the checks that found it), then a warning that
-        /// a fake mod may carry malware; nothing else (2.4.13: a mod only not verified, offline or no key published yet, is
-        /// not shown: its verdict is on its title button and in its check window). It does not take the clicks.
-        /// The results of every check of a mod: its check window (OpenCheckWindow, from its title button).
+        /// The checks during the game (main thread, every second: ModMaster.OnTimeUpdate1000ms): the patches scanned again
+        /// (PATCH_SCAN_MS), the files and the code checked again (RECHECK_MS). Shows nothing (2.4.18: no more text in the
+        /// corner of the screen): a problem is on the title icon of the mod, in its check window and in ShowWarnings.
         /// </summary>
-        public static void UpdateOverlay()
+        public static void Watch()
         {
             try { ScanPatches(); }
             catch (Exception ex) { DebugHelper.WriteLine($"Signature: patches: {ex.Message}"); }
             try { StartRecheck(); }
             catch (Exception ex) { DebugHelper.WriteLine($"Signature: recheck: {ex.Message}"); }
-            //the mods with a problem (red, the checks that found it), then the warning of malware
-            var problems = new List<(string name, string line)>();
-            foreach (var id in CheckedModIds())
-            {
-                var rows = CheckRows(id);
-                var name = NameOf(id);
-                if (rows.Any(x => x.State == RowState.Problem))
-                    problems.Add((name, $"<b>{name}</b>  " + string.Join("  ", rows.Where(x => x.State == RowState.Problem).Select(x => $"<color=#ff5040>{ShortLabel(x)} !</color>"))));
-            }
-            var shown = problems.OrderBy(x => x.name).Select(x => x.line).ToList();
-            if (CorePatchedBy != null) shown.Insert(0, $"<color=#ff5040><b>ModLib</b> {GameTool.LS("libtxt999990142")} ! {CorePatchedBy}</color>");
-            if (shown.Count > 0) shown.Add($"<color=#ff8060>{GameTool.LS("libtxt999990163")}</color>");
-            var text = shown.Count == 0 || AutoTest.AutoTestRunner.IsPromoRun ? string.Empty : string.Join("\n", shown);
-            try
-            {
-                if (_overlay == null || _overlayText == null)
-                {
-                    if (text.Length == 0 || UISampleHelper.TextSample == null) return;
-                    CreateOverlay();
-                    _overlayShown = null;
-                }
-                if (text == _overlayShown) return;
-                _overlayShown = text;
-                _overlayText.text = text;
-                _overlay.SetActive(text.Length > 0);
-            }
-            catch (Exception ex)
-            {
-                DebugHelper.WriteLine($"Signature: overlay: {ex.Message}");
-                _overlay = null;
-                _overlayText = null;
-            }
         }
 
-        private static void CreateOverlay()
-        {
-            _overlay = new GameObject("ModSignatureOverlay");
-            UnityEngine.Object.DontDestroyOnLoad(_overlay);
-            var canvas = _overlay.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 32000;
-            _overlayText = UISampleHelper.TextSample.Create(_overlay.transform);
-            _overlayText.gameObject.SetActive(true);
-            _overlayText.raycastTarget = false;
-            _overlayText.supportRichText = true;
-            _overlayText.fontSize = Math.Max(12, Screen.height / 72);
-            _overlayText.color = new Color(1f, 1f, 1f, 0.85f);
-            _overlayText.alignment = TextAnchor.UpperLeft;
-            _overlayText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _overlayText.verticalOverflow = VerticalWrapMode.Overflow;
-            var outline = _overlayText.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.8f);
-            var rt = _overlayText.rectTransform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(8f, -6f);
-            rt.sizeDelta = new Vector2(Screen.width * 0.6f, Screen.height * 0.3f);
-        }
+        /// <summary>The former name of Watch, kept for the mods built against an older ModLib.</summary>
+        [Obsolete("Since ModLib 2.4.18 there is no overlay: Watch.")]
+        public static void UpdateOverlay() => Watch();
 
         /// <summary>The text of the problems of a mod (localText).</summary>
         public static List<string> ProblemTexts(Info i)
@@ -1668,8 +1713,9 @@ namespace ModLib.Helper
 
         /// <summary>
         /// The window of the problems (main thread, every second from the title screen on): when every check ended (WARN_WAIT_MS
-        /// at most), the problems of every mod; then each new problem (a patch made during the game) once; with a change
-        /// (domain, publisher) a button to trust it.
+        /// at most), the problems of every mod, once a day at most (2.4.18: ShouldAsk; a problem found later that day waits for the
+        /// next day, the title icon shows it at once); with a change (domain, publisher) a button to trust it. The window asks whether to ignore the warnings (2.4.18; after the
+        /// window of the change, when there is one), then a message box asks again (AskIgnore).
         /// </summary>
         public static void ShowWarnings()
         {
@@ -1677,27 +1723,35 @@ namespace ModLib.Helper
             if (!_warned && mods.Any(x => !x.Done) && (DateTime.UtcNow - _started).TotalMilliseconds < WARN_WAIT_MS) return;
             _warned = true;
             var bad = mods.Where(x => x.Done && HasProblem(x)).ToList();
+            var keys = ProblemKeys(bad, _corePatches);
+            if (!ShouldAsk(keys, State().Ignored, State().Asked, DateTime.Now)) return;
+            State().Asked = DayKey(DateTime.Now);
             var problems = bad.SelectMany(ProblemTexts).ToList();
             if (CorePatchedBy != null) problems.Insert(0, string.Format(GameTool.LS("libtxt999990145"), CorePatchedBy));
-            //each problem once: a later one (a patch made during the game) opens the window again
-            var fresh = problems.Where(x => !_shownProblems.Contains(x)).ToList();
-            if (fresh.Count == 0) return;
-            foreach (var x in fresh) _shownProblems.Add(x);
-            var text = string.Join("\n\n", fresh) + "\n\n" + GameTool.LS("libtxt999990140");
+            var text = string.Join("\n\n", problems) + "\n\n" + GameTool.LS("libtxt999990140");
             var changes = bad.Where(x => x.HasChange).ToList();
+            var trusted = false;
+            //the day is kept once a window opened: a game closed while it waited asks again
+            if (changes.Count > 0)
+                UICustom1.WhenFree(() =>
+                {
+                    g.ui.OpenUISafe<UITextInfoLong>(UIType.TextInfoLong).InitData(GameTool.LS("libtxt999990126"), text, GameTool.LS("libtxt999990141"),
+                        ActionHelper.TracedIl2Action(() => { trusted = true; foreach (var c in changes) AcceptChangesOf(c.ModId); }), true);
+                    WriteState();
+                });
             UICustom1.WhenFree(() =>
             {
-                var ui = g.ui.OpenUISafe<UITextInfoLong>(UIType.TextInfoLong);
-                if (changes.Count > 0)
-                    ui.InitData(GameTool.LS("libtxt999990126"), text, GameTool.LS("libtxt999990141"),
-                        ActionHelper.TracedIl2Action(() => { foreach (var c in changes) AcceptChangesOf(c.ModId); }), true);
-                else
-                    ui.InitData(GameTool.LS("libtxt999990126"), text);
+                //a change just trusted is checked again: only the problems of the other mods and of ModLib are left to ignore
+                var left = trusted ? ProblemKeys(bad.Where(x => !changes.Contains(x)), _corePatches) : keys;
+                if (left.Count == 0) return;
+                g.ui.OpenUISafe<UITextInfoLong>(UIType.TextInfoLong).InitData(GameTool.LS("libtxt999990126"), GameTool.LS("libtxt999990182") + "\n\n" + text,
+                    GameTool.LS("libtxt999990181"), ActionHelper.TracedIl2Action(() => AskIgnore(left)), true);
+                WriteState();
             });
-            DebugHelper.WriteLine($"Signature: problems shown: {string.Join(" | ", fresh)}");
+            DebugHelper.WriteLine($"Signature: problems shown: {string.Join(" | ", problems)}");
         }
 
-        /// <summary>The short name of a check (overlay, title of its card).</summary>
+        /// <summary>The short name of a check (title of its card).</summary>
         public static string ShortLabel(CheckRow r)
         {
             switch (r.Kind)

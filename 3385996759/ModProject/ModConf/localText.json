@@ -1107,10 +1107,10 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en": "These checks warn you about modified copies; a copy that changed all of them can still look valid. Download the mods only from the pages of their authors. The results stay in the top-left corner of the screen.",
-		"ch": "这些检查会提醒你被修改过的副本；但一个修改了所有检查的副本仍可能看起来有效。请只从作者的页面下载模组。检查结果会一直显示在屏幕左上角。",
-		"tc": "這些檢查會提醒你被修改過的副本；但一個修改了所有檢查的副本仍可能看起來有效。請只從作者的頁面下載模組。檢查結果會一直顯示在螢幕左上角。",
-		"kr": "이 검사는 수정된 사본을 알려 줍니다. 모든 검사를 바꾼 사본은 여전히 정상으로 보일 수 있습니다. 모드는 제작자의 페이지에서만 받으세요. 결과는 화면 왼쪽 위에 계속 표시됩니다."
+		"en": "These checks warn you about modified copies; a copy that changed all of them can still look valid. Download the mods only from the pages of their authors. The title screen shows the result next to the name of the mod.",
+		"ch": "这些检查会提醒你被修改过的副本；但一个修改了所有检查的副本仍可能看起来有效。请只从作者的页面下载模组。标题画面会在模组名称旁显示结果。",
+		"tc": "這些檢查會提醒你被修改過的副本；但一個修改了所有檢查的副本仍可能看起來有效。請只從作者的頁面下載模組。標題畫面會在模組名稱旁顯示結果。",
+		"kr": "이 검사는 수정된 사본을 알려 줍니다. 모든 검사를 바꾼 사본은 여전히 정상으로 보일 수 있습니다. 모드는 제작자의 페이지에서만 받으세요. 결과는 타이틀 화면의 모드 이름 옆에 표시됩니다."
 	},
 	{
 		"id": "999990141",
@@ -1407,5 +1407,37 @@
 		"ch": "未经此前密钥认可的新密钥",
 		"tc": "未經先前金鑰認可的新金鑰",
 		"kr": "이전 키가 보증하지 않은 새 키"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en": "Ignore these warnings",
+		"ch": "忽略这些警告",
+		"tc": "忽略這些警告",
+		"kr": "이 경고 무시"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en": "Do you want to ignore the warnings below? They can be a false alarm, e.g. when a cheat menu or a tool mod you installed yourself changes the code the checks run on. If you do not know why they appear, do not ignore them.",
+		"ch": "要忽略以下警告吗？它们可能是误报，例如你自己安装的作弊菜单或工具模组修改了检查所用的代码。如果你不清楚它们出现的原因，请不要忽略。",
+		"tc": "要忽略以下警告嗎？它們可能是誤報，例如你自己安裝的作弊選單或工具模組修改了檢查所用的程式碼。如果你不清楚它們出現的原因，請不要忽略。",
+		"kr": "아래 경고를 무시할까요? 직접 설치한 치트 메뉴나 도구 모드가 검사에 쓰이는 코드를 바꾸면 잘못된 경고가 나올 수 있습니다. 경고가 나온 이유를 모른다면 무시하지 마세요."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en": "Hide these warnings?\nOnly if you trust your mods.",
+		"ch": "隐藏这些警告？\n仅在你信任这些模组时。",
+		"tc": "隱藏這些警告？\n僅在你信任這些模組時。",
+		"kr": "이 경고를 숨길까요?\n모드를 신뢰할 때만 숨기세요."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en": "Show the ignored warnings again",
+		"ch": "重新显示已忽略的警告",
+		"tc": "重新顯示已忽略的警告",
+		"kr": "무시한 경고 다시 표시"
 	}
 ]

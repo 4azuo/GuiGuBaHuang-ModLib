@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Estas comprobaciones te avisan de copias modificadas; una copia que las cambió todas puede seguir pareciendo válida. Descarga los mods solo desde las páginas de sus autores. Los resultados se quedan en la esquina superior izquierda de la pantalla."
+		"en|ch|tc|kr": "Estas comprobaciones te avisan de copias modificadas; una copia que las cambió todas puede seguir pareciendo válida. Descarga los mods solo desde las páginas de sus autores. El resultado aparece junto al nombre del mod en la pantalla de título."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "una clave nueva no avalada por una clave anterior"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Ignorar estas advertencias"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "¿Quieres ignorar las advertencias siguientes? Pueden ser una falsa alarma, p. ej. si un menú de trucos o un mod de herramientas que instalaste cambia el código que usan las comprobaciones. Si no sabes por qué aparecen, no las ignores."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "¿Ocultar advertencias?\nSolo si confías en tus mods."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Mostrar de nuevo las advertencias ignoradas"
 	}
 ]

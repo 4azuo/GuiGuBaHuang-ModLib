@@ -413,6 +413,47 @@ namespace UnitTests.ModLib
             Runtime = ModSignatureHelper.RuntimeStatus.Intact,
         };
 
+        [TestMethod, Description("ProblemKeys / AllIgnored: hidden only while every problem is ignored; another problem, patch or version is warned again")]
+        public void IgnoredProblems_OnlyTheSame()
+        {
+            var taoist = Signed("taoist");
+            var mods = new List<ModSignatureHelper.Info> { taoist, Signed("dao") };
+            Check.Eq(0, ModSignatureHelper.ProblemKeys(mods, null).Count, "no problem");
+            Check.False(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, null), new HashSet<string> { "core|x" }), "no problem: nothing to hide");
+            var core = new[] { "u (UniverseLib)|System.Reflection.Assembly.GetTypes" };
+            var keys = ModSignatureHelper.ProblemKeys(mods, core);
+            Check.Eq(1, keys.Count, "one patch, one key");
+            var ignored = new HashSet<string>();
+            Check.False(ModSignatureHelper.AllIgnored(keys, ignored), "not ignored yet");
+            ignored.UnionWith(keys);
+            Check.True(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, core), ignored), "ignored");
+            Check.False(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, new[] { core[0], "u (UniverseLib)|System.IO.File.ReadAllBytes" }), ignored), "same name, another method");
+            taoist.Files = ModSignatureHelper.FilesStatus.Tampered;
+            taoist.FilesDetail = "changed a.dll";
+            taoist.Manifest = new ModSignatureHelper.Manifest { Version = "1.0" };
+            Check.False(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, core), ignored), "a new problem");
+            ignored.UnionWith(ModSignatureHelper.ProblemKeys(mods, core));
+            Check.True(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, core), ignored), "both ignored");
+            taoist.Manifest.Version = "1.1";
+            Check.False(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, core), ignored), "another version");
+        }
+
+        [TestMethod, Description("ShouldAsk: once a day at most, again the next day while not ignored; never without a problem")]
+        public void ShouldAsk_OnceADay()
+        {
+            var day = new DateTime(2026, 12, 22, 9, 0, 0);
+            var keys = new List<string> { "a" };
+            var none = new HashSet<string>();
+            Check.True(ModSignatureHelper.ShouldAsk(keys, none, null, day), "never asked");
+            var asked = ModSignatureHelper.DayKey(day);
+            Check.Eq("2026-12-22", asked, "day");
+            Check.False(ModSignatureHelper.ShouldAsk(keys, none, asked, day.AddHours(14)), "same day");
+            Check.False(ModSignatureHelper.ShouldAsk(new List<string> { "a", "b" }, none, asked, day.AddHours(1)), "same day, a new problem");
+            Check.True(ModSignatureHelper.ShouldAsk(keys, none, asked, day.AddHours(16)), "the next day");
+            Check.False(ModSignatureHelper.ShouldAsk(keys, new HashSet<string> { "a" }, asked, day.AddDays(1)), "ignored");
+            Check.False(ModSignatureHelper.ShouldAsk(new List<string>(), none, null, day), "no problem");
+        }
+
         [TestMethod, Description("Evaluate: the declared checks only, the cross-checks of the mods trusting it; VerdictOf Confirmed / Warning / Danger")]
         public void Evaluate_RowsAndVerdict()
         {

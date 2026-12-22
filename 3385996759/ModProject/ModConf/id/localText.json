@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Pemeriksaan ini memperingatkanmu tentang salinan yang dimodifikasi; salinan yang mengubah semuanya masih bisa terlihat valid. Unduh mod hanya dari halaman pembuatnya. Hasilnya tetap tampil di pojok kiri atas layar."
+		"en|ch|tc|kr": "Pemeriksaan ini memperingatkanmu tentang salinan yang dimodifikasi; salinan yang mengubah semuanya masih bisa terlihat valid. Unduh mod hanya dari halaman pembuatnya. Hasilnya tampil di samping nama mod di layar judul."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "kunci baru yang tidak disahkan oleh kunci sebelumnya"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Abaikan peringatan ini"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Abaikan peringatan di bawah ini? Ini bisa jadi alarm palsu, misalnya saat menu cheat atau mod alat yang kamu pasang sendiri mengubah kode yang dipakai pemeriksaan. Jika kamu tidak tahu mengapa peringatan ini muncul, jangan abaikan."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Sembunyikan peringatan?\nHanya jika mod tepercaya."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Tampilkan lagi peringatan yang diabaikan"
 	}
 ]

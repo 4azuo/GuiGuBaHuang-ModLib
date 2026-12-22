@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Te kontrole ostrzegają przed zmodyfikowanymi kopiami; kopia, która zmieniła je wszystkie, nadal może wyglądać na prawidłową. Pobieraj mody tylko ze stron ich autorów. Wyniki pozostają w lewym górnym rogu ekranu."
+		"en|ch|tc|kr": "Te kontrole ostrzegają przed zmodyfikowanymi kopiami; kopia, która zmieniła je wszystkie, nadal może wyglądać na prawidłową. Pobieraj mody tylko ze stron ich autorów. Wynik jest widoczny obok nazwy moda na ekranie tytułowym."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "nowy klucz niepotwierdzony przez wcześniejszy klucz"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Ignoruj te ostrzeżenia"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Czy chcesz zignorować poniższe ostrzeżenia? Mogą być fałszywym alarmem, np. gdy zainstalowane przez ciebie menu kodów lub mod narzędziowy zmienia kod używany przez testy. Jeśli nie wiesz, dlaczego się pojawiają, nie ignoruj ich."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Ukryć te ostrzeżenia?\nTylko jeśli ufasz modom."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Pokaż ponownie zignorowane ostrzeżenia"
 	}
 ]

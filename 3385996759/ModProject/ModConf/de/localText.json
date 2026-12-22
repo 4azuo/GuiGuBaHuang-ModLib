@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Diese Prüfungen warnen dich vor veränderten Kopien; eine Kopie, die alle Prüfungen verändert hat, kann trotzdem gültig aussehen. Lade Mods nur von den Seiten ihrer Autoren herunter. Die Ergebnisse bleiben oben links auf dem Bildschirm."
+		"en|ch|tc|kr": "Diese Prüfungen warnen dich vor veränderten Kopien; eine Kopie, die alle Prüfungen verändert hat, kann trotzdem gültig aussehen. Lade Mods nur von den Seiten ihrer Autoren herunter. Das Ergebnis steht im Titelbildschirm neben dem Namen der Mod."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "ein neuer Schlüssel, der von keinem bisherigen Schlüssel bestätigt wurde"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Diese Warnungen ignorieren"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Möchtest du die folgenden Warnungen ignorieren? Sie können ein Fehlalarm sein, z. B. wenn ein selbst installiertes Cheat-Menü oder ein Werkzeug-Mod den Code ändert, auf dem die Prüfungen laufen. Wenn du nicht weißt, warum sie erscheinen, ignoriere sie nicht."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Warnungen ausblenden?\nNur bei vertrauten Mods."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Ignorierte Warnungen wieder anzeigen"
 	}
 ]

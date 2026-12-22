@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Questi controlli ti avvisano delle copie modificate; una copia che li ha modificati tutti può comunque sembrare valida. Scarica le mod solo dalle pagine dei loro autori. I risultati restano nell'angolo in alto a sinistra dello schermo."
+		"en|ch|tc|kr": "Questi controlli ti avvisano delle copie modificate; una copia che li ha modificati tutti può comunque sembrare valida. Scarica le mod solo dalle pagine dei loro autori. Il risultato appare accanto al nome della mod nella schermata del titolo."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "una nuova chiave non approvata da una chiave precedente"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Ignora questi avvisi"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Vuoi ignorare gli avvisi qui sotto? Possono essere un falso allarme, ad esempio se un menu di trucchi o una mod di strumenti che hai installato modifica il codice usato dai controlli. Se non sai perché compaiono, non ignorarli."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Nascondere questi avvisi?\nSolo se ti fidi delle mod."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Mostra di nuovo gli avvisi ignorati"
 	}
 ]

@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Hae probationes te de copiis mutatis monent; copia quae omnes mutavit tamen valida videri potest. Modos solum ex paginis auctorum depone. Eventus in angulo superiore sinistro tabulae manent."
+		"en|ch|tc|kr": "Hae probationes te de copiis mutatis monent; copia quae omnes mutavit tamen valida videri potest. Modos solum ex paginis auctorum depone. Eventus in tabula tituli iuxta nomen modi monstratur."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "nova clavis a nulla clave priore confirmata"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Has monitiones neglege"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Visne monitiones infra scriptas neglegere? Fortasse falsae sunt, exempli gratia si index fraudum vel modus instrumentorum a te ipso additus codicem mutat quo probationes utuntur. Si nescis cur appareant, noli eas neglegere."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Has monitiones celare?\nSolum si modis confidis."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Monitiones neglectas iterum monstra"
 	}
 ]

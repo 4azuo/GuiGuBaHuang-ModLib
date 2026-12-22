@@ -70,7 +70,7 @@ namespace ModLib.Object
         public const float GAME_SPACING_SHARE = 0.35f, GAME_OVERLAP = 2f;
         /// <summary>The highest a menu may be: this share of the screen (then scrolled).</summary>
         public const float MAX_HEIGHT_SHARE = 0.7f;
-        /// <summary>The canvas, above the windows of the game (the overlay of the signed mods is above it).</summary>
+        /// <summary>The canvas, above the windows of the game.</summary>
         public const int SORTING_ORDER = 31000;
         /// <summary>The height of the screen the sizes are for.</summary>
         public const float REF_HEIGHT = 1080f;

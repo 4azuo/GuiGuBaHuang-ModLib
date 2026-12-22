@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Các kiểm tra này cảnh báo bạn về bản đã bị sửa; một bản đã sửa tất cả các kiểm tra vẫn có thể trông hợp lệ. Chỉ tải mod từ trang của tác giả. Kết quả luôn hiện ở góc trên bên trái màn hình."
+		"en|ch|tc|kr": "Các kiểm tra này cảnh báo bạn về bản đã bị sửa; một bản đã sửa tất cả các kiểm tra vẫn có thể trông hợp lệ. Chỉ tải mod từ trang của tác giả. Kết quả hiện cạnh tên mod ở màn hình chính."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "khóa mới chưa được khóa trước đó xác nhận"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Bỏ qua các cảnh báo này"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Bạn có muốn bỏ qua các cảnh báo dưới đây không? Chúng có thể là báo động nhầm, ví dụ khi một cheat menu hoặc mod công cụ do bạn tự cài thay đổi phần code mà các kiểm tra sử dụng. Nếu không biết vì sao chúng xuất hiện, đừng bỏ qua."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Ẩn các cảnh báo này?\nChỉ khi bạn tin các mod."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Hiện lại các cảnh báo đã bỏ qua"
 	}
 ]

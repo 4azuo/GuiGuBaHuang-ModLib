@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Estas verificações alertam sobre cópias modificadas; uma cópia que alterou todas elas ainda pode parecer válida. Baixe os mods apenas das páginas dos autores. Os resultados ficam no canto superior esquerdo da tela."
+		"en|ch|tc|kr": "Estas verificações alertam sobre cópias modificadas; uma cópia que alterou todas elas ainda pode parecer válida. Baixe os mods apenas das páginas dos autores. O resultado aparece ao lado do nome do mod na tela de título."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "uma chave nova não endossada por uma chave anterior"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Ignorar estes avisos"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Deseja ignorar os avisos abaixo? Eles podem ser um alarme falso, por exemplo quando um menu de trapaças ou um mod de ferramentas que você instalou altera o código usado pelas verificações. Se você não sabe por que eles aparecem, não os ignore."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Ocultar estes avisos?\nSó se confia nos seus mods."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Mostrar novamente os avisos ignorados"
 	}
 ]

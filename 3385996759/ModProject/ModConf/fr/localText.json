@@ -702,7 +702,7 @@
 	{
 		"id": "999990140",
 		"key": "libtxt999990140",
-		"en|ch|tc|kr": "Ces vérifications t'avertissent des copies modifiées ; une copie qui les a toutes modifiées peut quand même sembler valide. Télécharge les mods uniquement depuis les pages de leurs auteurs. Les résultats restent dans le coin supérieur gauche de l'écran."
+		"en|ch|tc|kr": "Ces vérifications t'avertissent des copies modifiées ; une copie qui les a toutes modifiées peut quand même sembler valide. Télécharge les mods uniquement depuis les pages de leurs auteurs. Le résultat s'affiche à côté du nom du mod sur l'écran titre."
 	},
 	{
 		"id": "999990141",
@@ -888,5 +888,25 @@
 		"id": "999990180",
 		"key": "libtxt999990180",
 		"en|ch|tc|kr": "une nouvelle clé non validée par une clé précédente"
+	},
+	{
+		"id": "999990181",
+		"key": "libtxt999990181",
+		"en|ch|tc|kr": "Ignorer ces avertissements"
+	},
+	{
+		"id": "999990182",
+		"key": "libtxt999990182",
+		"en|ch|tc|kr": "Veux-tu ignorer les avertissements ci-dessous ? Il peut s'agir d'une fausse alerte, par exemple si un menu de triche ou un mod outil que tu as installé modifie le code utilisé par les vérifications. Si tu ne sais pas pourquoi ils apparaissent, ne les ignore pas."
+	},
+	{
+		"id": "999990183",
+		"key": "libtxt999990183",
+		"en|ch|tc|kr": "Masquer ces alertes ?\nSeulement si vos mods sont sûrs."
+	},
+	{
+		"id": "999990184",
+		"key": "libtxt999990184",
+		"en|ch|tc|kr": "Réafficher les avertissements ignorés"
 	}
 ]

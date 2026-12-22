@@ -89,14 +89,14 @@ namespace ModLib.Mod
         public virtual void OnTimeUpdate1000ms()
         {
             EventHelper.RunMinorEvents("OnTimeUpdate1000ms");
-            //the results of the signed mods on the screen, on the title screen and in the game, and a window for each new
-            //problem (ModSignatureHelper: the checks end in the background, the patches are scanned again during the game)
+            //the signed mods checked again during the game, and the window of their problems, once a day at most
+            //(ModSignatureHelper: the checks end in the background, the patches are scanned again)
             try
             {
-                ModSignatureHelper.UpdateOverlay();
+                ModSignatureHelper.Watch();
                 ModSignatureHelper.ShowWarnings();
             }
-            catch (System.Exception ex) { DebugHelper.WriteLine($"Signature: overlay: {ex.Message}"); }
+            catch (System.Exception ex) { DebugHelper.WriteLine($"Signature: watch: {ex.Message}"); }
         }
         #endregion
     }

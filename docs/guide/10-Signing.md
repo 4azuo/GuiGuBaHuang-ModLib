@@ -23,20 +23,23 @@ ModLib holds **no key and no address**: each mod declares where its public keys 
   A check is green only when nothing patched the checks: when another mod patched the checks of ModLib
   (`CorePatchedBy`) or the code of the mod (`Patched`), every card is a problem and the window says why. At the bottom: the
   legend and, for a mod that did not pass, the warning of malware.
-- **On the screen, during the whole game** (title screen and in the game, top-left corner, above every window, does not
-  take clicks): the mods with a **problem** in red, each with the checks that found it, e.g.
-  `Taoist  Steam: SomeoneElse !  Cross-check by Dao of Creation !`, then a warning that a fake mod may carry malware or a
-  virus (check the mods, reinstall them from the pages of their authors). Nothing is shown when no mod has a problem: since 2.4.13 a mod only **not
-  verified** (offline, no key published yet) is not listed there, its verdict is on its title button and in its check
-  window. Hidden only in the promo runs of the autotest (`AutoTestRunner.IsPromoRun`). `ModSignatureHelper.OverlayOff`
-  does nothing since 2.4.13 (kept for the mods built before; setting it is logged): no mod can hide the warnings of the
-  players.
+- **Nothing in the corner of the screen** (2.4.18; before, the mods with a problem were listed there in red during the
+  whole game): the title icon, the check window and the window below tell the player. `UpdateOverlay` is now `Watch` (the
+  old name still works); `OverlayOff` does nothing since 2.4.13. No mod can hide the icon or the window.
 - **At the start of the game** (from the title screen, when the checks ended or after `WARN_WAIT_MS` = 20 s): a window
-  with the problems of every mod (texts `libtxt999990129`-`146`); **later in the game**, a new problem (a patch found by
-  the Code check) opens it again, each problem once. A change of the key source domain or of the Workshop publisher gets
+  with the problems of every mod (texts `libtxt999990129`-`146`), **once a day at most** (2.4.18, local date, `ShouldAsk`): a
+  problem found later that day turns the title icon red at once and is in the window of the next day. A change of the key source domain or of the Workshop publisher gets
   the button **Trust the change** (`AcceptChanges`: pinned again, checked again; 2.4.13: only this button of ModLib, a call
   of another assembly is refused, a mod cannot pin a domain or a publisher in place of the player). If another mod patched the checks of
-  ModLib, a red line `ModLib Code ! <who>` comes first on the screen and in the window.
+  ModLib, a line naming who did it comes first in the window.
+- **Ignore the warnings** (2.4.18): the window asks whether to ignore the warnings (a false alarm: e.g. a cheat menu with
+  UniverseLib, which patches `Assembly.GetTypes`); **Ignore these warnings** opens a message box that asks again, and only
+  its Yes stops the window, at the next days too (without it, the window asks again the next day). With a change to trust, that question comes
+  after the window of the change. Only the window is hidden: the checks run as before, the title icon and the check
+  window still show the problem. Ignored are the problems found then (`ProblemKeys`: result, detail, version of the mod,
+  who patched which method), kept with the last day asked in `signature.ignored.json` (global cache folder of ModLib); one
+  more problem opens the window again, with all of them. The menu of the title button gets **Show the ignored warnings again** (`ShowIgnoredAgain`: the window opens at once). No
+  function lets a mod ignore a warning in place of the player.
 
 A mod that is not signed, declares no key source, trusts no mod and was never signed is not shown and not checked.
 
@@ -45,7 +48,7 @@ A mod that is not signed, declares no key source, trusts no mod and was never si
 Each runs at every start, in the background, **independently** (one failing or offline does not stop the others), with
 the data of the former starts. Every `RECHECK_MS` = 5 min during the game, the offline checks run again in the background
 (2.4.13): the manifest still the same bytes, the files of the manifest, the DLLs running, the files of the peers signed by
-a key; a result only gets worse (a problem found then is shown, its window opens again). The data of the former starts
+a key; a result only gets worse (a problem found then turns the title icon red). The data of the former starts
 is `signature.pin.json` in the global cache folder of the mod (`mod/<id>/globals/`, outside the Workshop folder, so a
 copy of the mod cannot change it).
 
@@ -281,7 +284,7 @@ So:
 - The pinned keys protect the **keys** of a key source; its `workshopIds` are still taken as the domain serves them: a
   domain taken over can list another Workshop item (the Steam check then trusts it). Protect the site of the key source.
 - The Code check sees the **Harmony** patches (the way mods change code). A mod that changes the results another way
-  (reflection on the private fields of `ModSignatureHelper`, a write to `signature.pin.json`, a native hook, a `0Harmony`
+  (reflection on the private fields of `ModSignatureHelper`, a write to `signature.pin.json` or `signature.ignored.json`, a native hook, a `0Harmony`
   changed on the disk, a framework method patched by a mod that also patched Harmony's patch lists and `GetPatchInfo`) is not seen: a check inside
   the game cannot be safe from code running in the same game. Such code is what the security scan of the repositories
   and the review of a Workshop item look for.
