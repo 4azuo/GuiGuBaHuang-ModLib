@@ -63,6 +63,8 @@ namespace ModLib.Helper
             public string ModName { get; set; }
             /// <summary>Number of the last lines of the mod log sent (0: no log).</summary>
             public int LogLines { get; set; } = DEFAULT_LOG_LINES;
+            /// <summary>Also receives the errors of the game while a scene loads whose stack names no mod (GameErrorHelper; default: no).</summary>
+            public bool GameErrors { get; set; }
         }
 
         private static Dictionary<string, ModSettings> _mods;
@@ -251,7 +253,58 @@ namespace ModLib.Helper
                     ?? (Mods.ContainsKey(ModMaster.ModObj.ModId) ? ModMaster.ModObj.ModId : null);
                 if (modId == null)
                     return false;
-                var key = DebugHelper.GetErrorKey(e);
+                return Send(modId, DebugHelper.GetErrorKey(e), $"{e.GetType().Name}: {e.Message}", e.ToString(), callerInfo);
+            }
+            catch (Exception ex)
+            {
+                LastResult = $"error: {ex.Message}";
+                MelonLogger.Warning($"[CrashReport] not sent: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Sends an error of the game known by its text only (GameErrorHelper), under the same rules as Report: to the mod
+        /// named in its stack (MOD_&lt;modId&gt;), else to every mod with GameErrors. Never throws.
+        /// </summary>
+        public static bool ReportGameError(string description, string callstack, string callerInfo)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(callstack) || !IsAllowed)
+                    return false;
+                var rs = false;
+                foreach (var modId in FindModsOfGameError(callstack, Mods))
+                    rs |= Send(modId, $"{modId}|{GetGameErrorKey(description, callstack)}", description, callstack, callerInfo);
+                return rs;
+            }
+            catch (Exception ex)
+            {
+                LastResult = $"error: {ex.Message}";
+                MelonLogger.Warning($"[CrashReport] not sent: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>The mods an error text goes to: the first MOD_&lt;modId&gt; of the text among them, else those with GameErrors.</summary>
+        public static List<string> FindModsOfGameError(string text, IDictionary<string, ModSettings> mods)
+        {
+            var named = FindModOfAssemblies(Regex.Matches(text ?? string.Empty, @"MOD_[A-Za-z0-9]+").Cast<Match>().Select(x => x.Value), mods.Keys);
+            return named != null ? new List<string> { named } : mods.Where(x => x.Value.GameErrors).Select(x => x.Key).ToList();
+        }
+
+        /// <summary>Identity of an error text: its description and its first stack line (without the IL offset).</summary>
+        public static string GetGameErrorKey(string description, string callstack)
+        {
+            var at = (callstack ?? string.Empty).Split('\n').Select(x => x.Trim()).FirstOrDefault(x => x.StartsWith("at ") || x.Contains(" ("));
+            return $"{description}|{Regex.Replace(at ?? string.Empty, @"\s*\[0x.*$", string.Empty)}";
+        }
+
+        /// <summary>Sends one report in the background (each key once per session, at most MAX_REPORTS_PER_SESSION).</summary>
+        private static bool Send(string modId, string key, string description, string callstack, string callerInfo)
+        {
+            try
+            {
                 lock (_reported)
                 {
                     if (_reported.Contains(key))
@@ -269,8 +322,8 @@ namespace ModLib.Helper
                     AppName = settings.ModName,
                     AppVersion = _versions.TryGetValue(modId, out var v) ? v : ModMaster.ModObj.Version,
                     User = GetAnonymousId(),
-                    Description = $"{e.GetType().Name}: {e.Message}",
-                    Callstack = e.ToString(),
+                    Description = description,
+                    Callstack = callstack,
                     Log = settings.LogLines > 0 ? ReadLogTail(DebugHelper.GetDebugFilePath(), settings.LogLines, GetPrivateValues()) : null,
                     Attributes = new Dictionary<string, string>
                     {

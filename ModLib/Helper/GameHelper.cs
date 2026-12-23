@@ -75,6 +75,8 @@ namespace ModLib.Helper
             SaveDiagnosticsHelper.Patch();
             SaveDiagnosticsHelper.Tick();
             RewardLuckHelper.Patch();
+            EquipRepairHelper.Patch();
+            GameErrorHelper.Hook();
         }
 
         /// <summary>A save of ModLib is running or queued, or the game is saving (<see cref="DataMgr.isSaveData"/>).</summary>

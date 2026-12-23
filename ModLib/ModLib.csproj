@@ -175,6 +175,8 @@
     <Compile Include="Helper\CacheHelper.cs" />
     <Compile Include="Helper\DebugHelper.cs" />
     <Compile Include="Helper\CrashReportHelper.cs" />
+    <Compile Include="Helper\EquipRepairHelper.cs" />
+    <Compile Include="Helper\GameErrorHelper.cs" />
     <Compile Include="Helper\ExceptionHelper.cs" />
     <Compile Include="Helper\KnownErrorHelper.cs" />
     <Compile Include="Helper\ObjectHelper.cs" />

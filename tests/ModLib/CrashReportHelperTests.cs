@@ -21,6 +21,49 @@ namespace UnitTests.ModLib
             Callstack = "System.NullReferenceException: x\n   at A.B()",
         };
 
+        private const string FROZEN_LOAD = "During invoking native->managed trampoline\nIl2CppInterop.Runtime.Il2CppException: System.NullReferenceException: Object reference not set to an instance of an object.\n" +
+            "--- BEGIN IL2CPP STACK TRACE ---\nSystem.NullReferenceException: Object reference not set to an instance of an object.\n" +
+            "  at WorldUnitEquipPropsEquip.CreateEquipPassiveEffect (DataProps+PropsData propsData) [0x00000] in <00000000000000000000000000000000>:0\n" +
+            "  at WorldUnitBase.CreateEquip (System.String propsSoleID) [0x00000] in <00000000000000000000000000000000>:0\n" +
+            "  at MapWorldMgr.Init (System.Int32 mapWidth, System.Int32 mapHeight) [0x00000] in <00000000000000000000000000000000>:0\n" +
+            "  at SceneMgr+<>c__DisplayClass10_1.<LoadSceneAsync>b__3 () [0x00000] in <00000000000000000000000000000000>:0";
+
+        [TestMethod, Description("An exception of the game while a scene loads is taken (MelonLoader, Unity); the other errors are not")]
+        public void GameError_SceneLoadOnly()
+        {
+            Check.Eq(true, GameErrorHelper.IsSceneLoadError(FROZEN_LOAD), "the frozen load of the report");
+            Check.Eq(true, GameErrorHelper.IsSceneLoadError("NullReferenceException: x\nMapWorldMgr:Init(Int32, Int32)"), "stack of Unity");
+            Check.Eq(false, GameErrorHelper.IsSceneLoadError("System.NullReferenceException: x\n  at UIMapMain.Update ()"), "another error of the game");
+            Check.Eq(false, GameErrorHelper.IsSceneLoadError("LoadSceneAsync slow"), "no exception");
+            Check.Eq(false, GameErrorHelper.IsSceneLoadError(null), "null");
+            Check.Eq("Il2CppException: System.NullReferenceException: Object reference not set to an instance of an object.", GameErrorHelper.GetDescription(FROZEN_LOAD), "description");
+        }
+
+        [TestMethod, Description("An error of the game goes to the mod named in its stack, else to the mods with GameErrors")]
+        public void GameError_Mods()
+        {
+            var mods = new System.Collections.Generic.Dictionary<string, CrashReportHelper.ModSettings>
+            {
+                ["aaa"] = new CrashReportHelper.ModSettings { GameErrors = true },
+                ["bbb"] = new CrashReportHelper.ModSettings(),
+            };
+            Check.Eq("aaa", string.Join(",", CrashReportHelper.FindModsOfGameError(FROZEN_LOAD, mods)), "no mod in the stack: GameErrors");
+            Check.Eq("bbb", string.Join(",", CrashReportHelper.FindModsOfGameError(FROZEN_LOAD + "\n  at MOD_bbb.Mod.X.Y ()", mods)), "the mod of the stack");
+            mods["aaa"].GameErrors = false;
+            Check.Eq(0, CrashReportHelper.FindModsOfGameError(FROZEN_LOAD, mods).Count, "nobody asks for them");
+            Check.Eq(CrashReportHelper.GetGameErrorKey("d", "x\n  at A.B () [0x00001] in <1>:0"), CrashReportHelper.GetGameErrorKey("d", "x\n  at A.B () [0x00002] in <2>:0"), "same error, other offset");
+        }
+
+        [TestMethod, Description("An equipment slot is broken when its item is not in the bag")]
+        public void EquipRepair_Broken()
+        {
+            var bag = new[] { "a", "b" };
+            Check.Eq(false, EquipRepairHelper.IsBroken("", bag), "empty slot");
+            Check.Eq(false, EquipRepairHelper.IsBroken(null, bag), "null slot");
+            Check.Eq(false, EquipRepairHelper.IsBroken("a", bag), "item in the bag");
+            Check.Eq(true, EquipRepairHelper.IsBroken("c", bag), "gone");
+        }
+
         [TestMethod, Description("The zip holds one Callstack.txt with the exception text (UTF-8)")]
         public void BuildZip_HasCallstack()
         {

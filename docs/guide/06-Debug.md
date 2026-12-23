@@ -132,10 +132,13 @@ The exception dialog says what happened to the error in a red note at the bottom
 | `Endpoint` | HTTPS address of the mod's own server that receives and handles the reports (below); `http` only to this machine (tests); no user/password in it; optional with a `Database` |
 | `ModName` | Shown to the player in the consent dialog; BugSplat application name (default: the mod id) |
 | `LogLines` | Last lines of the ModLib log sent as `log.txt` (default 200, 0 = no log; at most 64 KB, the end kept) |
+| `GameErrors` | `true`: also receives the errors of the game while a scene loads whose stack names no mod (below; default `false`) |
 
 Version of the reports: `CrashReportHelper.SetModVersion(modId, version)` at init (Taoist: `ModMain.OnLoadClass`, `TAOIST_VERSION`), else the ModLib version.
 
 **Mod of an error**: the first `MOD_<modId>` assembly with a database in the stack of the exception (innermost first), then in the stack of the code that logged it (an error inside ModLib called by Taoist goes to Taoist); else ModLib's own mod when it has a database; else not sent.
+
+**Errors of the game while a scene loads** (`GameErrorHelper`, 2.4.19): thrown inside the game, no mod catches them and the loading screen stays forever. They are read from the errors of MelonLoader (0.6+: `During invoking native->managed trampoline`) and the exceptions of Unity (`Application.logMessageReceived`); only those whose stack loads a scene (`LoadSceneAsync`, `MapWorldMgr.Init`, `WorldMgr.IntoWorld`) are noted in the ModLib log and sent, under the same consent and limits: to the mod named in the stack (`MOD_<modId>`), else to every mod with `GameErrors`. The other errors of the game are not sent.
 
 **Consent**: on the title screen a Yes/No dialog lists the mods sending reports and what is sent; the answer is saved with its key (`ModTitleEvent.CrashReportConsent` + `CrashReportConsentKey` = `v<CONSENT_VERSION>:<mod ids>`, global cache). The player is asked again when the key changes: a new mod with a database, or `CrashReportHelper.CONSENT_VERSION` increased (do it whenever more data is sent). Change it any time: **title screen → ModCreator → Error reports**. Closing the dialog without answering = asked again next start.
 
