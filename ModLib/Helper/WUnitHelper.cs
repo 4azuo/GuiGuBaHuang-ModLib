@@ -842,6 +842,39 @@ namespace ModLib.Helper
         }
 
         /// <summary>
+        /// Removes a whole item (stack) of the bag; never throws for a bag the game fails on (its caches null or not in line
+        /// with the items: a NullReferenceException in UnitDataProps.DelPropsItem), logged once a unit; an item that stays keeps its count.
+        /// Give the item to somebody else only when it returns true, else it would be doubled.
+        /// </summary>
+        /// <param name="wunit">World unit</param>
+        /// <param name="prop">Item of the bag</param>
+        /// <returns>True when the item left the bag</returns>
+        public static bool TryRemoveUnitProp(this WorldUnitBase wunit, DataProps.PropsData prop)
+        {
+            var items = wunit?.data?.unitData?.propData?.allProps;
+            var soleID = prop?.soleID;
+            if (items == null || string.IsNullOrEmpty(soleID))
+                return false;
+            var before = items.Count;
+            var count = prop.propsCount;
+            try
+            {
+                wunit.RemoveUnitProp(soleID);
+            }
+            catch (Exception ex)
+            {
+                WarnUnitOnce("bag", wunit, ex);
+            }
+            // the bag itself tells: the game can fail before or after the item left it
+            if (items.Count < before)
+                return true;
+            // the game takes the count first, then fails: the item stayed with a count of 0 (measured, TB-27 of Taoist)
+            if (prop.propsCount != count)
+                prop.propsCount = count;
+            return false;
+        }
+
+        /// <summary>
         /// Adds money to unit.
         /// </summary>
         /// <param name="wunit">World unit</param>
