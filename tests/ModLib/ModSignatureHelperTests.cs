@@ -438,6 +438,61 @@ namespace UnitTests.ModLib
             Check.False(ModSignatureHelper.AllIgnored(ModSignatureHelper.ProblemKeys(mods, core), ignored), "another version");
         }
 
+        private static ModSignatureHelper.Patcher PatchedBy(string id, params string[] patches) =>
+            new ModSignatureHelper.Patcher { Id = id, Name = id ?? "?", Patches = new List<string>(patches) };
+
+        [TestMethod, Description("Trusted patches: amber, never green; a changed DLL, another problem or another DLL stays a problem")]
+        public void TrustedPatches_WarningOnly()
+        {
+            var trusted = new HashSet<string> { "Cheat|aa" };
+            var taoist = Signed("taoist");
+            taoist.Dll = ModSignatureHelper.RuntimeStatus.Intact;
+            taoist.Runtime = ModSignatureHelper.RuntimeStatus.Patched;
+            taoist.Patchers = new[] { PatchedBy("Cheat|aa", "c (Cheat)|A.B") };
+            var mods = new[] { taoist };
+            Check.False(ModSignatureHelper.PatchedByTrusted(taoist, new HashSet<string>()), "not trusted yet");
+            Check.True(ModSignatureHelper.OnlyPatches(mods, taoist.Patchers), "only the patches: trust asked");
+            Check.False(ModSignatureHelper.OnlyPatches(mods, new[] { PatchedBy(null, "?|A.B") }), "a patcher not known cannot be trusted");
+
+            var seen = ModSignatureHelper.WithTrust(taoist, trusted);
+            Check.False(ModSignatureHelper.HasProblem(seen), "trusted: no problem");
+            var rows = ModSignatureHelper.Evaluate("taoist", seen, mods, null, true);
+            Check.True(rows.Count > 0 && rows.TrueForAll(x => x.State == ModSignatureHelper.RowState.Unverified), "every check amber", null);
+            Check.True(ModSignatureHelper.VerdictOf(rows) == ModSignatureHelper.Verdict.Warning, "warning", null);
+            rows = ModSignatureHelper.Evaluate("taoist", seen, mods, "evil (Evil)", true);
+            Check.True(ModSignatureHelper.VerdictOf(rows) == ModSignatureHelper.Verdict.Danger, "another mod patched the checks: danger", null);
+
+            taoist.Patchers = ModSignatureHelper.MergePatchers(taoist.Patchers, new[] { PatchedBy("Cheat|bb", "c (Cheat)|A.B") });
+            Check.False(ModSignatureHelper.PatchedByTrusted(taoist, trusted), "another version of the DLL is not trusted");
+            taoist.Patchers = new[] { PatchedBy("Cheat|aa", "c (Cheat)|A.B") };
+            taoist.Dll = ModSignatureHelper.RuntimeStatus.AssemblyChanged;
+            Check.True(ModSignatureHelper.HasProblem(ModSignatureHelper.WithTrust(taoist, trusted)), "a changed DLL is not hidden by the trust", null);
+            Check.False(ModSignatureHelper.OnlyPatches(mods, taoist.Patchers), "a changed DLL: not only the patches");
+        }
+
+        [TestMethod, Description("MergePatchers / PatcherList: one line per DLL, the same array when nothing is new")]
+        public void MergePatchers_OnePerDll()
+        {
+            var one = ModSignatureHelper.MergePatchers(new ModSignatureHelper.Patcher[0], new[] { PatchedBy("Cheat|aa", "c (Cheat)|A.B"), PatchedBy("Cheat|aa", "c (Cheat)|A.C") });
+            Check.Eq(1, one.Length, "one DLL");
+            Check.Eq("- Cheat|aa: A.B, A.C", ModSignatureHelper.PatcherList(one), "line");
+            Check.True(ReferenceEquals(one, ModSignatureHelper.MergePatchers(one, new[] { PatchedBy("Cheat|aa", "c (Cheat)|A.C") })), "nothing new", null);
+        }
+
+        [TestMethod, Description("Some of the patchers trusted: still a problem, only the others are asked about")]
+        public void TrustedPatches_OnlySome()
+        {
+            var all = new[] { PatchedBy("Cheat|aa", "c (Cheat)|A.B"), PatchedBy("Tool|bb", "t (Tool)|A.B") };
+            var taoist = Signed("taoist");
+            taoist.Runtime = ModSignatureHelper.RuntimeStatus.Patched;
+            taoist.Patchers = all;
+            var trusted = new HashSet<string> { "Cheat|aa" };
+            Check.False(ModSignatureHelper.PatchedByTrusted(taoist, trusted), "one is not trusted");
+            Check.True(ModSignatureHelper.HasProblem(ModSignatureHelper.WithTrust(taoist, trusted)), "still a problem", null);
+            var left = ModSignatureHelper.Untrusted(all, trusted);
+            Check.True(left.Count == 1 && left[0].Id == "Tool|bb", "the other one is asked about", left.Count);
+        }
+
         [TestMethod, Description("ShouldAsk: once a day at most, again the next day while not ignored; never without a problem")]
         public void ShouldAsk_OnceADay()
         {

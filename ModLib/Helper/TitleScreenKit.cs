@@ -139,7 +139,7 @@ namespace ModLib.Helper
         /// <summary>
         /// A click on the version button: a popup menu at the mouse (UIPopupMenu) with its two actions, the check window of
         /// the mod (is it the one of its author: the icon and the name of its verdict) and its save data folder; when the
-        /// player ignored warnings, a third one shows them again.
+        /// player ignored warnings, one more shows them again; when mods are trusted to patch the game, one more asks again.
         /// </summary>
         public void OpenMenu()
         {
@@ -154,6 +154,8 @@ namespace ModLib.Helper
             };
             if (ModSignatureHelper.HasIgnored)
                 items.Add(new UIPopupMenu.Item(GameTool.LS("libtxt999990184"), ModSignatureHelper.ShowIgnoredAgain, UIIconHelper.Get(UIIconHelper.Icon.Warning)));
+            if (ModSignatureHelper.HasTrusted)
+                items.Add(new UIPopupMenu.Item(GameTool.LS("libtxt999990189"), ModSignatureHelper.AskTrustAgain, UIIconHelper.Get(UIIconHelper.Icon.Warning)));
             UIPopupMenu.Show(items, VersionText());
         }
 

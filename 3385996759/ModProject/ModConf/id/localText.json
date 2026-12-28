@@ -908,5 +908,70 @@
 		"id": "999990184",
 		"key": "libtxt999990184",
 		"en|ch|tc|kr": "Tampilkan lagi peringatan yang diabaikan"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en|ch|tc|kr": "Tidak ada masalah, tetapi mod yang kamu percayai mem-patch game: hasilnya tidak dapat dipastikan."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en|ch|tc|kr": "Di-patch oleh mod yang kamu percayai ({0}): hasil di bawah belum dipastikan."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en|ch|tc|kr": "Mod tepercaya ditampilkan sebagai peringatan, bukan kesalahan. Percayai hanya mod yang kamu pasang sendiri dari halaman tepercaya: mod seperti ini dapat mengubah hasil apa pun. Kamu akan ditanya lagi saat salah satunya diperbarui."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en|ch|tc|kr": "Percayai"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en|ch|tc|kr": "Tanya lagi tentang mod tepercaya"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en|ch|tc|kr": "Beberapa mod mem-patch game"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en|ch|tc|kr": "Tidak ada masalah lain. Centang mod yang kamu percayai."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en|ch|tc|kr": "Mod yang mem-patch game ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en|ch|tc|kr": "Di-patch: {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en|ch|tc|kr": "Tepercaya"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en|ch|tc|kr": "Tak tepercaya"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en|ch|tc|kr": "Pilih semua"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en|ch|tc|kr": "Batal pilih"
 	}
 ]

@@ -908,5 +908,70 @@
 		"id": "999990184",
 		"key": "libtxt999990184",
 		"en|ch|tc|kr": "Ignorierte Warnungen wieder anzeigen"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en|ch|tc|kr": "Kein Problem gefunden, aber Mods, denen du vertraust, haben das Spiel gepatcht: Die Ergebnisse können nicht bestätigt werden."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en|ch|tc|kr": "Gepatcht von Mods, denen du vertraust ({0}): Die Ergebnisse unten sind nicht bestätigt."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en|ch|tc|kr": "Vertraute Mods werden als Warnung statt als Fehler angezeigt. Vertraue nur Mods, die du selbst von einer vertrauenswürdigen Seite installiert hast: Ein solcher Mod kann jedes Ergebnis ändern. Nach einem Update wirst du erneut gefragt."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en|ch|tc|kr": "Vertrauen"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en|ch|tc|kr": "Zu vertrauten Mods erneut fragen"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en|ch|tc|kr": "Einige Mods haben das Spiel gepatcht"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en|ch|tc|kr": "Kein anderes Problem gefunden. Wähle die Mods, denen du vertraust."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en|ch|tc|kr": "Mods, die das Spiel gepatcht haben ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en|ch|tc|kr": "Gepatcht: {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en|ch|tc|kr": "Vertraut"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en|ch|tc|kr": "Nicht vertraut"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en|ch|tc|kr": "Alle auswählen"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en|ch|tc|kr": "Keine auswählen"
 	}
 ]

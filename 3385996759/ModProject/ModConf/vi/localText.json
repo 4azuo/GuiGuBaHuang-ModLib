@@ -908,5 +908,70 @@
 		"id": "999990184",
 		"key": "libtxt999990184",
 		"en|ch|tc|kr": "Hiện lại các cảnh báo đã bỏ qua"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en|ch|tc|kr": "Không có vấn đề, nhưng các mod bạn tin tưởng đã patch game: không thể xác nhận kết quả."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en|ch|tc|kr": "Bị patch bởi các mod bạn tin tưởng ({0}): các kết quả dưới đây chưa được xác nhận."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en|ch|tc|kr": "Mod được tin tưởng sẽ hiển thị là cảnh báo thay vì lỗi. Chỉ tin những mod chính bạn đã cài từ trang đáng tin: mod loại này có thể thay đổi mọi kết quả. Bạn sẽ được hỏi lại khi một trong các mod này cập nhật."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en|ch|tc|kr": "Tin tưởng"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en|ch|tc|kr": "Hỏi lại về các mod đã tin tưởng"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en|ch|tc|kr": "Có mod đã patch game"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en|ch|tc|kr": "Không có vấn đề nào khác. Hãy tick các mod bạn tin tưởng."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en|ch|tc|kr": "Các mod đã patch game ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en|ch|tc|kr": "Đã patch: {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en|ch|tc|kr": "Tin tưởng"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en|ch|tc|kr": "Chưa tin"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en|ch|tc|kr": "Chọn tất cả"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en|ch|tc|kr": "Bỏ chọn tất cả"
 	}
 ]

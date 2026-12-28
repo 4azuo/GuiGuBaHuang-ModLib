@@ -180,6 +180,20 @@ namespace ModLib.Helper
             public List<string> RevokedKeys { get; set; }
         }
 
+        /// <summary>
+        /// A DLL that patched the checks of ModLib or the code of a checked mod (2.4.21): what the player trusts or not.
+        /// Never changed once made (MergePatchers makes new ones).
+        /// </summary>
+        public class Patcher
+        {
+            /// <summary>"assembly|SHA-256 of its DLL" (its module version id when it has no file): another version is asked again. Null: not known, never trusted.</summary>
+            public string Id { get; set; }
+            /// <summary>The name for the player: the mod and its version when the DLL tells them, and the assembly.</summary>
+            public string Name { get; set; }
+            /// <summary>What it patched: "Harmony id (assembly)|type.method".</summary>
+            public List<string> Patches { get; set; } = new List<string>();
+        }
+
         /// <summary>A mod checked, and the three results.</summary>
         public class Info
         {
@@ -204,6 +218,11 @@ namespace ModLib.Helper
             [JsonIgnore] public Assembly Assembly { get; set; }
             public RuntimeStatus Runtime { get; set; } = RuntimeStatus.Pending;
             public string RuntimeDetail { get; set; }
+            /// <summary>The result of the DLL alone, whatever patched the code: what counts when the player trusts the Patchers.</summary>
+            public RuntimeStatus Dll { get; set; } = RuntimeStatus.Pending;
+            public string DllDetail { get; set; }
+            /// <summary>Who patched the code of the mod (Runtime Patched); replaced as a whole.</summary>
+            public Patcher[] Patchers { get; set; } = new Patcher[0];
             /// <summary>The mods this mod trusts (SIGNATURE_TRUSTS) -> their result.</summary>
             public Dictionary<string, Peer> Peers { get; set; } = new Dictionary<string, Peer>(StringComparer.OrdinalIgnoreCase);
 
@@ -215,6 +234,18 @@ namespace ModLib.Helper
             internal byte[] ManifestBytes;
             /// <summary>The key source with keys not pinned (KeyChanged): its keys are pinned when the player trusts the change.</summary>
             internal KeySource PendingSource;
+
+            /// <summary>The same result (a shallow copy, only to read) with the code as the DLL alone tells it.</summary>
+            internal Info WithoutPatches()
+            {
+                lock (this)
+                {
+                    var c = (Info)MemberwiseClone();
+                    c.Runtime = Dll;
+                    c.RuntimeDetail = DllDetail;
+                    return c;
+                }
+            }
 
             /// <summary>
             /// A copy of this result (its pin, manifest and peers too): what Get / Mods / OnChecked give, so that a change made
@@ -229,6 +260,7 @@ namespace ModLib.Helper
                     c.PendingSource = null;
                     c.Pin = Pin == null ? null : JsonConvert.DeserializeObject<Pin>(JsonConvert.SerializeObject(Pin));
                     c.Manifest = Manifest == null ? null : JsonConvert.DeserializeObject<Manifest>(JsonConvert.SerializeObject(Manifest));
+                    c.Patchers = Patchers.Select(x => new Patcher { Id = x.Id, Name = x.Name, Patches = new List<string>(x.Patches) }).ToArray();
                     c.Peers = new Dictionary<string, Peer>(StringComparer.OrdinalIgnoreCase);
                     foreach (var kv in Peers)
                     {
@@ -690,6 +722,44 @@ namespace ModLib.Helper
         public static bool ShouldAsk(ICollection<string> keys, ICollection<string> ignored, string asked, DateTime now) =>
             keys != null && keys.Count > 0 && asked != DayKey(now) && !AllIgnored(keys, ignored);
 
+        /// <summary>The patchers the player did not trust (pure); one without id is never trusted.</summary>
+        public static List<Patcher> Untrusted(IEnumerable<Patcher> patchers, ICollection<string> trusted) =>
+            (patchers ?? Enumerable.Empty<Patcher>()).Where(x => x.Id == null || trusted == null || !trusted.Contains(x.Id)).ToList();
+
+        /// <summary>The code of a mod is patched, only by DLLs the player trusts (pure).</summary>
+        public static bool PatchedByTrusted(Info i, ICollection<string> trusted) =>
+            i != null && i.Runtime == RuntimeStatus.Patched && i.Patchers.Length > 0 && Untrusted(i.Patchers, trusted).Count == 0;
+
+        /// <summary>A result as the trust of the player makes it (pure): the patches trusted are no problem, a changed DLL stays one.</summary>
+        public static Info WithTrust(Info i, ICollection<string> trusted) => PatchedByTrusted(i, trusted) ? i.WithoutPatches() : i;
+
+        /// <summary>The patchers known and the ones found now, one by DLL (pure); the same array when nothing is new.</summary>
+        public static Patcher[] MergePatchers(Patcher[] known, IEnumerable<Patcher> found)
+        {
+            var rs = known.ToList();
+            var changed = false;
+            foreach (var f in found)
+            {
+                var at = rs.FindIndex(x => x.Id == f.Id && x.Name == f.Name);
+                if (at < 0) rs.Add(new Patcher { Id = f.Id, Name = f.Name, Patches = f.Patches.Distinct().ToList() });
+                else
+                {
+                    var added = f.Patches.Except(rs[at].Patches).ToList();
+                    if (added.Count == 0) continue;
+                    rs[at] = new Patcher { Id = f.Id, Name = f.Name, Patches = rs[at].Patches.Concat(added).ToList() };
+                }
+                changed = true;
+            }
+            return changed ? rs.ToArray() : known;
+        }
+
+        /// <summary>
+        /// The patches are the only problem (pure), by DLLs that can be trusted: the window asks whether to trust them, instead
+        /// of whether to ignore the warnings. bad: the mods with a problem; patchers: the ones not trusted.
+        /// </summary>
+        public static bool OnlyPatches(IEnumerable<Info> bad, ICollection<Patcher> patchers) =>
+            patchers.Count > 0 && patchers.All(x => x.Id != null) && bad.All(x => !HasProblem(x.WithoutPatches()));
+
         /// <summary>What the player chose about the warnings (IGNORED_FILE).</summary>
         public class WarningState
         {
@@ -697,6 +767,8 @@ namespace ModLib.Helper
             [JsonProperty("asked")] public string Asked { get; set; }
             /// <summary>The problems ignored (ProblemKeys).</summary>
             [JsonProperty("ignored")] public HashSet<string> Ignored { get; set; } = new HashSet<string>();
+            /// <summary>The DLLs trusted to patch the game (Patcher.Id, 2.4.21); replaced as a whole.</summary>
+            [JsonProperty("trusted")] public HashSet<string> Trusted { get; set; } = new HashSet<string>();
         }
 
         /// <summary>
@@ -800,7 +872,14 @@ namespace ModLib.Helper
         /// checked it). A check is passed only when nothing patched the checks (the mod's code or ModLib's): a patch can
         /// make any result say OK. info: null when the mod is not registered (no own check).
         /// </summary>
-        public static List<CheckRow> Evaluate(string modId, Info info, IEnumerable<Info> mods, string corePatchedBy)
+        public static List<CheckRow> Evaluate(string modId, Info info, IEnumerable<Info> mods, string corePatchedBy) =>
+            Evaluate(modId, info, mods, corePatchedBy, false);
+
+        /// <summary>
+        /// Evaluate, with patches the player trusts (2.4.21: trustedPatches; info: WithTrust): a check that passed is then not
+        /// verified (amber), never green; a problem stays one.
+        /// </summary>
+        public static List<CheckRow> Evaluate(string modId, Info info, IEnumerable<Info> mods, string corePatchedBy, bool trustedPatches)
         {
             var rows = new List<CheckRow>();
             var patched = corePatchedBy != null || info?.Runtime == RuntimeStatus.Patched;
@@ -808,7 +887,7 @@ namespace ModLib.Helper
                 rows.Add(new CheckRow
                 {
                     Kind = kind,
-                    Ok = pending && !patched ? (bool?)null : ok && !patched,
+                    Ok = pending && !patched ? (bool?)null : ok && !patched && !trustedPatches,
                     Problem = patched || (!pending && problem),
                     Status = status,
                     Detail = detail,
@@ -845,7 +924,24 @@ namespace ModLib.Helper
         }
 
         /// <summary>The checks of a loaded mod now (Evaluate with the registered mods and the patches of ModLib's checks).</summary>
-        public static List<CheckRow> CheckRows(string modId) => Evaluate(modId, Live(modId), LiveMods, CorePatchedBy);
+        public static List<CheckRow> CheckRows(string modId)
+        {
+            var trusted = State().Trusted;
+            var info = Live(modId);
+            return Evaluate(modId, WithTrust(info, trusted), LiveMods, WhoPatched(Untrusted(_corePatchers, trusted)), TrustedPatchers(info).Length > 0);
+        }
+
+        /// <summary>The DLLs the player trusts that patched the checks of ModLib or the code of this mod.</summary>
+        private static Patcher[] TrustedPatchers(Info info)
+        {
+            var trusted = State().Trusted;
+            var all = info == null ? _corePatchers : MergePatchers(_corePatchers, info.Patchers);
+            return all.Where(x => x.Id != null && trusted.Contains(x.Id)).ToArray();
+        }
+
+        /// <summary>Who patched ("Harmony id (assembly), ..."), null: nobody (pure).</summary>
+        private static string WhoPatched(ICollection<Patcher> patchers) => patchers.Count == 0 ? null :
+            string.Join(", ", patchers.SelectMany(x => x.Patches).Select(x => x.Substring(0, x.LastIndexOf('|'))).Distinct());
 
         /// <summary>The verdict of a loaded mod now.</summary>
         public static Verdict VerdictOf(string modId) => VerdictOf(CheckRows(modId));
@@ -870,7 +966,7 @@ namespace ModLib.Helper
         /// the icon of the title button), and the framework types of every call (strings, conversions, the environment).
         /// </summary>
         private static readonly Type[] _protectedTypes = { typeof(ModSignatureHelper), typeof(LicenseHelper), typeof(AssemblyHelper), typeof(CacheHelper),
-            typeof(TitleScreenKit), typeof(string), typeof(Convert), typeof(Environment), typeof(Array) };
+            typeof(TitleScreenKit), typeof(ModTrustWindow), typeof(string), typeof(Convert), typeof(Environment), typeof(Array) };
 
         /// <summary>Types of the game the checks ask (the mod manager: the folders and the loaded mods), known at the first Register.</summary>
         private static readonly HashSet<Type> _protectedGameTypes = new HashSet<Type>();
@@ -1167,6 +1263,8 @@ namespace ModLib.Helper
             var (status, detail) = ComputeRuntime(info);
             lock (info)
             {
+                info.Dll = status;
+                info.DllDetail = detail;
                 //a patch found meanwhile stays shown
                 if (info.Runtime == RuntimeStatus.Patched) return;
                 info.Runtime = status;
@@ -1262,7 +1360,12 @@ namespace ModLib.Helper
                 if (IsProblem(status))
                 {
                     var changed = false;
-                    lock (info) if (!IsProblem(info.Runtime)) { info.Runtime = status; info.RuntimeDetail = detail; changed = true; }
+                    lock (info)
+                    {
+                        //kept apart too: a patch the player trusts does not hide it
+                        if (!IsProblem(info.Dll)) { info.Dll = status; info.DllDetail = detail; changed = true; }
+                        if (!IsProblem(info.Runtime)) { info.Runtime = status; info.RuntimeDetail = detail; }
+                    }
                     if (changed) Log($"{info.ModId}: code changed during the game: {detail}");
                 }
                 foreach (var peer in info.Peers.Values.Where(x => x.Status == PeerStatus.Genuine && x.Anchor?.Keys.Count > 0 && !string.IsNullOrEmpty(x.Folder)))
@@ -1320,10 +1423,10 @@ namespace ModLib.Helper
         private static DateTime _lastScan = DateTime.MinValue;
         /// <summary>One scan at a time (main thread, and the workers of the checks before and after they run).</summary>
         private static readonly object _scanLock = new object();
-        /// <summary>Every patch of the checks seen in the game: it stays shown even when it was removed later.</summary>
-        private static readonly HashSet<string> _coreSeen = new HashSet<string>();
-        /// <summary>The same patches with the method patched ("who|type.method"), replaced as a whole at each new one.</summary>
-        private static volatile string[] _corePatches = new string[0];
+        /// <summary>Who patched the checks, seen in the game: it stays shown even when the patch was removed later; replaced as a whole at each new one.</summary>
+        private static volatile Patcher[] _corePatchers = new Patcher[0];
+        /// <summary>The id and the name of the assemblies that patched (PatcherOf): their DLL is hashed once.</summary>
+        private static readonly Dictionary<Assembly, Patcher> _patcherOf = new Dictionary<Assembly, Patcher>();
         /// <summary>An assembly is the code of a peer (IsAssemblyOfFolder), by peer folder and assembly file.</summary>
         private static readonly Dictionary<string, bool> _peerAssembly = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         /// <summary>The methods of the checks probed one by one (GetPatchInfo): seen even when the list of the patched methods is patched.</summary>
@@ -1428,6 +1531,48 @@ namespace ModLib.Helper
             return 0;
         }
 
+        /// <summary>The file of a mod MelonLoader 0.5.4 loaded from memory (its assembly has no location); null when it is not one.</summary>
+        private static string MelonFileOf(Assembly a)
+        {
+#if !ML07
+            try
+            {
+                return MelonLoader.MelonHandler.Mods.Cast<MelonLoader.MelonBase>().Concat(MelonLoader.MelonHandler.Plugins).FirstOrDefault(x => x.Assembly == a)?.Location;
+            }
+            catch (Exception ex) { Log($"file of {a.GetName().Name} not found: {ex.Message}"); }
+#endif
+            return null;
+        }
+
+        /// <summary>A DLL that patched, with one patch: its id (Patcher.Id) and its name for the player. In _scanLock.</summary>
+        private static Patcher PatcherOf(Assembly from, string who, string method)
+        {
+            Patcher p = null;
+            if (from != null && !_patcherOf.TryGetValue(from, out p))
+            {
+                var name = from.GetName().Name;
+                p = new Patcher { Name = name };
+                try
+                {
+                    var location = from.IsDynamic ? null : string.IsNullOrEmpty(from.Location) ? MelonFileOf(from) : from.Location;
+                    if (!string.IsNullOrEmpty(location) && File.Exists(location)) p.Id = $"{name}|{Sha256HexOfFile(location)}";
+                    else if (!from.IsDynamic) p.Id = $"{name}|mvid:{from.ManifestModule.ModuleVersionId}";
+                }
+                catch (Exception ex) { Log($"DLL of {name} not read: {ex.Message}"); }
+                try
+                {
+                    var melon = from.GetCustomAttribute<MelonLoader.MelonInfoAttribute>();
+                    var title = melon != null ? $"{melon.Name} {melon.Version}" : name.StartsWith("MOD_", StringComparison.OrdinalIgnoreCase) ? NameOf(name.Substring(4)) : null;
+                    //written by the mod: no rich text, one line
+                    title = title == null ? null : Regex.Replace(title, @"[<>\s]+", " ").Trim();
+                    if (!string.IsNullOrEmpty(title) && title != name) p.Name = $"{title} ({name})";
+                }
+                catch (Exception ex) { Log($"name of {name} not read: {ex.Message}"); }
+                _patcherOf[from] = p;
+            }
+            return new Patcher { Id = p?.Id, Name = p?.Name ?? who, Patches = new List<string> { $"{who}|{method}" } };
+        }
+
         /// <summary>
         /// Code (patches; main thread every PATCH_SCAN_MS from Watch, and the workers of the checks before and after
         /// they run): the Harmony patches of the methods of each checked mod made by another assembly (not ModLib, not a mod
@@ -1444,9 +1589,9 @@ namespace ModLib.Helper
                 var loader = new HashSet<Assembly> { modLib, typeof(MelonLoader.MelonLogger).Assembly, typeof(HarmonyLib.Harmony).Assembly };
                 var mods = LiveMods;
                 var byAssembly = mods.Where(x => x.Assembly != null && x.Assembly != modLib).GroupBy(x => x.Assembly).ToDictionary(x => x.Key, x => x.ToList());
-                var core = new HashSet<string>();
-                var coreMethods = new HashSet<string>();
+                var core = new List<Patcher>();
                 var found = new Dictionary<Info, HashSet<string>>();
+                var foundBy = new Dictionary<Info, List<Patcher>>();
                 foreach (var method in PatchedMethods())
                 {
                     var target = method.DeclaringType?.Assembly;
@@ -1460,39 +1605,34 @@ namespace ModLib.Helper
                     {
                         var from = patch.PatchMethod?.DeclaringType?.Assembly;
                         var who = $"{patch.owner} ({from?.GetName().Name ?? "?"})";
-                        if (isCore && !IsLoaderAssembly(from, loader))
-                        {
-                            core.Add(who);
-                            coreMethods.Add($"{who}|{method.DeclaringType?.FullName}.{method.Name}");
-                        }
+                        var patched = $"{method.DeclaringType?.FullName}.{method.Name}";
+                        if (isCore && !IsLoaderAssembly(from, loader)) core.Add(PatcherOf(from, who, patched));
                         if (owners == null || from == modLib || from == target) continue;
                         foreach (var o in owners)
                         {
                             //a mod it trusts may patch it (an addon of the mod): the code of the folder of that peer
                             if (TrustedPeerPatch(o, from) != 0) continue;
-                            if (!found.TryGetValue(o, out var set)) found[o] = set = new HashSet<string>();
+                            if (!found.TryGetValue(o, out var set)) { found[o] = set = new HashSet<string>(); foundBy[o] = new List<Patcher>(); }
+                            foundBy[o].Add(PatcherOf(from, who, patched));
                             set.Add($"{who}: {method.DeclaringType?.Name}.{method.Name}");
                         }
                     }
                 }
-                if (core.Count > 0)
+                var merged = MergePatchers(_corePatchers, core);
+                if (merged != _corePatchers)
                 {
-                    foreach (var x in core) _coreSeen.Add(x);
-                    var text = string.Join(", ", _coreSeen);
-                    var added = coreMethods.Except(_corePatches).ToList();
-                    if (added.Count > 0)
-                    {
-                        Log($"checks of ModLib patched by {string.Join(", ", added)}");
-                        _corePatches = _corePatches.Concat(added).ToArray();
-                    }
-                    CorePatchedBy = text;
+                    var added = merged.SelectMany(x => x.Patches).Except(_corePatchers.SelectMany(x => x.Patches));
+                    Log($"checks of ModLib patched by {string.Join(", ", added)}");
+                    _corePatchers = merged;
+                    CorePatchedBy = WhoPatched(merged);
                 }
                 foreach (var kv in found)
                 {
                     var detail = string.Join(", ", kv.Value.Take(3)) + (kv.Value.Count > 3 ? $" (+{kv.Value.Count - 3})" : string.Empty);
                     lock (kv.Key)
                     {
-                        if (kv.Key.RuntimeDetail == detail) continue;
+                        kv.Key.Patchers = MergePatchers(kv.Key.Patchers, foundBy[kv.Key]);
+                        if (kv.Key.Runtime == RuntimeStatus.Patched && kv.Key.RuntimeDetail == detail) continue;
                         kv.Key.Runtime = RuntimeStatus.Patched;
                         kv.Key.RuntimeDetail = detail;
                     }
@@ -1566,15 +1706,17 @@ namespace ModLib.Helper
         private static WarningState State()
         {
             if (_state != null) return _state;
+            WarningState state = null;
             try
             {
                 var f = StateFilePath();
-                if (File.Exists(f)) _state = JsonConvert.DeserializeObject<WarningState>(File.ReadAllText(f));
+                if (File.Exists(f)) state = JsonConvert.DeserializeObject<WarningState>(File.ReadAllText(f));
             }
             catch (Exception ex) { Log($"ignored warnings not read: {ex.Message}"); }
-            _state = _state ?? new WarningState();
-            _state.Ignored = _state.Ignored ?? new HashSet<string>();
-            return _state;
+            state = state ?? new WarningState();
+            state.Ignored = state.Ignored ?? new HashSet<string>();
+            state.Trusted = state.Trusted ?? new HashSet<string>();
+            return _state = state;
         }
 
         private static string StateFilePath() => Path.Combine(CacheHelper.GetGlobalCacheFolderName(MODLIB_ID), IGNORED_FILE);
@@ -1596,6 +1738,33 @@ namespace ModLib.Helper
             WriteState();
             Log("ignored warnings shown again");
         }
+
+        /// <summary>The player trusted mods that patched the game (asked again: AskTrustAgain).</summary>
+        public static bool HasTrusted => State().Trusted.Count > 0;
+
+        /// <summary>No mod is trusted to patch the game any more: a problem again, the window asks at once.</summary>
+        public static void AskTrustAgain()
+        {
+            State().Trusted = new HashSet<string>();
+            State().Asked = null;
+            WriteState();
+            Log("mods trusted to patch the game: asked again");
+        }
+
+        /// <summary>The player trusts these DLLs to patch the game (the button of the window). Private: never a mod in place of the player.</summary>
+        private static void Trust(List<Patcher> patchers)
+        {
+            State().Trusted = new HashSet<string>(State().Trusted.Concat(patchers.Select(x => x.Id)));
+            WriteState();
+            Log($"trusted by the player to patch the game: {string.Join(", ", patchers.Select(x => $"{x.Name} [{x.Id}]"))}");
+        }
+
+        /// <summary>The list of the mods asked about, for the log (pure): a line per DLL, its name and the methods it patched.</summary>
+        public static string PatcherList(IEnumerable<Patcher> patchers) => string.Join("\n", patchers.Select(p =>
+        {
+            var methods = p.Patches.Select(x => x.Substring(x.LastIndexOf('|') + 1)).Distinct().ToList();
+            return $"- {p.Name}: {ShortList(methods, 3)}";
+        }));
 
         /// <summary>
         /// Asked once more, then the window no longer opens for these problems; the checks, the title icon and the check window
@@ -1715,19 +1884,38 @@ namespace ModLib.Helper
         /// The window of the problems (main thread, every second from the title screen on): when every check ended (WARN_WAIT_MS
         /// at most), the problems of every mod, once a day at most (2.4.18: ShouldAsk; a problem found later that day waits for the
         /// next day, the title icon shows it at once); with a change (domain, publisher) a button to trust it. The window asks whether to ignore the warnings (2.4.18; after the
-        /// window of the change, when there is one), then a message box asks again (AskIgnore).
+        /// window of the change, when there is one), then a message box asks again (AskIgnore). When the patches of other mods are
+        /// the only problem (2.4.21: OnlyPatches), the window lists these mods and asks which ones to trust instead (ModTrustWindow): trusted,
+        /// they are a warning (amber), no longer a problem.
         /// </summary>
         public static void ShowWarnings()
         {
-            var mods = LiveMods;
+            var trustedIds = State().Trusted;
+            var mods = LiveMods.Select(x => WithTrust(x, trustedIds)).ToList();
             if (!_warned && mods.Any(x => !x.Done) && (DateTime.UtcNow - _started).TotalMilliseconds < WARN_WAIT_MS) return;
             _warned = true;
             var bad = mods.Where(x => x.Done && HasProblem(x)).ToList();
-            var keys = ProblemKeys(bad, _corePatches);
-            if (!ShouldAsk(keys, State().Ignored, State().Asked, DateTime.Now)) return;
+            var core = Untrusted(_corePatchers, trustedIds);
+            var corePatches = core.SelectMany(x => x.Patches).ToList();
+            var keys = ProblemKeys(bad, corePatches);
+            var patchers = MergePatchers(core.ToArray(), bad.Where(x => x.Runtime == RuntimeStatus.Patched).SelectMany(x => Untrusted(x.Patchers, trustedIds))).ToList();
+            //to trust is asked even when the same patches were ignored before (2.4.18): ignored, they stay a problem
+            var onlyPatches = OnlyPatches(bad, patchers);
+            if (!ShouldAsk(keys, onlyPatches ? new HashSet<string>() : State().Ignored, State().Asked, DateTime.Now)) return;
             State().Asked = DayKey(DateTime.Now);
+            if (onlyPatches)
+            {
+                var list = PatcherList(patchers);
+                UICustom1.WhenFree(() =>
+                {
+                    ModTrustWindow.Open(patchers, Trust);
+                    WriteState();
+                });
+                Log($"asked whether to trust: {list.Replace("\n", " | ")}");
+                return;
+            }
             var problems = bad.SelectMany(ProblemTexts).ToList();
-            if (CorePatchedBy != null) problems.Insert(0, string.Format(GameTool.LS("libtxt999990145"), CorePatchedBy));
+            if (core.Count > 0) problems.Insert(0, string.Format(GameTool.LS("libtxt999990145"), WhoPatched(core)));
             var text = string.Join("\n\n", problems) + "\n\n" + GameTool.LS("libtxt999990140");
             var changes = bad.Where(x => x.HasChange).ToList();
             var trusted = false;
@@ -1742,7 +1930,7 @@ namespace ModLib.Helper
             UICustom1.WhenFree(() =>
             {
                 //a change just trusted is checked again: only the problems of the other mods and of ModLib are left to ignore
-                var left = trusted ? ProblemKeys(bad.Where(x => !changes.Contains(x)), _corePatches) : keys;
+                var left = trusted ? ProblemKeys(bad.Where(x => !changes.Contains(x)), corePatches) : keys;
                 if (left.Count == 0) return;
                 g.ui.OpenUISafe<UITextInfoLong>(UIType.TextInfoLong).InitData(GameTool.LS("libtxt999990126"), GameTool.LS("libtxt999990182") + "\n\n" + text,
                     GameTool.LS("libtxt999990181"), ActionHelper.TracedIl2Action(() => AskIgnore(left)), true);
@@ -1848,6 +2036,7 @@ namespace ModLib.Helper
         private static void BuildCheckWindow(UICustomBase ui, string modId)
         {
             var info = Live(modId);
+            var trustedBy = TrustedPatchers(info);
             var rows = CheckRows(modId);
             var verdict = VerdictOf(rows);
             var colors = UIPanelHelper.Colors;
@@ -1868,16 +2057,18 @@ namespace ModLib.Helper
             UIPanelHelper.Box(ui, left, y, 6f, BANNER_H, vc);
             Icon(VerdictIcon(verdict), left + 52f, y - BANNER_H / 2f, 60f);
             UIPanelHelper.Text(ui, left + 98f, y - 30f, VerdictTitle(verdict), vc, 22, FontStyle.Bold);
-            UIPanelHelper.Text(ui, left + 98f, y - 62f, VerdictText(verdict), colors.Note, 14);
+            UIPanelHelper.Text(ui, left + 98f, y - 62f, trustedBy.Length > 0 && verdict == Verdict.Warning ? GameTool.LS("libtxt999990185") : VerdictText(verdict), colors.Note, 14);
             y -= BANNER_H + 12f;
 
-            //the patches: no result can be trusted
-            var notes = new List<string>();
-            if (CorePatchedBy != null) notes.Add(string.Format(GameTool.LS("libtxt999990160"), CorePatchedBy));
-            if (info?.Runtime == RuntimeStatus.Patched) notes.Add(string.Format(GameTool.LS("libtxt999990161"), info.RuntimeDetail));
+            //the patches: no result can be trusted; by mods the player trusts: a warning
+            var notes = new List<(string text, Verdict level)>();
+            var core = WhoPatched(Untrusted(_corePatchers, State().Trusted));
+            if (core != null) notes.Add((string.Format(GameTool.LS("libtxt999990160"), core), Verdict.Danger));
+            if (info?.Runtime == RuntimeStatus.Patched && !PatchedByTrusted(info, State().Trusted)) notes.Add((string.Format(GameTool.LS("libtxt999990161"), info.RuntimeDetail), Verdict.Danger));
+            if (trustedBy.Length > 0) notes.Add((string.Format(GameTool.LS("libtxt999990186"), string.Join(", ", trustedBy.Select(x => x.Name))), Verdict.Warning));
             foreach (var n in notes)
             {
-                UIPanelHelper.Text(ui, left + 8f, y - 11f, n, VerdictColor(Verdict.Danger), 14, FontStyle.Bold);
+                UIPanelHelper.Text(ui, left + 8f, y - 11f, n.text, VerdictColor(n.level), 14, FontStyle.Bold);
                 y -= 24f;
             }
 

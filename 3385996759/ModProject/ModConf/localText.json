@@ -1439,5 +1439,109 @@
 		"ch": "重新显示已忽略的警告",
 		"tc": "重新顯示已忽略的警告",
 		"kr": "무시한 경고 다시 표시"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en": "No problem found, but mods you trust patched the game: the results cannot be confirmed.",
+		"ch": "未发现问题，但你信任的模组修补了游戏：结果无法确认。",
+		"tc": "未發現問題，但你信任的模組修補了遊戲：結果無法確認。",
+		"kr": "문제는 없지만 신뢰하는 모드가 게임을 패치했습니다: 결과를 확인할 수 없습니다."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en": "Patched by mods you trust ({0}): the results below are not confirmed.",
+		"ch": "由你信任的模组修补（{0}）：以下结果未经确认。",
+		"tc": "由你信任的模組修補（{0}）：以下結果未經確認。",
+		"kr": "신뢰하는 모드가 패치함({0}): 아래 결과는 확인되지 않았습니다."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en": "Trusted mods are shown as a warning instead of an error. Trust only mods you installed yourself from a page you trust: such a mod can change any result. You are asked again when one of them is updated.",
+		"ch": "受信任的模组显示为警告而不是错误。仅信任你自己从可信页面安装的模组：此类模组可以改变任何结果。其中任何一个更新后会再次询问。",
+		"tc": "受信任的模組顯示為警告而不是錯誤。僅信任你自己從可信頁面安裝的模組：此類模組可以改變任何結果。其中任何一個更新後會再次詢問。",
+		"kr": "신뢰한 모드는 오류 대신 경고로 표시됩니다. 믿을 수 있는 페이지에서 직접 설치한 모드만 신뢰하세요: 이런 모드는 모든 결과를 바꿀 수 있습니다. 모드가 업데이트되면 다시 묻습니다."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en": "Trust",
+		"ch": "信任",
+		"tc": "信任",
+		"kr": "신뢰"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en": "Ask again about the trusted mods",
+		"ch": "重新询问已信任的模组",
+		"tc": "重新詢問已信任的模組",
+		"kr": "신뢰한 모드 다시 묻기"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en": "Some mods patched the game",
+		"ch": "有模组修补了游戏",
+		"tc": "有模組修補了遊戲",
+		"kr": "일부 모드가 게임을 패치했습니다"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en": "No other problem was found. Tick the mods you trust.",
+		"ch": "未发现其他问题。请勾选你信任的模组。",
+		"tc": "未發現其他問題。請勾選你信任的模組。",
+		"kr": "다른 문제는 없습니다. 신뢰하는 모드를 선택하세요."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en": "Mods that patched the game ({0})",
+		"ch": "修补了游戏的模组（{0}）",
+		"tc": "修補了遊戲的模組（{0}）",
+		"kr": "게임을 패치한 모드 ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en": "Patched: {0}",
+		"ch": "修补：{0}",
+		"tc": "修補：{0}",
+		"kr": "패치: {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en": "Trusted",
+		"ch": "已信任",
+		"tc": "已信任",
+		"kr": "신뢰함"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en": "Not trusted",
+		"ch": "未信任",
+		"tc": "未信任",
+		"kr": "신뢰 안 함"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en": "Select all",
+		"ch": "全选",
+		"tc": "全選",
+		"kr": "모두 선택"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en": "Select none",
+		"ch": "全不选",
+		"tc": "全不選",
+		"kr": "모두 해제"
 	}
 ]

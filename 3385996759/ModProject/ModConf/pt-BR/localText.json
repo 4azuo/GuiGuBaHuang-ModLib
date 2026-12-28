@@ -908,5 +908,70 @@
 		"id": "999990184",
 		"key": "libtxt999990184",
 		"en|ch|tc|kr": "Mostrar novamente os avisos ignorados"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en|ch|tc|kr": "Nenhum problema encontrado, mas mods em que você confia modificaram o jogo: os resultados não podem ser confirmados."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en|ch|tc|kr": "Modificado por mods em que você confia ({0}): os resultados abaixo não estão confirmados."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en|ch|tc|kr": "Os mods confiáveis aparecem como aviso, e não como erro. Confie apenas nos mods que você mesmo instalou de uma página confiável: um mod assim pode mudar qualquer resultado. Você será perguntado de novo quando um deles for atualizado."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en|ch|tc|kr": "Confiar"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en|ch|tc|kr": "Perguntar de novo sobre os mods confiáveis"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en|ch|tc|kr": "Alguns mods modificaram o jogo"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en|ch|tc|kr": "Nenhum outro problema encontrado. Marque os mods em que você confia."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en|ch|tc|kr": "Mods que modificaram o jogo ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en|ch|tc|kr": "Modificado: {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en|ch|tc|kr": "Confiável"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en|ch|tc|kr": "Não confiável"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en|ch|tc|kr": "Marcar todos"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en|ch|tc|kr": "Desmarcar todos"
 	}
 ]

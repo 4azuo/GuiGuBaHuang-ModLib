@@ -908,5 +908,70 @@
 		"id": "999990184",
 		"key": "libtxt999990184",
 		"en|ch|tc|kr": "Réafficher les avertissements ignorés"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en|ch|tc|kr": "Aucun problème trouvé, mais des mods de confiance ont patché le jeu : les résultats ne peuvent pas être confirmés."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en|ch|tc|kr": "Patché par des mods de confiance ({0}) : les résultats ci-dessous ne sont pas confirmés."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en|ch|tc|kr": "Les mods de confiance s'affichent comme un avertissement et non comme une erreur. Ne fais confiance qu'aux mods que tu as installés toi-même depuis une page fiable : un tel mod peut changer n'importe quel résultat. La question est reposée à chaque mise à jour."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en|ch|tc|kr": "Confiance"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en|ch|tc|kr": "Redemander pour les mods de confiance"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en|ch|tc|kr": "Des mods ont patché le jeu"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en|ch|tc|kr": "Aucun autre problème trouvé. Coche les mods de confiance."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en|ch|tc|kr": "Mods ayant patché le jeu ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en|ch|tc|kr": "Patché : {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en|ch|tc|kr": "De confiance"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en|ch|tc|kr": "Non approuvé"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en|ch|tc|kr": "Tout cocher"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en|ch|tc|kr": "Tout décocher"
 	}
 ]

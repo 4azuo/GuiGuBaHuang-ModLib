@@ -908,5 +908,70 @@
 		"id": "999990184",
 		"key": "libtxt999990184",
 		"en|ch|tc|kr": "Pokaż ponownie zignorowane ostrzeżenia"
+	},
+	{
+		"id": "999990185",
+		"key": "libtxt999990185",
+		"en|ch|tc|kr": "Nie znaleziono problemu, ale zaufane mody zmodyfikowały grę: wyników nie można potwierdzić."
+	},
+	{
+		"id": "999990186",
+		"key": "libtxt999990186",
+		"en|ch|tc|kr": "Zmodyfikowane przez zaufane mody ({0}): poniższe wyniki nie są potwierdzone."
+	},
+	{
+		"id": "999990187",
+		"key": "libtxt999990187",
+		"en|ch|tc|kr": "Zaufane mody są pokazywane jako ostrzeżenie, a nie błąd. Ufaj tylko modom zainstalowanym samodzielnie z zaufanej strony: taki mod może zmienić każdy wynik. Pytanie pojawi się ponownie po aktualizacji któregoś z nich."
+	},
+	{
+		"id": "999990188",
+		"key": "libtxt999990188",
+		"en|ch|tc|kr": "Zaufaj"
+	},
+	{
+		"id": "999990189",
+		"key": "libtxt999990189",
+		"en|ch|tc|kr": "Zapytaj ponownie o zaufane mody"
+	},
+	{
+		"id": "999990190",
+		"key": "libtxt999990190",
+		"en|ch|tc|kr": "Niektóre mody zmodyfikowały grę"
+	},
+	{
+		"id": "999990191",
+		"key": "libtxt999990191",
+		"en|ch|tc|kr": "Nie znaleziono innych problemów. Zaznacz mody, którym ufasz."
+	},
+	{
+		"id": "999990192",
+		"key": "libtxt999990192",
+		"en|ch|tc|kr": "Mody, które zmodyfikowały grę ({0})"
+	},
+	{
+		"id": "999990193",
+		"key": "libtxt999990193",
+		"en|ch|tc|kr": "Zmienione: {0}"
+	},
+	{
+		"id": "999990194",
+		"key": "libtxt999990194",
+		"en|ch|tc|kr": "Zaufany"
+	},
+	{
+		"id": "999990195",
+		"key": "libtxt999990195",
+		"en|ch|tc|kr": "Niezaufany"
+	},
+	{
+		"id": "999990196",
+		"key": "libtxt999990196",
+		"en|ch|tc|kr": "Zaznacz wszystkie"
+	},
+	{
+		"id": "999990197",
+		"key": "libtxt999990197",
+		"en|ch|tc|kr": "Odznacz wszystkie"
 	}
 ]

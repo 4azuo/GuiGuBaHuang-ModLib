@@ -12,7 +12,7 @@ ModLib holds **no key and no address**: each mod declares where its public keys 
 - **On the title screen**: the version button of each mod (`TitleScreenKit`) shows the **verdict** of its checks as an
   icon left of its name: green check mark **Confirmed** (every check the mod declares passed), amber `!` **Not verified**
   (no problem found, but not every check could tell: a check not ended, offline, no key published yet, not signed, no
-  check declared), red cross **Danger** (a check found a problem, or another mod patched the checks). A click opens a menu at the mouse (`UIPopupMenu`):
+  check declared), red cross **Danger** (a check found a problem, or another mod the player does not trust patched the checks). A click opens a menu at the mouse (`UIPopupMenu`):
   **Check genuine mod** (with the icon and the name of the verdict) and **Open save data folder** (the cache folder of the
   mod).
 - **The check window** (`ModSignatureHelper.OpenCheckWindow(modId, title)`): a banner with the verdict (its icon, its
@@ -40,6 +40,16 @@ ModLib holds **no key and no address**: each mod declares where its public keys 
   who patched which method), kept with the last day asked in `signature.ignored.json` (global cache folder of ModLib); one
   more problem opens the window again, with all of them. The menu of the title button gets **Show the ignored warnings again** (`ShowIgnoredAgain`: the window opens at once). No
   function lets a mod ignore a warning in place of the player.
+- **Trust the mods that patched the game** (2.4.21): when the patches of other mods (of the checks of ModLib or of the code
+  of a mod) are the **only** problem (`OnlyPatches`), the window (`ModTrustWindow`) shows a card per mod (name, DLL, methods
+  patched) with a checkbox, none ticked at first, and asks which ones to trust, instead of whether to ignore the warnings;
+  while one is not trusted, the checks stay red and it asks again the next day, for the ones left. Trusted, their
+  patches are a **warning**: the verdict and the cards that passed are amber (**Not verified**, never green: a patch can make any
+  result say OK), and the check window names the trusted mods. A real problem stays red, a changed DLL of the patched mod too
+  (`Info.Dll`: the DLL alone). The trust is per DLL (`Patcher.Id`: assembly name and SHA-256; the module version id
+  when it was loaded without a file), whatever it patches; an update of the DLL or another mod is asked again. Kept in
+  `signature.ignored.json` (`trusted`); the menu of the title button gets **Ask again about the trusted mods**
+  (`AskTrustAgain`). Only the button of the window trusts, no function for the mods.
 
 A mod that is not signed, declares no key source, trusts no mod and was never signed is not shown and not checked.
 
@@ -268,7 +278,8 @@ machine variables): set later in the game by a mod, it changes nothing.
 `CheckFiles`, `CheckWithSource`, `VerifySignature`, `ParseManifest`, `ParseKeySource`, `ParseKeyUrl`,
 `WorkshopIdOfPath`, `EvaluateSteam`, `ParseTrusts`, `CheckPeerFiles`, `IsProtectedCheck`; 2.4.13: `ParseKeyUrl(url, allowLoopback)`,
 `IsAssemblyOfFolder(folder, location)`, `RECHECK_MS`, `WorkshopRoot`, `WorkshopIdOfPath(folder, workshopRoot)`, `WorkshopRootOfGame(gameFolder)`, `CheckFiles(manifest, folder, out extras)`, `PinKeys(modId, source, pin)`,
-`EndorsementBytes(modId, keyId, publicKey)`, `MIN_KEY_BYTES`, `SourceStatus.KeyChanged`.
+`EndorsementBytes(modId, keyId, publicKey)`, `MIN_KEY_BYTES`, `SourceStatus.KeyChanged`; 2.4.21: `Info.Patchers` / `Dll`, `HasTrusted`,
+`AskTrustAgain`, pure: `Untrusted`, `PatchedByTrusted`, `WithTrust`, `MergePatchers`, `OnlyPatches`, `Evaluate(..., trustedPatches)`.
 
 ## Limits
 
