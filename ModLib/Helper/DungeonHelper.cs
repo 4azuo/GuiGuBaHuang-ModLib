@@ -109,5 +109,28 @@ namespace ModLib.Helper
         {
             return g.world.battle.data.dungeonBaseItem.id == 2039; //have to die
         }
+
+        /// <summary>
+        /// DungeonBase rows of the fights for a place in a sect: the position dungeon (4601), the duels for Elder (100404)
+        /// and Grand Elder (100405), the trials of the Sect Tradition for Sect Leader (100411-100416, 100421-100426) and
+        /// the one of the hidden sect (100501).
+        /// </summary>
+        public static bool IsSectPromotionDungeon(int dungeonId) =>
+            dungeonId == 4601 || dungeonId == 100404 || dungeonId == 100405 || dungeonId == 100501
+            || (dungeonId >= 100411 && dungeonId <= 100416) || (dungeonId >= 100421 && dungeonId <= 100426);
+
+        /// <summary>
+        /// Checks if the current battle is a duel to join a sect or to rise in it: a round of the Sect Tryouts or of a
+        /// Promotion Duel (the matches of the game, not those of a town), or one of <see cref="IsSectPromotionDungeon"/>.
+        /// The game flags them as real battles.
+        /// </summary>
+        /// <returns>True if a sect tryout or promotion duel</returns>
+        public static bool IsSectPromotion()
+        {
+            var data = g.world?.battle?.data;
+            if (data == null) return false;
+            if (data.dungeonBaseItem != null && IsSectPromotionDungeon(data.dungeonBaseItem.id)) return true;
+            return data.matchFight != null && string.IsNullOrEmpty(data.matchFight.townId);
+        }
     }
 }
