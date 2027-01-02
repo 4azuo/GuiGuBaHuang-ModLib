@@ -31,10 +31,19 @@ namespace ModLib.Mod
             base.OnTimeUpdate10ms();
             // results of the saves (queued by the save thread of the game), follow-up saves, save diagnostics
             try { GameHelper.TickSaves(); } catch (Exception ex) { DebugHelper.WriteLine($"TickSaves: {ex.Message}"); }
+            // the errors of the background threads (their dialog is a UI of Unity: main thread only)
+            DebugHelper.FlushThreadErrors();
             lock (DelayEvents)
             {
-                var events = DelayEvents.Where(x => (DateTime.Now - x.Start).TotalMilliseconds > x.Delay).ToArray();
-                DelayEvents.RemoveAll(x => events.Contains(x));
+                // nothing waits most of the time: no work, no garbage, 100 times a second
+                if (DelayEvents.Count == 0)
+                    return;
+                var now = DateTime.Now;
+                var events = DelayEvents.Where(x => (now - x.Start).TotalMilliseconds > x.Delay).ToArray();
+                if (events.Length == 0)
+                    return;
+                var due = new HashSet<DelayInfo>(events);
+                DelayEvents.RemoveAll(due.Contains);
                 foreach (var e in events)
                 {
                     try
@@ -55,7 +64,8 @@ namespace ModLib.Mod
                         if (e.Method?.GetAttributeOnMethodOrClass<ErrorIgnoreAttribute>() == null &&
                             exMethod?.GetAttributeOnMethodOrClass<ErrorIgnoreAttribute>() == null)
                         {
-                            DebugHelper.WriteLine(new Exception($"{e.Event}.{e.Method.Name}({e.Parameter}) : {e.Event.ModId}, {e.Event.CacheId}, {e.Event.CacheType}, {e.Event.WorkOn}", ex));
+                            // Method is null for a custom action: an exception here lost every other event due now
+                            DebugHelper.WriteLine(new Exception($"{e.Event}.{e.Method?.Name ?? e.CustomMethod?.Method.Name}({e.Parameter}) : {e.Event.ModId}, {e.Event.CacheId}, {e.Event.CacheType}, {e.Event.WorkOn}", ex));
                         }
                         else
                         {

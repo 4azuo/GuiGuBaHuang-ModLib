@@ -94,6 +94,11 @@ try {
 }
 ```
 
+- It never throws, so it is safe in the `catch` of a handler, a patch or a button.
+- The same error again and again (a handler failing every frame) is written in full and shown once, then only counted:
+  one line at the 10th, 100th, 1000th... time. Not seen for 30 seconds, it is new again (`ErrorRepeat`).
+- From a background thread it is safe too: the main thread writes it and shows the dialog a moment later.
+
 **Manual save:**
 ```csharp
 DebugHelper.Save();  // Flush logs to file immediately

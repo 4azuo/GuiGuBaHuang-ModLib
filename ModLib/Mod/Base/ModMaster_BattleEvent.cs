@@ -11,7 +11,7 @@ namespace ModLib.Mod
     /// </summary>
     public abstract partial class ModMaster : MonoBehaviour
     {
-        private static readonly List<string> battleCheckList = new List<string>();
+        private static readonly HashSet<string> battleCheckList = new HashSet<string>();
 
         #region ModLib - Handlers
         /// <summary>
@@ -123,12 +123,13 @@ namespace ModLib.Mod
         /// </summary>
         public virtual void _OnBattleSetUnitType(ETypeData e)
         {
-            var x = e.TryCast<SetUnitType>();
-            if (x != null && !battleCheckList.Contains(x.unit.data.createUnitSoleID))
+            Guard("OnBattleUnitInto", () =>
             {
-                battleCheckList.Add(x.unit.data.createUnitSoleID);
-                CallEvents<UnitCtrlBase>("OnBattleUnitInto", x.unit);
-            }
+                var unit = e?.TryCast<SetUnitType>()?.unit;
+                var id = unit?.data?.createUnitSoleID;
+                if (id != null && battleCheckList.Add(id))
+                    CallEvents<UnitCtrlBase>("OnBattleUnitInto", unit);
+            });
             CallEvents<SetUnitType>("OnBattleSetUnitType", e);
         }
 
@@ -147,7 +148,7 @@ namespace ModLib.Mod
         {
             CallEvents<BattleEnd>("OnBattleEnd", e);
             battleCheckList.Clear();
-            BalanceStatsHelper.FlushAll();
+            Guard("BalanceStats", BalanceStatsHelper.FlushAll);
         }
 
         /// <summary>
@@ -301,10 +302,16 @@ namespace ModLib.Mod
         /// </summary>
         public virtual void OnBattleUnitInto(UnitCtrlBase e)
         {
+            // a line of the log: a unit it cannot describe still reaches the mods
+            Guard("log of a battle unit", () => LogUnit(e));
+            EventHelper.RunMinorEvents("OnBattleUnitInto", e);
+        }
+
+        private static void LogUnit(UnitCtrlBase e)
+        {
             var monst = e.TryCast<UnitCtrlMonst>();
             //Ignore because can not be log here: "IsFairy:{ e.IsFairy()}, IsSummoned: { e.IsSummoned()}, IsSectGuardian: { e.IsSectGuardian()}, IsHerd: { e.IsHerd()}, IsPotmon: { e.IsPotmon()}"
             DebugHelper.WriteLine($"Unit: SoleId:{e.data.createUnitSoleID}, IsEnemy:{e.IsEnemy(UnitType.Player)}, IsWorldUnit:{e.IsWorldUnit()}, IsPlayer:{e.IsPlayer()}, IsNPC:{e.IsNPC()}, IsHuman:{e.IsHuman()}, IsMonster:{e.IsMonster()}, IsMonsterHuman:{e.IsMonsterHuman()}, UnitType:{e.data.unitType}, MonstType:{monst?.data.monstType}, MonstId:{monst?.data.unitAttrItem.id}, MonstName:{monst?.data.unitAttrItem.name}");
-            EventHelper.RunMinorEvents("OnBattleUnitInto", e);
         }
 
         /// <summary>
@@ -312,8 +319,14 @@ namespace ModLib.Mod
         /// </summary>
         public virtual void OnBattleStart(ETypeData e)
         {
-            DebugHelper.WriteLine($"Battle: SoleId:{g.world.battle.data.battleID}, DungeonId:{g.world.battle.data.dungeonBaseItem.id}, DungeonName:{g.world.battle.data.dungeonBaseItem.name}, SceneBaseID:{g.world.battle.data.dungeonBaseItem.sceneBaseID}, ScaleBaseID:{g.world.battle.data.dungeonBaseItem.scaleBaseID}, Lvl:{g.world.battle.data.dungeonLevel}, SelfBattle:{g.world.battle.data.isSelfBattle}, RealBattle:{g.world.battle.data.isRealBattle}, RoomCount:{SceneType.battle.room.room.allRoom.Count}, RoomInfo:{string.Join(";", SceneType.battle.room.room.allRoom.ToArray().Select(x => $"(Id:{x.roomBaseItem.id}, Type:{x.roomBaseItem.type}, Width:{x.roomBaseItem.width}, Height:{x.roomBaseItem.height})"))}");
+            // a line of the log: a battle it cannot describe (no room yet...) still starts for the mods
+            Guard("log of a battle", LogBattle);
             EventHelper.RunMinorEvents("OnBattleStart", e);
+        }
+
+        private static void LogBattle()
+        {
+            DebugHelper.WriteLine($"Battle: SoleId:{g.world.battle.data.battleID}, DungeonId:{g.world.battle.data.dungeonBaseItem.id}, DungeonName:{g.world.battle.data.dungeonBaseItem.name}, SceneBaseID:{g.world.battle.data.dungeonBaseItem.sceneBaseID}, ScaleBaseID:{g.world.battle.data.dungeonBaseItem.scaleBaseID}, Lvl:{g.world.battle.data.dungeonLevel}, SelfBattle:{g.world.battle.data.isSelfBattle}, RealBattle:{g.world.battle.data.isRealBattle}, RoomCount:{SceneType.battle.room.room.allRoom.Count}, RoomInfo:{string.Join(";", SceneType.battle.room.room.allRoom.ToArray().Select(x => $"(Id:{x.roomBaseItem.id}, Type:{x.roomBaseItem.type}, Width:{x.roomBaseItem.width}, Height:{x.roomBaseItem.height})"))}");
         }
 
         /// <summary>

@@ -158,6 +158,7 @@ namespace ModLib.Mod
 
         #region mono
         private MonoUpdater monoUpdater;
+        private static bool monoUpdaterRegistered;
         #endregion
 
         //GameEvent
@@ -169,8 +170,15 @@ namespace ModLib.Mod
         {
             try
             {
-                var process = Process.GetCurrentProcess();
-                process.PriorityClass = ProcessPriorityClass.RealTime;
+                DebugHelper.SetMainThread();
+                // High, never RealTime: run as administrator, RealTime takes the CPU from the mouse, the sound and the disk.
+                // Refused by the system (an anti-virus...): the game goes on without it.
+                try
+                {
+                    using (var process = Process.GetCurrentProcess())
+                        process.PriorityClass = ProcessPriorityClass.High;
+                }
+                catch (Exception ex) { DebugHelper.WriteLine($"Process priority not set: {ex.Message}"); }
 
                 DebugHelper.WriteLine("Load.");
 
@@ -179,7 +187,9 @@ namespace ModLib.Mod
                 //load harmony
                 harmony?.UnpatchSelf();
                 harmony = new HarmonyLib.Harmony(ModName);
-                harmony.PatchAll(Assembly.GetExecutingAssembly());
+                // class by class: one the game refuses (changed by an update...) is logged, the other patches are still applied
+                foreach (var type in HarmonyLib.AccessTools.GetTypesFromAssembly(Assembly.GetExecutingAssembly()))
+                    Guard($"Patch {type.FullName} not applied", () => harmony.CreateClassProcessor(type).Patch());
 
                 //declare caller
                 #region caller
@@ -317,7 +327,11 @@ namespace ModLib.Mod
                 #endregion
 
                 #region MonoEvents
-                ClassInjector.RegisterTypeInIl2Cpp<MonoUpdater>();
+                if (!monoUpdaterRegistered)
+                {
+                    ClassInjector.RegisterTypeInIl2Cpp<MonoUpdater>();
+                    monoUpdaterRegistered = true;
+                }
                 monoUpdater = g.root.AddComponent<MonoUpdater>();
                 // a month of the mods spread over frames (SliceNextMonth) goes on first, then OnMonoUpdate
                 monoUpdater.UpdateFunc = () => { StepMonthFrame(); OnMonoUpdate(); };
@@ -341,7 +355,7 @@ namespace ModLib.Mod
             catch (Exception ex)
             {
                 DebugHelper.WriteLine(ex);
-                throw ex;
+                throw;
             }
         }
 
@@ -409,6 +423,8 @@ namespace ModLib.Mod
                 UnregEvent(eventTaskOverl);
                 UnregEvent(eventUnitSetGrade);
                 UnregEvent(eventUnitSetHeartState);
+                UnregEvent(eventWorldRunStart);
+                UnregEvent(eventWorldRunEnd);
                 #endregion
 
                 #region EBattleType
@@ -433,12 +449,28 @@ namespace ModLib.Mod
                 UnregEvent(eventBattleEscapeFailed);
                 UnregEvent(eventBattleExit);
                 #endregion
+
+                #region MonoEvents
+                if (monoUpdater != null)
+                {
+                    monoUpdater.UpdateFunc = null;
+                    UnityEngine.Object.Destroy(monoUpdater);
+                    monoUpdater = null;
+                }
+                #endregion
             }
             catch (Exception ex)
             {
                 DebugHelper.WriteLine(ex);
-                throw ex;
+                throw;
             }
+        }
+
+        /// <summary>Runs one part of a sequence: its error is logged, the parts after it still run.</summary>
+        private static void Guard(string what, Action act)
+        {
+            try { act(); }
+            catch (Exception ex) { DebugHelper.WriteLine(new Exception($"【Error】{what}", ex)); }
         }
 
         /// <summary>
@@ -464,8 +496,15 @@ namespace ModLib.Mod
         /// </summary>
         private void UnregTimer(TimerMgr.CoroutineTime timer)
         {
-            timer.Stop();
-            g.timer.allTime.Remove(timer);
+            if (timer == null)
+                return;
+            // one that cannot be removed does not leave the others registered
+            try
+            {
+                timer.Stop();
+                g.timer.allTime.Remove(timer);
+            }
+            catch (Exception ex) { DebugHelper.WriteLine(ex); }
         }
 
         /// <summary>
@@ -473,12 +512,18 @@ namespace ModLib.Mod
         /// </summary>
         private void UnregEvent(EventsMgr.EventsData eItem)
         {
-            eItem.isOff = true;
-            foreach (var e in g.events.allEvents)
+            if (eItem == null)
+                return;
+            try
             {
-                if (e.Value.Contains(eItem))
-                    e.Value.Remove(eItem);
+                eItem.isOff = true;
+                foreach (var e in g.events.allEvents)
+                {
+                    if (e.Value.Contains(eItem))
+                        e.Value.Remove(eItem);
+                }
             }
+            catch (Exception ex) { DebugHelper.WriteLine(ex); }
         }
 
         /// <summary>

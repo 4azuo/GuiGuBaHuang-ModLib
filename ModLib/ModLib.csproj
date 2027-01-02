@@ -122,6 +122,7 @@
     <Compile Include="Helper\HitHelper.cs" />
     <Compile Include="Helper\ModApiHelper.cs" />
     <Compile Include="Helper\EnumerableHelper.cs" />
+    <Compile Include="Helper\ErrorRepeat.cs" />
     <Compile Include="Helper\EventHelper.cs" />
     <Compile Include="Helper\EventTraceHelper.cs" />
     <Compile Include="Helper\ItemHelper.cs" />

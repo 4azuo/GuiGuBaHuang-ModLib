@@ -131,10 +131,14 @@ namespace ModLib.Helper
         /// <param name="delayMsec">Delay in milliseconds before execution</param>
         public static void RunMinorEvents(string methodName, object e = null, int delayMsec = 0)
         {
+            var hs = GetHandlers(methodName);
+            // no mod listens: the state of the game is not read (many battle events, every hit)
+            if (hs.Count == 0)
+                return;
             var isInGame = GameHelper.IsInGame();
-            var isInBattle = GameHelper.IsInBattlle();
+            var isInBattle = isInGame && GameHelper.IsInBattlle();
             var debugMode = ModMaster.ModObj.ModLibConfigs.DebugMode;
-            foreach (var h in GetHandlers(methodName))
+            foreach (var h in hs)
                 RunHandler(h, methodName, e, delayMsec, isInGame, isInBattle, debugMode);
         }
 
@@ -185,7 +189,7 @@ namespace ModLib.Helper
                 if (store?.WUnits == null || store.WUnits == units)
                     continue;
                 if (!sets.TryGetValue(store, out var set))
-                    sets[store] = set = new HashSet<string>(store.WUnits.Where(x => x != null).Select(x => x.GetUnitId()));
+                    sets[store] = set = new HashSet<string>(store.WUnits.Select(SafeUnitId).Where(x => x != null));
                 filters[i] = set;
             }
             var isInGame = GameHelper.IsInGame();
@@ -193,7 +197,7 @@ namespace ModLib.Helper
             var debugMode = ModMaster.ModObj.ModLibConfigs.DebugMode;
             foreach (var wunit in units)
             {
-                var unitId = sets.Count > 0 ? wunit?.GetUnitId() : null;
+                var unitId = sets.Count > 0 ? SafeUnitId(wunit) : null;
                 for (var i = 0; i < hs.Length; i++)
                 {
                     if (filters[i] != null && (unitId == null || !filters[i].Contains(unitId)))
@@ -202,6 +206,13 @@ namespace ModLib.Helper
                 }
                 yield return true;
             }
+        }
+
+        /// <summary>The id of a unit, null for one the game let go: it is skipped, the month goes on.</summary>
+        private static string SafeUnitId(WorldUnitBase wunit)
+        {
+            try { return wunit?.GetUnitId(); }
+            catch (Exception) { return null; }
         }
 
         private static void RunHandler(Handler h, string methodName, object e, int delayMsec, bool isInGame, bool isInBattle, DebugModeEnum debugMode)
@@ -237,16 +248,23 @@ namespace ModLib.Helper
             }
             catch (Exception ex)
             {
-                var exMethod = ex?.GetCallingMethod();
-                if (!h.IgnoreErrors && exMethod?.GetAttributeOnMethodOrClass<ErrorIgnoreAttribute>() == null)
-                {
-                    DebugHelper.WriteLine(new Exception($"【Error】{h.Event}.{methodName}({e}) : {h.Event.ModId}, {h.Event.CacheId}, {h.Event.CacheType}, {h.Event.WorkOn}", ex));
-                }
-                else
-                {
-                    // [ErrorIgnore]: no dialog, but the error is still logged (once)
-                    DebugHelper.WriteIgnoredError($"{h.Event}.{methodName} : {h.Event.ModId}, {h.Event.CacheId}", ex);
-                }
+                // writing the error must not stop the handlers after this one (ToString of an object destroyed by Unity...)
+                try { LogHandlerError(h, methodName, e, ex); }
+                catch (Exception ex2) { DebugHelper.WriteLine($"【Error】{h.Name}: {ex.Message} (not described: {ex2.Message})"); }
+            }
+        }
+
+        private static void LogHandlerError(Handler h, string methodName, object e, Exception ex)
+        {
+            var exMethod = ex?.GetCallingMethod();
+            if (!h.IgnoreErrors && exMethod?.GetAttributeOnMethodOrClass<ErrorIgnoreAttribute>() == null)
+            {
+                DebugHelper.WriteLine(new Exception($"【Error】{h.Event}.{methodName}({e}) : {h.Event.ModId}, {h.Event.CacheId}, {h.Event.CacheType}, {h.Event.WorkOn}", ex));
+            }
+            else
+            {
+                // [ErrorIgnore]: no dialog, but the error is still logged (once)
+                DebugHelper.WriteIgnoredError($"{h.Event}.{methodName} : {h.Event.ModId}, {h.Event.CacheId}", ex);
             }
         }
 

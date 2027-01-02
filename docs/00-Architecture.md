@@ -92,7 +92,7 @@ One dispatch can stand for several months: when the calendar moved N months sinc
 - monthly chances: `ModMaster.ChanceOver(chance, MonthsPassed)` = the chance of at least one over N months;
 - "every P months" handlers (`GetGameTotalMonth() % P == 0`): `ModMaster.Ticks(P)` = the multiples of P passed (0, 1 or more).
 
-`OnSave` (game save) dispatches to events, then writes `Gamevar`, all caches (`CacheHelper.Save`) and the log (`DebugHelper.Save`).
+`OnSave` (game save) dispatches to events, then writes `Gamevar`, all caches (`CacheHelper.Save`) and the log (`DebugHelper.Save`). Each is on its own: a cache that cannot be serialized is logged and keeps its last file, the others are saved.
 
 ## Logs and files
 

@@ -1,11 +1,13 @@
 ﻿using ModLib.Attributes;
 using ModLib.Mod;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 
 namespace ModLib.Helper
 {
@@ -31,19 +33,43 @@ namespace ModLib.Helper
         /// </summary>
         public static bool IsDebugMode { get; set; } = true;
 
+        private static readonly object _logLock = new object();
+        private static readonly ErrorRepeat _repeats = new ErrorRepeat();
+        private static readonly ConcurrentQueue<Action> _fromThreads = new ConcurrentQueue<Action>();
+        private static int _mainThreadId;
+        private static string _lastFileName;
+
+        /// <summary>Log text kept in memory when the file cannot be written (locked, disk full); dropped beyond this.</summary>
+        private const int MAX_UNSAVED = 4 * 1024 * 1024;
+
+        /// <summary>The thread of the game (ModMaster.Init calls it): the others never touch the objects of the game here.</summary>
+        internal static void SetMainThread() => _mainThreadId = Thread.CurrentThread.ManagedThreadId;
+
+        /// <summary>True on the thread of the game (or before ModLib is loaded).</summary>
+        public static bool IsMainThread => _mainThreadId == 0 || Thread.CurrentThread.ManagedThreadId == _mainThreadId;
+
+        /// <summary>The exceptions logged by other threads: written, reported and shown now (every 10 ms, main thread).</summary>
+        internal static void FlushThreadErrors()
+        {
+            while (_fromThreads.TryDequeue(out var write)) write();
+        }
+
         /// <summary>
         /// Gets the debug log filename with date and player ID.
         /// </summary>
         /// <returns>The debug log filename</returns>
         public static string GetDebugFileName()
         {
+            // another thread: the objects of the game are not read there, the file of the last write
+            if (!IsMainThread)
+                return _lastFileName ?? $"debug-{DateTime.Now:yyyyMMdd}.log";
             if (GameHelper.IsInGame())
             {
-                return $"{g.world.playerUnit.GetUnitId()}_debug-{DateTime.Now:yyyyMMdd}.log";
+                return _lastFileName = $"{g.world.playerUnit.GetUnitId()}_debug-{DateTime.Now:yyyyMMdd}.log";
             }
             else
             {
-                return $"debug-{DateTime.Now:yyyyMMdd}.log"; //temp
+                return _lastFileName = $"debug-{DateTime.Now:yyyyMMdd}.log"; //temp
             }
         }
 
@@ -70,14 +96,25 @@ namespace ModLib.Helper
         }
 
         /// <summary>
-        /// Saves the current log buffer to disk and clears it.
+        /// Saves the current log buffer to disk and clears it. Never throws: a log that cannot be written (file locked, disk
+        /// full) is kept for the next time and does not stop the caller (a save, the error handling of an event).
         /// </summary>
         public static void Save()
         {
-            if (CurLog.Length > 0)
+            lock (_logLock)
             {
-                File.AppendAllText(GetDebugFilePath(), CurLog.ToString());
-                CurLog.Clear();
+                if (CurLog.Length == 0)
+                    return;
+                try
+                {
+                    File.AppendAllText(GetDebugFilePath(), CurLog.ToString());
+                    CurLog.Clear();
+                }
+                catch (Exception)
+                {
+                    if (CurLog.Length > MAX_UNSAVED)
+                        CurLog.Clear();
+                }
             }
         }
 
@@ -89,8 +126,11 @@ namespace ModLib.Helper
         /// <returns>The new length of the log buffer</returns>
         public static int WriteAt(int pos, string msg = "")
         {
-            CurLog.Insert(pos, msg);
-            return CurLog.Length;
+            lock (_logLock)
+            {
+                CurLog.Insert(pos, msg);
+                return CurLog.Length;
+            }
         }
 
         /// <summary>
@@ -103,10 +143,13 @@ namespace ModLib.Helper
         {
             if (addTime && !string.IsNullOrEmpty(msg))
                 msg = $"{Now()} {msg}";
-            CurLog.Append(msg);
-            var lastPos = CurLog.Length;
-            CurLog.AppendLine();
-            return lastPos;
+            lock (_logLock)
+            {
+                CurLog.Append(msg);
+                var lastPos = CurLog.Length;
+                CurLog.AppendLine();
+                return lastPos;
+            }
         }
 
         /// <summary>
@@ -119,18 +162,13 @@ namespace ModLib.Helper
         {
             if (addTime && !string.IsNullOrEmpty(msg))
                 msg = $"{Now()} {msg}";
-            CurLog.Append(msg);
-            return CurLog.Length;
+            lock (_logLock)
+            {
+                CurLog.Append(msg);
+                return CurLog.Length;
+            }
         }
 
-        /// <summary>
-        /// Logs an exception with caller information and saves immediately.
-        /// Shows exception dialog if debug mode is enabled.
-        /// </summary>
-        /// <param name="e">The exception to log</param>
-        /// <param name="memberName">Calling member name (auto-populated)</param>
-        /// <param name="filePath">Calling file path (auto-populated)</param>
-        /// <param name="lineNumber">Calling line number (auto-populated)</param>
         private static readonly HashSet<string> _ignoredErrors = new HashSet<string>();
 
         /// <summary>
@@ -150,13 +188,50 @@ namespace ModLib.Helper
             Save();
         }
 
+        /// <summary>
+        /// Logs an exception with caller information and saves immediately.
+        /// Shows exception dialog if debug mode is enabled. Never throws: it is called from the catch of every event, an
+        /// error here would stop the handlers after it. The same error coming again and again is only counted
+        /// (ErrorRepeat). From another thread it is written by the main thread (the dialog is a UI of Unity).
+        /// </summary>
+        /// <param name="e">The exception to log</param>
+        /// <param name="memberName">Calling member name (auto-populated)</param>
+        /// <param name="filePath">Calling file path (auto-populated)</param>
+        /// <param name="lineNumber">Calling line number (auto-populated)</param>
         public static void WriteLine(Exception e,
                 [CallerMemberName] string memberName = "",
                 [CallerFilePath] string filePath = "",
                 [CallerLineNumber] int lineNumber = 0)
         {
+            if (e == null)
+                return;
+            if (!IsMainThread)
+            {
+                _fromThreads.Enqueue(() => WriteLine(e, memberName, filePath, lineNumber));
+                return;
+            }
+            try
+            {
+                WriteException(e, memberName, filePath, lineNumber);
+            }
+            catch (Exception ex)
+            {
+                try { MelonLoader.MelonLogger.Warning($"error not logged: {ex.Message}\n{e}"); } catch { }
+            }
+        }
+
+        private static void WriteException(Exception e, string memberName, string filePath, int lineNumber)
+        {
             if (Exceptions.Contains(e))
                 return;
+            switch (_repeats.Note(GetErrorKey(e), DateTime.Now, out var times))
+            {
+                case ErrorRepeat.Act.Skip:
+                    return;
+                case ErrorRepeat.Act.Count:
+                    WriteLine($"【Error】 {times} times: {GetErrorKey(e)}");
+                    return;
+            }
             Exceptions.Add(e);
             WriteLine($"ModLib-Version: {ModMaster.ModObj.Version}");
             WriteLine($"Caller-Info: {filePath}:{memberName}:(line {lineNumber})");
@@ -198,8 +273,17 @@ namespace ModLib.Helper
         /// <returns>Formatted timestamp, includes game date if in game</returns>
         private static string Now()
         {
-            if (GameHelper.IsInGame())
-                return $"[{DateTime.Now:HH:mm:ss.fff} ({(g.world.run.roundMonth / 12) + 1:0000}/{(g.world.run.roundMonth % 12) + 1:00}/{g.world.run.roundDay + 1:00})]";
+            // the date of the game only on its own thread: an object of Il2Cpp read from another one can crash the process
+            if (IsMainThread)
+            {
+                try
+                {
+                    var run = GameHelper.IsInGame() ? g.world.run : null;
+                    if (run != null)
+                        return $"[{DateTime.Now:HH:mm:ss.fff} ({(run.roundMonth / 12) + 1:0000}/{(run.roundMonth % 12) + 1:00}/{run.roundDay + 1:00})]";
+                }
+                catch (Exception) { /* the world is being loaded or left */ }
+            }
             return $"[{DateTime.Now:HH:mm:ss.fff}]";
         }
     }

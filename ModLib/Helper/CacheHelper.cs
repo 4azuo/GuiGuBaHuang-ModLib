@@ -464,7 +464,7 @@ namespace ModLib.Helper
             {
                 if (c.WorkOn == CacheAttribute.WType.Global)
                 {
-                    c.OnUnloadClass();
+                    UnloadSafe(c);
                     RemoveCachableObject(c);
                 }
             }
@@ -499,14 +499,29 @@ namespace ModLib.Helper
         }
 
         /// <summary>
+        /// Queues the file of one cache; one that cannot be serialized keeps its last file and is logged, the caches after it
+        /// are still saved (before, they were all lost).
+        /// </summary>
+        private static void SaveSafe(CachableObject c, Func<string> path)
+        {
+            try { Writer.Write(path(), JsonConvert.SerializeObject(c, JSON_SETTINGS)); }
+            catch (Exception ex) { DebugHelper.WriteLine(new Exception($"Save cache failed: Mod={c.ModId}, Id={c.CacheId}", ex)); }
+        }
+
+        /// <summary>OnUnloadClass of one cache: an error is logged, the caches after it are still unloaded.</summary>
+        private static void UnloadSafe(CachableObject c)
+        {
+            try { c.OnUnloadClass(); }
+            catch (Exception ex) { DebugHelper.WriteLine(new Exception($"Unload cache failed: Mod={c.ModId}, Id={c.CacheId}", ex)); }
+        }
+
+        /// <summary>
         /// Saves all global cache objects (only the changed ones, written in the background).
         /// </summary>
         public static void SaveGlobalCaches()
         {
             foreach (var item in GetGlobalCaches())
-            {
-                Writer.Write(GetGlobalCacheFilePath(item.ModId, item.CacheId), JsonConvert.SerializeObject(item, JSON_SETTINGS));
-            }
+                SaveSafe(item, () => GetGlobalCacheFilePath(item.ModId, item.CacheId));
         }
 
         /// <summary>
@@ -525,9 +540,7 @@ namespace ModLib.Helper
         public static void SaveGameCaches()
         {
             foreach (var item in GetGameCaches())
-            {
-                Writer.Write(GetGameCacheFilePath(item.ModId, item.CacheId), JsonConvert.SerializeObject(item, JSON_SETTINGS));
-            }
+                SaveSafe(item, () => GetGameCacheFilePath(item.ModId, item.CacheId));
         }
 
         /// <summary>
@@ -559,7 +572,7 @@ namespace ModLib.Helper
             foreach (var e in GetGlobalCaches())
             {
                 DebugHelper.WriteLine($"Unload GlobalCache: Mod={e.ModId}, Type={e.GetType().FullName}, Id={e.CacheId}");
-                e.OnUnloadClass();
+                UnloadSafe(e);
                 CacheData.Remove(e.CacheId);
             }
             Version++;
@@ -573,7 +586,7 @@ namespace ModLib.Helper
             foreach (var e in GetGameCaches())
             {
                 DebugHelper.WriteLine($"Unload GameCache: Mod={e.ModId}, Type={e.GetType().FullName}, Id={e.CacheId}");
-                e.OnUnloadClass();
+                UnloadSafe(e);
                 CacheData.Remove(e.CacheId);
             }
             Version++;

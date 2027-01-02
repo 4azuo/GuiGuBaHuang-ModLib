@@ -109,7 +109,7 @@ namespace ModLib.Mod
                 FinishMonth();
                 CallEvents<ETypeData>("OnSave", e);
             }
-            BalanceStatsHelper.FlushAll();
+            Guard("BalanceStats", BalanceStatsHelper.FlushAll);
         }
 
         /// <summary>
@@ -359,7 +359,8 @@ namespace ModLib.Mod
         private IEnumerable<bool> MonthSteps(ETypeData e, bool sliced)
         {
             monthPhase = "RefreshParameterStore";
-            RefreshParameterStore();
+            // not refreshed: the units of the month before, rather than no month at all (and no save)
+            Guard("RefreshParameterStore", RefreshParameterStore);
             yield return true;
             monthPhase = "OnRefreshParameterStoreOnMonthly";
             CallEvents("OnRefreshParameterStoreOnMonthly");
@@ -466,6 +467,10 @@ namespace ModLib.Mod
                         CallEvents("OnLoadGameCaches");
                         loadSttFlg = false;
                     }
+
+                    // its file could not be read (logged): the variables of a save already played, rather than no event of the mods at all
+                    if (Gamevars == null)
+                        Gamevars = new ModLib.Object.Gamevar { LoadNewGame = false, LoadFirstMonth = false };
 
                     if (Gamevars.LoadNewGame)
                     {
@@ -655,8 +660,9 @@ namespace ModLib.Mod
         {
             DebugHelper.WriteLine($"Save: {GameHelper.GetGameYear()}年{GameHelper.GetGameMonth()}月{GameHelper.GetGameDay()}日");
             EventHelper.RunMinorEvents("OnSave", e);
-            Gamevars.Save();
-            CacheHelper.Save();
+            // each on its own: the data of the mods is saved even when the variables are not
+            Guard("save of the variables", () => Gamevars.Save());
+            Guard("save of the caches", CacheHelper.Save);
             DebugHelper.Save();
         }
 
@@ -762,11 +768,15 @@ namespace ModLib.Mod
         public virtual void OnMonoUpdate()
         {
             // windows waiting for their UI of the game (UICustom1.WhenFree / UICustom2.WhenFree)
-            ModLib.Object.UICustomQueue.Update();
+            Guard("UICustomQueue", updateQueue);
             // the popup menu: a right click or Escape closes it
-            ModLib.Object.UIPopupMenu.Update();
+            Guard("UIPopupMenu", updatePopup);
             EventHelper.RunMinorEvents("OnMonoUpdate");
         }
+
+        // kept: no delegate made every frame
+        private static readonly Action updateQueue = ModLib.Object.UICustomQueue.Update;
+        private static readonly Action updatePopup = ModLib.Object.UIPopupMenu.Update;
         #endregion
     }
 }
