@@ -37,6 +37,7 @@ namespace ModLib.Mod
         public override void OnTimeUpdate100ms()
         {
             base.OnTimeUpdate100ms();
+            MapLayerHelper.Refresh();
             UIHelper.DisposeClosedUI();
             UIHelper.UpdateAllUI(x => x.IsAutoUpdate);
             if (g.ui.HasUI(UIType.ModMainFunction))

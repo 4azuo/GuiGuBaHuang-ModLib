@@ -451,19 +451,33 @@ namespace ModLib.Mod
                 #endregion
 
                 #region MonoEvents
-                if (monoUpdater != null)
-                {
-                    monoUpdater.UpdateFunc = null;
-                    UnityEngine.Object.Destroy(monoUpdater);
-                    monoUpdater = null;
-                }
+                ReleaseMonoUpdater();
                 #endregion
             }
             catch (Exception ex)
             {
+                // never out to the game: it would stop unloading the mods and load them again over this instance (the
+                // configs and texts of the mods not loaded, every event registered twice)
                 DebugHelper.WriteLine(ex);
-                throw;
             }
+        }
+
+        /// <summary>
+        /// Stops the updater of this load. A save reloaded from the menu of the game: the game has destroyed its object
+        /// already, and every use of it then throws, even comparing it with null ("Object was garbage collected in IL2CPP domain").
+        /// </summary>
+        private void ReleaseMonoUpdater()
+        {
+            var updater = monoUpdater;
+            monoUpdater = null;
+            if (ReferenceEquals(updater, null))
+                return;
+            try
+            {
+                updater.UpdateFunc = null;
+                UnityEngine.Object.Destroy(updater);
+            }
+            catch (Exception ex) { DebugHelper.WriteLine($"MonoUpdater already destroyed by the game: {ex.Message}"); }
         }
 
         /// <summary>Runs one part of a sequence: its error is logged, the parts after it still run.</summary>
